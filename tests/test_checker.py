@@ -1,0 +1,67 @@
+import pytest
+
+from language.errors import SemanticError
+from language.parser import parse_text
+from language.checker import check
+from language.ast import CreatureSpecies
+
+HEAD = "creature X\nfaction f\nhealth 80\nvision 6\nlifespan 400\nstart:\n"
+
+
+def compile_body(lines):
+    header, instrs = parse_text(HEAD + lines)
+    return check(header, instrs)
+
+
+def test_compila_una_criatura_valida():
+    sp = compile_body("flee:\nif health < 20 goto flee\ngoto flee\n")
+    assert isinstance(sp, CreatureSpecies)
+    assert sp.name == "X" and sp.health == 80
+    assert sp.program.labels["flee"] == 0
+
+
+def test_falta_clave_de_cabecera():
+    header, instrs = parse_text("creature X\nhealth 80\nvision 6\nlifespan 400\nstart:\ngoto a\na:\n")
+    with pytest.raises(SemanticError):   # falta faction
+        check(header, instrs)
+
+
+def test_valor_de_cabecera_invalido():
+    header, instrs = parse_text("creature X\nfaction f\nhealth 0\nvision 6\nlifespan 400\nstart:\ngoto a\na:\n")
+    with pytest.raises(SemanticError):   # health debe ser > 0
+        check(header, instrs)
+
+
+def test_goto_a_etiqueta_inexistente():
+    with pytest.raises(SemanticError):
+        compile_body("goto noexiste\n")
+
+
+def test_etiqueta_duplicada():
+    with pytest.raises(SemanticError):
+        compile_body("a:\ngoto a\na:\n")
+
+
+def test_accion_desconocida():
+    with pytest.raises(SemanticError):
+        compile_body("fly(1, 2)\n")
+
+
+def test_aridad_incorrecta():
+    with pytest.raises(SemanticError):
+        compile_body("move(1, 2)\n")   # move espera 3
+
+
+def test_funcion_desconocida_en_expresion():
+    with pytest.raises(SemanticError):
+        compile_body("if nope(1) > 0 goto a\na:\n")
+
+
+def test_asignar_a_percepcion_es_error():
+    with pytest.raises(SemanticError):
+        compile_body("health = 5\n")
+
+
+def test_asignar_a_constante_es_error():
+    with pytest.raises(SemanticError):
+        compile_body("GROUND = 5\n")
