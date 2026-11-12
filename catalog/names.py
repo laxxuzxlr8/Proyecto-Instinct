@@ -1,0 +1,21 @@
+# Percepciones: variables de SOLO LECTURA que el simulador rellena cada turno.
+PERCEPTIONS = {
+    # sobre sí misma
+    "health", "age", "lifespan", "vision", "species", "faction",
+    "x", "y", "terrain_here", "reserve_here",
+    # sobre el mundo
+    "width", "height", "tick",
+    "total_creatures", "total_allies", "total_enemies", "random",
+    # sobre lo cercano
+    "allies_near", "enemies_near", "objects_near",
+    "enemy_dist", "enemy_dx", "enemy_dy",
+    "ally_dist", "ally_dx", "ally_dy",
+    "object_dist", "object_dx", "object_dy",
+    "roars_near", "last_roar",
+}
+
+# Constantes que devuelve see(x, y).
+CONSTANTS = {"NONE", "GROUND", "OBJECT", "ALLY", "ENEMY"}
+
+# Nombres a los que NO se puede asignar (son de solo lectura).
+READONLY_NAMES = PERCEPTIONS | CONSTANTS
