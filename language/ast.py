@@ -7,6 +7,7 @@ construye estos nodos; el intérprete los recorrerá.
 from dataclasses import dataclass
 
 from language.errors import Location
+from language.operators import apply_binary, apply_unary, is_truthy
 
 
 # --------------------------- Expresiones ---------------------------
@@ -19,11 +20,17 @@ class Literal(Expression):
     value: object        # int o str (el tipo se fija al parsear)
     location: Location
 
+    def evaluate(self, ctx):
+        return self.value
+
 
 @dataclass
 class Variable(Expression):
     name: str
     location: Location
+
+    def evaluate(self, ctx):
+        return ctx.get_variable(self.name, self.location)
 
 
 @dataclass
@@ -31,6 +38,9 @@ class UnaryOp(Expression):
     op: str              # "-" o "not"
     operand: Expression
     location: Location
+
+    def evaluate(self, ctx):
+        return apply_unary(self.op, self.operand.evaluate(ctx), self.location)
 
 
 @dataclass
@@ -40,12 +50,28 @@ class BinaryOp(Expression):
     right: Expression
     location: Location
 
+    def evaluate(self, ctx):
+        # and/or con cortocircuito: deciden si evaluar la parte derecha
+        if self.op == "and":
+            if not is_truthy(self.left.evaluate(ctx)):
+                return 0
+            return 1 if is_truthy(self.right.evaluate(ctx)) else 0
+        if self.op == "or":
+            if is_truthy(self.left.evaluate(ctx)):
+                return 1
+            return 1 if is_truthy(self.right.evaluate(ctx)) else 0
+        return apply_binary(self.op, self.left.evaluate(ctx), self.right.evaluate(ctx), self.location)
+
 
 @dataclass
 class FunctionCall(Expression):
     name: str
     args: list           # list[Expression]
     location: Location
+
+    def evaluate(self, ctx):
+        args = [arg.evaluate(ctx) for arg in self.args]
+        return ctx.call_function(self.name, args, self.location)
 
 
 # --------------------------- Instrucciones ---------------------------
