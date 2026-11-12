@@ -46,7 +46,9 @@ def _positive_int(token, key: str) -> int:
 
 
 def _build_labels(instructions: list) -> dict:
-    labels = {}
+    # 'start' es la etiqueta implícita del inicio del cuerpo: apunta a la
+    # primera instrucción (índice 0), que es a donde salta 'goto start'.
+    labels = {"start": 0}
     for index, instr in enumerate(instructions):
         if isinstance(instr, Label):
             if instr.name in labels:

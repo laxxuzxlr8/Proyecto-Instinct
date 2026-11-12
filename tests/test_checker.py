@@ -37,6 +37,12 @@ def test_goto_a_etiqueta_inexistente():
         compile_body("goto noexiste\n")
 
 
+def test_goto_start_es_valido():
+    # 'start:' es la etiqueta implícita del inicio del cuerpo: se puede saltar a ella
+    sp = compile_body("goto start\n")
+    assert sp.program.labels["start"] == 0
+
+
 def test_etiqueta_duplicada():
     with pytest.raises(SemanticError):
         compile_body("a:\ngoto a\na:\n")
