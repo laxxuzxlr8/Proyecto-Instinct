@@ -1,0 +1,72 @@
+"""Entidades que viven en el mundo: terreno, objeto y criatura.
+
+Comparten que ocupan una casilla y tienen una reserva que se les puede quitar
+a golpes (clase base Entity), y se diferencian en el resto. Una Creature
+referencia su CreatureSpecies (datos compartidos de la especie) y guarda su
+estado propio (vida, edad, posición).
+"""
+
+
+class Entity:
+    """Algo que ocupa una casilla y tiene una reserva atacable."""
+    walkable = False
+
+    def __init__(self, name, reserve):
+        self.name = name
+        self.reserve = reserve
+
+    def damage(self, amount):
+        self.reserve -= amount
+
+
+class Terrain(Entity):
+    walkable = True
+
+    def __init__(self, name, char, resource_max, regen):
+        super().__init__(name, reserve=resource_max)
+        self.char = char
+        self.resource_max = resource_max
+        self.regen = regen
+
+    def regenerate(self):
+        self.reserve = min(self.reserve + self.regen, self.resource_max)
+
+
+class Object(Entity):
+    walkable = False
+
+    def __init__(self, name, char, resource_max):
+        super().__init__(name, reserve=resource_max)
+        self.char = char
+        self.resource_max = resource_max
+
+
+class Creature(Entity):
+    walkable = False
+
+    def __init__(self, species, x=None, y=None):
+        super().__init__(species.name, reserve=species.health)
+        self.species = species
+        self.age = 0
+        self.x = x
+        self.y = y
+
+    @property
+    def health(self):
+        return self.reserve
+
+    @health.setter
+    def health(self, value):
+        self.reserve = value
+
+    @property
+    def faction(self):
+        return self.species.faction
+
+    @property
+    def vision(self):
+        return self.species.vision
+
+    @property
+    def lifespan(self):
+        return self.species.lifespan

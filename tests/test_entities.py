@@ -1,0 +1,59 @@
+from language.compiler import compile_creature
+from world.entities import Entity, Terrain, Object, Creature
+
+SPECIES_SRC = (
+    "creature Uruk\nfaction isengard\nhealth 80\nvision 6\nlifespan 400\n"
+    "start:\nwait(1)\ngoto start\n"
+)
+
+
+def make_species():
+    return compile_creature(SPECIES_SRC)
+
+
+def test_terrain_reserva_y_regeneracion():
+    t = Terrain("Grass", ".", 100, 2)
+    assert t.reserve == 100
+    assert t.walkable is True
+    t.damage(10)
+    assert t.reserve == 90
+    t.regenerate()
+    assert t.reserve == 92
+    t.reserve = 99
+    t.regenerate()
+    assert t.reserve == 100      # no pasa del maximo
+
+
+def test_object_no_regenera_ni_se_pisa():
+    o = Object("Rock", "#", 100)
+    assert o.reserve == 100
+    assert o.walkable is False
+    assert not hasattr(o, "regenerate")
+
+
+def test_creature_usa_los_datos_de_la_especie():
+    c = Creature(make_species())
+    assert c.name == "Uruk"
+    assert c.faction == "isengard"
+    assert c.vision == 6
+    assert c.lifespan == 400
+    assert c.health == 80
+    assert c.age == 0
+    assert c.walkable is False
+
+
+def test_creature_health_es_la_reserva():
+    c = Creature(make_species())
+    c.damage(30)
+    assert c.health == 50
+    assert c.reserve == 50
+    c.health = 10
+    assert c.reserve == 10
+
+
+def test_polimorfismo_de_entidades():
+    entidades = [Terrain("Grass", ".", 100, 2), Object("Rock", "#", 100), Creature(make_species())]
+    for e in entidades:
+        assert isinstance(e, Entity)
+        e.damage(1)
+        assert isinstance(e.name, str)
