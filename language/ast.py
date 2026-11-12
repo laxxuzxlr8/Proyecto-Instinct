@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from language.errors import Location
 from language.operators import apply_binary, apply_unary, is_truthy
+from language.control import CONTINUE, END_TURN, Jump
 
 
 # --------------------------- Expresiones ---------------------------
@@ -84,6 +85,9 @@ class Label(Instruction):
     name: str
     location: Location
 
+    def execute(self, ctx):
+        return CONTINUE
+
 
 @dataclass
 class Assignment(Instruction):
@@ -91,11 +95,18 @@ class Assignment(Instruction):
     value: Expression
     location: Location
 
+    def execute(self, ctx):
+        ctx.set_variable(self.target, self.value.evaluate(ctx), self.location)
+        return CONTINUE
+
 
 @dataclass
 class Goto(Instruction):
     label: str
     location: Location
+
+    def execute(self, ctx):
+        return Jump(self.label)
 
 
 @dataclass
@@ -104,12 +115,22 @@ class ConditionalGoto(Instruction):
     label: str
     location: Location
 
+    def execute(self, ctx):
+        if is_truthy(self.condition.evaluate(ctx)):
+            return Jump(self.label)
+        return CONTINUE
+
 
 @dataclass
 class ActionCall(Instruction):
     name: str
     args: list           # list[Expression]
     location: Location
+
+    def execute(self, ctx):
+        args = [arg.evaluate(ctx) for arg in self.args]
+        consumed = ctx.perform_action(self.name, args, self.location)
+        return END_TURN if consumed else CONTINUE
 
 
 # --------------------------- Contenedores ---------------------------

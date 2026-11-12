@@ -18,3 +18,17 @@ class EvalContext(ABC):
     def call_function(self, name: str, args: list, location: Location):
         """Resultado de una función reservada (see, name) con los argumentos
         ya evaluados."""
+
+
+class ExecContext(EvalContext):
+    """Lo que una instrucción necesita del exterior para ejecutarse: además de
+    evaluar expresiones (heredado), guardar variables y aplicar acciones."""
+
+    @abstractmethod
+    def set_variable(self, name: str, value, location: Location):
+        """Guarda el valor de una variable propia de la criatura."""
+
+    @abstractmethod
+    def perform_action(self, name: str, args: list, location: Location) -> bool:
+        """Aplica una acción al mundo con los argumentos ya evaluados.
+        Devuelve True si consumió el turno (todas menos say)."""
