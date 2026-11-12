@@ -50,6 +50,7 @@ class Creature(Entity):
         self.age = 0
         self.x = x
         self.y = y
+        self.pc = 0            # puntero de instrucción: dónde se quedó (empieza en start)
 
     @property
     def health(self):
