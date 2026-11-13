@@ -77,3 +77,19 @@ def test_tipo_equivocado():
 def test_clave_desconocida():
     with pytest.raises(LoadError):
         load_object("object Rock\nchar #\nresource_max 100\ncolor rojo\n")
+
+
+def test_load_terrain_con_move_noise_y_conceals():
+    text = "terrain Cover\nchar \"\nresource_max 0\nregen 0\nmove_noise 0\nconceals 1\n"
+    t = load_terrain(text)
+    assert t.name == "Cover" and t.move_noise == 0 and t.conceals is True
+
+
+def test_load_terrain_defaults_sin_claves_opcionales():
+    t = load_terrain("terrain Grass\nchar .\nresource_max 100\nregen 2\n")
+    assert t.move_noise == 1 and t.conceals is False
+
+
+def test_load_terrain_move_noise_no_entero_es_error():
+    with pytest.raises(LoadError):
+        load_terrain("terrain X\nchar x\nresource_max 1\nregen 0\nmove_noise alto\n")
