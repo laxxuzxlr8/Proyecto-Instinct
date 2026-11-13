@@ -31,6 +31,9 @@ class Terrain(Entity):
     def regenerate(self):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
+    def clone(self):
+        return Terrain(self.name, self.char, self.resource_max, self.regen)
+
 
 class Object(Entity):
     walkable = False
@@ -39,6 +42,9 @@ class Object(Entity):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
+
+    def clone(self):
+        return Object(self.name, self.char, self.resource_max)
 
 
 class Creature(Entity):

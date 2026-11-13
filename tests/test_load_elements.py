@@ -1,0 +1,79 @@
+import pytest
+
+from world.entities import Terrain, Object
+from loading.errors import LoadError
+from loading.elements import load_terrain, load_object
+
+GRASS = "# grass.te\nterrain Grass\nchar .\nresource_max 100\nregen 2\n"
+ROCK = "object Rock\nchar #\nresource_max 100\n"
+
+
+def test_clone_terrain_es_independiente():
+    t = Terrain("Grass", ".", 100, 2)
+    c = t.clone()
+    assert c is not t
+    assert (c.name, c.char, c.resource_max, c.regen) == ("Grass", ".", 100, 2)
+    assert c.reserve == 100
+    c.damage(40)
+    assert c.reserve == 60 and t.reserve == 100     # instancias independientes
+
+
+def test_clone_object_es_independiente():
+    o = Object("Rock", "#", 100)
+    c = o.clone()
+    assert c is not o and c.reserve == 100
+    c.damage(10)
+    assert o.reserve == 100
+
+
+def test_load_terrain_valido():
+    t = load_terrain(GRASS)
+    assert isinstance(t, Terrain)
+    assert (t.name, t.char, t.resource_max, t.regen) == ("Grass", ".", 100, 2)
+
+
+def test_load_object_valido():
+    o = load_object(ROCK)
+    assert isinstance(o, Object)
+    assert (o.name, o.char, o.resource_max) == ("Rock", "#", 100)
+
+
+def test_comentario_de_linea_entera_se_ignora():
+    t = load_terrain("# esto es hierba\nterrain Grass\nchar .\nresource_max 100\nregen 2\n")
+    assert t.name == "Grass" and t.char == "."
+
+
+def test_char_puede_ser_almohadilla():
+    # '#' solo es comentario al principio de línea; como valor es un dato normal
+    o = load_object("object Rock\nchar #\nresource_max 100\n")
+    assert o.char == "#"
+
+
+def test_primera_linea_mal():
+    with pytest.raises(LoadError):
+        load_terrain("hola\nchar .\n")
+
+
+def test_falta_clave():
+    with pytest.raises(LoadError):
+        load_terrain("terrain Grass\nchar .\nregen 2\n")     # falta resource_max
+
+
+def test_valor_no_entero():
+    with pytest.raises(LoadError):
+        load_terrain("terrain Grass\nchar .\nresource_max mucho\nregen 2\n")
+
+
+def test_char_de_varios_caracteres():
+    with pytest.raises(LoadError):
+        load_terrain("terrain Grass\nchar ..\nresource_max 100\nregen 2\n")
+
+
+def test_tipo_equivocado():
+    with pytest.raises(LoadError):
+        load_terrain(ROCK)      # es un object
+
+
+def test_clave_desconocida():
+    with pytest.raises(LoadError):
+        load_object("object Rock\nchar #\nresource_max 100\ncolor rojo\n")
