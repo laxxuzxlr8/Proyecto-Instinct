@@ -1,18 +1,18 @@
-# Clicker: ciego y letal de cerca; chilla cuando oye algo próximo.
+# Clicker: ciego; caza por sonido y mata de cerca.
 creature Clicker
 faction cordyceps
 health 90
-vision 3
+vision 1
+hearing 8
 lifespan 400
 start:
     if enemy_dist == 1 goto maul
-    if enemies_near > 0 goto screech
-wander:
-    move(random % 3 - 1, random % 3 - 1, 1)
+    if sound_dist > 0 goto hunt
+    wait(1)
     goto start
 maul:
     attack(enemy_dx, enemy_dy, 25)
     goto start
-screech:
-    roar("click click click")
+hunt:
+    move(sound_dx, sound_dy, 1)
     goto start
