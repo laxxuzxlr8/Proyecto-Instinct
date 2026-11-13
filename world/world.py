@@ -41,3 +41,10 @@ class World:
 
     def log_say(self, creature, value):
         self.log.append((creature.name, value))
+
+    def age_and_cull(self):
+        for creature in list(self.creatures):       # copia: vamos a mutar la lista
+            creature.health -= 1
+            creature.age += 1
+            if creature.health <= 0 or creature.age >= creature.lifespan:
+                self.remove_creature(creature)
