@@ -87,10 +87,10 @@ def test_empate_es_determinista():
 
 def test_roars_near_y_last_roar():
     w, me = make()                                # vision 3, centro (3,3)
-    w.roars_prev = [(4, 3, "hom"), (6, 3, "khazad")]   # ambos dentro de visión
+    w.sounds_prev = [(4, 3, 8, "hom", "roar"), (6, 3, 8, "khazad", "roar")]  # dist 1 y 3, dentro de oído
     assert P["roars_near"](me, w) == 2
     assert P["last_roar"](me, w) == "khazad"      # el último de los oídos
-    w.roars_prev = []
+    w.sounds_prev = []
     assert P["roars_near"](me, w) == 0 and P["last_roar"](me, w) == ""
 
 

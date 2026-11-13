@@ -65,8 +65,15 @@ def _totals(creature, world):
 
 
 def _roars_heard(creature, world):
-    heard = [t for (x, y, t) in world.roars_prev
-             if max(abs(x - creature.x), abs(y - creature.y)) <= creature.vision]
+    """Cuántos roars oye y el valor del último. Un roar se oye si está dentro
+    del alcance de oído y su intensidad percibida (loudness - distancia) > 0."""
+    heard = []
+    for (x, y, loudness, value, kind) in world.sounds_prev:
+        if kind != "roar":
+            continue
+        dist = max(abs(x - creature.x), abs(y - creature.y))
+        if dist <= creature.hearing and loudness - dist > 0:
+            heard.append(value)
     return len(heard), (heard[-1] if heard else "")
 
 
