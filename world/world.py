@@ -18,6 +18,7 @@ class World:
         self.roars_prev = []         # [(x, y, text)] que se oyen este turno
         self.roars_current = []      # [(x, y, text)] emitidos en este tick
         self.log = []                # [(nombre, valor)] de los say
+        self.errors = []             # [(nombre, mensaje)] de errores de ejecución
 
     def add_creature(self, creature, x, y):
         self.grid.place(creature, x, y)
@@ -42,6 +43,9 @@ class World:
     def log_say(self, creature, value):
         self.log.append((creature.name, value))
 
+    def log_error(self, creature, error):
+        self.errors.append((creature.name, str(error)))
+
     def age_and_cull(self):
         for creature in list(self.creatures):       # copia: vamos a mutar la lista
             creature.health -= 1
@@ -65,7 +69,7 @@ class World:
         self.roars_prev = self.roars_current        # lo de este tick se oirá el siguiente
         self.roars_current = []
 
-    def end_of_tick(self):          # los 4 pasos de la sección 3.4, en orden
+    def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
         self.regenerate_terrain()
         self.cull_dead_objects()
