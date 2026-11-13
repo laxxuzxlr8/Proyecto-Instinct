@@ -1,3 +1,34 @@
+from language.errors import InstinctRuntimeError
+
+
+def _require_int(value, location):
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise InstinctRuntimeError(
+            location, f"la acción espera un número, recibió {type(value).__name__}")
+
+
+def _require_direction(dx, dy, location):
+    for d in (dx, dy):
+        if d not in (-1, 0, 1):
+            raise InstinctRuntimeError(location, f"dirección fuera de rango: {d!r}")
+
+
+def _strike(creature, world, dx, dy, damage, location):
+    """Golpea la casilla objetivo (criatura, objeto o terreno) y le quita
+    'damage'. (0,0) apunta al terreno bajo la criatura. Fuera del mapa no hace
+    nada. Una criatura que quede sin vida muere en el acto."""
+    if dx == 0 and dy == 0:
+        target = world.grid.terrain_at(creature.x, creature.y)
+    else:
+        tx, ty = creature.x + dx, creature.y + dy
+        if not world.grid.in_bounds(tx, ty):
+            return
+        target = world.grid.occupant_at(tx, ty) or world.grid.terrain_at(tx, ty)
+    target.damage(damage)
+    if target in world.creatures and target.reserve <= 0:
+        world.remove_creature(target)
+
+
 class Action:
     """Clase base de las acciones del lenguaje (move, attack, ...).
 
@@ -8,20 +39,53 @@ class Action:
     name: str = ""
     arity: int = 0
 
+    def apply(self, creature, world, args, location) -> bool:
+        """Valida los argumentos, aplica el efecto y devuelve True si consume
+        el turno (todas menos say)."""
+        raise NotImplementedError
+
 
 class Move(Action):
     name = "move"
     arity = 3
+
+    def apply(self, creature, world, args, location):
+        dx, dy, speed = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(speed, location)
+        _require_direction(dx, dy, location)
+        for _ in range(speed):
+            nx, ny = creature.x + dx, creature.y + dy
+            if not world.grid.is_free(nx, ny):
+                break                       # se detiene antes de lo no pisable
+            world.grid.remove(creature.x, creature.y)
+            world.grid.place(creature, nx, ny)
+        return True
 
 
 class Attack(Action):
     name = "attack"
     arity = 3
 
+    def apply(self, creature, world, args, location):
+        dx, dy, damage = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(damage, location)
+        _require_direction(dx, dy, location)
+        _strike(creature, world, dx, dy, damage, location)
+        return True
+
 
 class Consume(Action):
     name = "consume"
     arity = 4
+
+    def apply(self, creature, world, args, location):
+        dx, dy, damage, heal = args
+        for value in (dx, dy, damage, heal):
+            _require_int(value, location)
+        _require_direction(dx, dy, location)
+        _strike(creature, world, dx, dy, damage, location)
+        creature.health += heal             # sin tope: lo decide quien programa
+        return True
 
 
 class Reproduce(Action):
