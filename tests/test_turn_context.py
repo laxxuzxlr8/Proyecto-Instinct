@@ -66,3 +66,21 @@ def test_perform_action_despacha_y_dice_si_consume_turno():
 def test_call_function_despacha_a_see():
     ctx, me, w = make()
     assert ctx.call_function("see", [2, 2], L) == 2      # casilla propia -> ALLY
+
+
+def test_move_emite_ruido_en_el_destino():
+    ctx, me, w = make()
+    ctx.perform_action("move", [1, 0, 1], L)             # anda a (3,2), speed 1
+    assert w.sounds_current == [(3, 2, 2, "", "move")]   # 2*speed(1)*move_noise(1)
+
+
+def test_attack_emite_ruido_fijo():
+    ctx, me, w = make()
+    ctx.perform_action("attack", [1, 0, 5], L)
+    assert w.sounds_current == [(2, 2, 3, "", "attack")]
+
+
+def test_say_no_emite_ruido():
+    ctx, me, w = make()
+    ctx.perform_action("say", ["hola"], L)
+    assert w.sounds_current == []
