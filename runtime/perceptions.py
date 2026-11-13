@@ -77,6 +77,25 @@ def _roars_heard(creature, world):
     return len(heard), (heard[-1] if heard else "")
 
 
+def _dominant_sound(creature, world):
+    """(level, dx, dy, dist) del sonido oído más intenso; (0, 0, 0, -1) si silencio.
+    Se oye si dist <= hearing y level = loudness - dist > 0. Empate: mayor level,
+    luego más cercano, luego orden (y, x) -> determinista (mismo estilo que _nearest)."""
+    best, best_key = None, None
+    for (sx, sy, loudness, value, kind) in world.sounds_prev:
+        ddx, ddy = sx - creature.x, sy - creature.y
+        dist = max(abs(ddx), abs(ddy))
+        if dist > creature.hearing:
+            continue
+        level = loudness - dist
+        if level <= 0:
+            continue
+        key = (-level, dist, sy, sx)
+        if best_key is None or key < best_key:
+            best_key, best = key, (level, _sign(ddx), _sign(ddy), dist)
+    return best if best is not None else (0, 0, 0, -1)
+
+
 PERCEPTIONS_TABLE = {
     # sobre sí misma
     "health": lambda c, w: c.health,
@@ -112,4 +131,9 @@ PERCEPTIONS_TABLE = {
     "object_dy": lambda c, w: _nearest(c, _scan(c, w)[2])[2],
     "roars_near": lambda c, w: _roars_heard(c, w)[0],
     "last_roar": lambda c, w: _roars_heard(c, w)[1],
+    # sonido dominante (por intensidad percibida): hacia dónde y cómo de fuerte
+    "sound_level": lambda c, w: _dominant_sound(c, w)[0],
+    "sound_dx": lambda c, w: _dominant_sound(c, w)[1],
+    "sound_dy": lambda c, w: _dominant_sound(c, w)[2],
+    "sound_dist": lambda c, w: _dominant_sound(c, w)[3],
 }

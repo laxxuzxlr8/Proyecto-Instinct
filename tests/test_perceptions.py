@@ -94,6 +94,43 @@ def test_roars_near_y_last_roar():
     assert P["roars_near"](me, w) == 0 and P["last_roar"](me, w) == ""
 
 
+def _hearer(x=0, y=0, hearing=8, vision=3):
+    w = World(Grid(20, 1, grass))
+    sp = compile_creature(
+        f"creature A\nfaction f\nhealth 50\nvision {vision}\nhearing {hearing}\n"
+        "lifespan 99\nstart:\n    wait(1)\n")
+    me = Creature(sp, x, y)
+    w.add_creature(me, x, y)
+    return w, me
+
+
+def test_louder_far_sound_beats_quiet_near():
+    w, me = _hearer(0, 0, hearing=8)
+    # cerca y flojo (dist 1, nivel 1) vs lejos y fuerte (dist 5, nivel 5)
+    w.sounds_prev = [(1, 0, 2, "", "move"), (5, 0, 10, "", "shoot")]
+    assert P["sound_dist"](me, w) == 5
+    assert P["sound_dx"](me, w) == 1
+    assert P["sound_level"](me, w) == 5
+
+
+def test_sound_out_of_hearing_is_ignored():
+    w, me = _hearer(0, 0, hearing=3)
+    w.sounds_prev = [(10, 0, 100, "", "shoot")]       # dist 10 > hearing 3
+    assert P["sound_dist"](me, w) == -1
+    assert P["sound_level"](me, w) == 0
+
+
+def test_zero_intensity_is_not_heard():
+    w, me = _hearer(0, 0, hearing=8)
+    w.sounds_prev = [(3, 0, 3, "", "move")]           # nivel = 3 - 3 = 0
+    assert P["sound_dist"](me, w) == -1
+
+
+def test_sound_perceptions_are_readonly():
+    from catalog.names import PERCEPTIONS
+    assert {"sound_dx", "sound_dy", "sound_dist", "sound_level"} <= PERCEPTIONS
+
+
 def test_la_tabla_cubre_todas_las_percepciones():
     from catalog.names import PERCEPTIONS
     assert set(P) == PERCEPTIONS
