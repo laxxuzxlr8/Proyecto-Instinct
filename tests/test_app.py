@@ -61,6 +61,19 @@ def test_step_corre_un_solo_tick():
     assert app.world.tick == 1
 
 
+def test_log_lines_incluye_carga_says_y_muertes():
+    app = App(_library(), load_errors=["mapa.map:3: char desconocido: 'x'"])
+    app.preparation.place_at(0, 1)
+    app.play()
+    criatura = app.world.grid.occupant_at(0, 1)
+    app.world.log_say(criatura, "hola")
+    app.world.log_error(criatura, "boom")
+    lineas = app.log_lines()
+    assert lineas[0] == "mapa.map:3: char desconocido: 'x'"   # error de carga primero
+    assert "Uruk: hola" in lineas
+    assert any(l.startswith("+ Uruk") for l in lineas)        # la muerte, con prefijo
+
+
 def test_restart_vuelve_a_preparacion_con_colocacion_inicial():
     app = _con_una_criatura(); app.play()
     app.update(1000)                        # la criatura se mueve y el mundo cambia

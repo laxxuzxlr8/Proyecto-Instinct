@@ -13,7 +13,7 @@ from app.preparation import Preparation
 class App:
     SPEEDS = (2, 10, 30)                    # ticks por segundo
 
-    def __init__(self, library):
+    def __init__(self, library, load_errors=()):
         self.preparation = Preparation(library)
         self.phase = "preparation"
         self.simulation = None
@@ -21,6 +21,7 @@ class App:
         self.speed = 10
         self._accum = 0.0
         self._initial = []
+        self.load_errors = [str(e) for e in load_errors]
 
     @property
     def world(self):
@@ -63,3 +64,12 @@ class App:
         while self._accum >= interval:
             self.simulation.run_tick()
             self._accum -= interval
+
+    def log_lines(self):
+        lines = list(self.load_errors)
+        for kind, name, text in self.world.events:
+            if kind == "say":
+                lines.append(f"{name}: {text}")
+            else:
+                lines.append(f"+ {name}: {text}")       # murió por un error
+        return lines
