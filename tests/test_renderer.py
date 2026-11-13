@@ -58,7 +58,7 @@ def _prep_library():
     lib = Library()
     lib.add_terrain(Terrain("Grass", ".", 100, 2), "grass.te")
     lib.add_object(Object("Rock", "#", 100), "rock.ob")
-    lib.add_map(MapDef("Uno", ["...", "...", "..."]))
+    lib.add_map(MapDef("Uno", ["..."] * 8))         # alto suficiente para los botones
     lib.add_species(compile_creature(CREATURE_SRC))
     lib.add_species(compile_creature(
         "creature Ent\nfaction fangorn\nhealth 150\nvision 4\nlifespan 900\n"
@@ -83,3 +83,22 @@ def test_draw_preparation_resalta_la_especie_activa():
     punto_nosel = (nosel[0] + 2, nosel[1] + nosel[3] // 2)
     assert _rgb(surface, punto_sel) == rmod.SELECTED
     assert _rgb(surface, punto_nosel) == rmod.ROW_BG
+
+
+def test_draw_running_resalta_la_velocidad_activa():
+    from app.app import App
+    from app import renderer as rmod
+    app = App(_prep_library())
+    app.preparation.place_at(0, 0)
+    app.play()
+    app.set_speed(10)
+    layout = Layout(app.world.grid.width, app.world.grid.height, cell=32, panel=200)
+    surface = _surface(layout)
+
+    Renderer(layout, theme).draw_running(surface, app)
+
+    botones = {b[0]: b[1] for b in layout.panel_buttons("running")}
+    activo = botones["speed:10"]
+    otro = botones["speed:30"]
+    assert _rgb(surface, (activo[0] + 2, activo[1] + activo[3] // 2)) == rmod.SELECTED
+    assert _rgb(surface, (otro[0] + 2, otro[1] + otro[3] // 2)) == rmod.ROW_BG

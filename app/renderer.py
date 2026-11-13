@@ -64,6 +64,21 @@ class Renderer:
                 label = prep.library.maps[index].name
                 selected = index == prep.map_index
             self._draw_panel_row(surface, rect, label, selected)
+        self.draw_buttons(surface, self.layout.panel_buttons("preparation"), active=None)
+
+    def draw_running(self, surface, app):
+        self.draw(surface, app.world)
+        self.draw_buttons(surface, self.layout.panel_buttons("running"), active=f"speed:{app.speed}")
+        self._draw_status(surface, app)
+
+    def draw_buttons(self, surface, buttons, active):
+        for btn_id, rect, label in buttons:
+            self._draw_panel_row(surface, rect, label, selected=btn_id == active)
+
+    def _draw_status(self, surface, app):
+        linea = f"tick {app.world.tick}  vivas {len(app.world.creatures)}"
+        texto = self._get_font().render(linea, True, self.theme.TEXT)
+        surface.blit(texto, (self.layout.grid_pixels_width + 10, 10))
 
     def _draw_panel_row(self, surface, rect, label, selected):
         pygame.draw.rect(surface, SELECTED if selected else ROW_BG, rect)
