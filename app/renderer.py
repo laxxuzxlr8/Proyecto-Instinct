@@ -53,7 +53,7 @@ class Renderer:
             self._font = pygame.font.SysFont(None, int(self.layout.cell * 0.8))
         return self._font
 
-    def draw_preparation(self, surface, prep):
+    def draw_preparation(self, surface, prep, log_lines=()):
         self.draw(surface, prep.world)
         items = self.layout.panel_items(len(prep.library.species), len(prep.library.maps))
         for kind, index, rect in items:
@@ -65,11 +65,24 @@ class Renderer:
                 selected = index == prep.map_index
             self._draw_panel_row(surface, rect, label, selected)
         self.draw_buttons(surface, self.layout.panel_buttons("preparation"), active=None)
+        self.draw_log(surface, log_lines, self.layout.log_rect(
+            "preparation", len(prep.library.species), len(prep.library.maps)))
 
     def draw_running(self, surface, app):
         self.draw(surface, app.world)
         self.draw_buttons(surface, self.layout.panel_buttons("running"), active=f"speed:{app.speed}")
         self._draw_status(surface, app)
+        self.draw_log(surface, app.log_lines(), self.layout.log_rect("running"))
+
+    def draw_log(self, surface, lines, rect):
+        from app.layout import LOG_LINE_H
+        x, y, w, h = rect
+        cupo = max(0, h // LOG_LINE_H)
+        visibles = lines[-cupo:] if cupo else []
+        for i, linea in enumerate(visibles):
+            texto = self._get_font().render(linea, True, self.theme.TEXT)
+            surface.blit(texto, (x, y + i * LOG_LINE_H))
+        return visibles
 
     def draw_buttons(self, surface, buttons, active):
         for btn_id, rect, label in buttons:

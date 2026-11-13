@@ -85,6 +85,15 @@ def test_draw_preparation_resalta_la_especie_activa():
     assert _rgb(surface, punto_nosel) == rmod.ROW_BG
 
 
+def test_draw_log_muestra_las_ultimas_que_caben():
+    layout = Layout(5, 5, cell=32, panel=200)
+    surface = _surface(layout)
+    rect = (0, 0, 100, 3 * 20)            # caben 3 líneas (alto 60, LOG_LINE_H 20)
+    lineas = [f"l{i}" for i in range(10)]
+    visibles = Renderer(layout, theme).draw_log(surface, lineas, rect)
+    assert visibles == ["l7", "l8", "l9"]
+
+
 def test_draw_running_resalta_la_velocidad_activa():
     from app.app import App
     from app import renderer as rmod

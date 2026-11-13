@@ -15,13 +15,11 @@ from app import theme
 
 def load_library():
     library, errors = load_directory(".")
-    for error in errors:
-        print(f"[carga] {error}")
     if not library.maps:
         raise SystemExit("no hay mapas cargados")
     if not library.species:
         raise SystemExit("no hay criaturas cargadas")
-    return library
+    return library, errors
 
 
 def _make_window(app):
@@ -66,7 +64,8 @@ def _click_simulacion(app, layout, px, py):
 
 def main():
     pygame.init()
-    app = App(load_library())
+    library, errors = load_library()
+    app = App(library, errors)
     layout, screen = _make_window(app)
     pygame.display.set_caption("Instinct")
     renderer = Renderer(layout, theme)
@@ -91,7 +90,7 @@ def main():
                     renderer = Renderer(layout, theme)
         app.update(dt)
         if app.phase == "preparation":
-            renderer.draw_preparation(screen, app.preparation)
+            renderer.draw_preparation(screen, app.preparation, app.log_lines())
         else:
             renderer.draw_running(screen, app)
         pygame.display.flip()
