@@ -7,14 +7,23 @@ sin abrir ninguna ventana.
 PANEL_PAD = 10
 ROW_H = 28
 BTN_H = 30
+PANEL = 260
+MAX_GRID_W = 1024
+MAX_GRID_H = 720
+MIN_CELL = 8
+MAX_CELL = 64
+LOG_LINE_H = 20
 
 
 class Layout:
-    def __init__(self, grid_width, grid_height, cell=32, panel=200):
+    def __init__(self, grid_width, grid_height, cell=None, panel=PANEL):
         self.grid_width = grid_width
         self.grid_height = grid_height
-        self.cell = cell
         self.panel = panel
+        if cell is None:
+            cell = min(MAX_GRID_W // grid_width, MAX_GRID_H // grid_height)
+            cell = max(MIN_CELL, min(cell, MAX_CELL))
+        self.cell = cell
 
     @property
     def grid_pixels_width(self):
@@ -80,3 +89,14 @@ class Layout:
             if rx <= px < rx + rw and ry <= py < ry + rh:
                 return btn_id
         return None
+
+    def log_rect(self, phase, species_count=0, map_count=0):
+        x = self.grid_pixels_width + PANEL_PAD
+        w = self.panel - 2 * PANEL_PAD
+        if phase == "preparation":
+            items = self.panel_items(species_count, map_count)
+            top = (items[-1][2][1] + ROW_H) if items else (PANEL_PAD + ROW_H)
+        else:
+            top = PANEL_PAD + LOG_LINE_H + 6              # bajo la línea de estado
+        bottom = self.panel_buttons(phase)[0][1][1] - PANEL_PAD   # encima del primer botón
+        return (x, top, w, max(0, bottom - top))

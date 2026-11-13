@@ -63,3 +63,21 @@ def test_panel_button_at_detecta_el_boton():
     _id, (rx, ry, rw, rh), _label = lay.panel_buttons("running")[0]   # "pause"
     assert lay.panel_button_at(rx + 1, ry + 1, "running") == "pause"
     assert lay.panel_button_at(0, 0, "running") is None               # sobre la rejilla
+
+
+def test_cell_se_calcula_si_no_se_pasa():
+    lay = Layout(10, 10)                  # sin cell
+    assert lay.cell == 64                  # min(1024//10, 720//10)=72, tope 64
+    assert lay.grid_pixels_width <= 1024 and lay.window_height <= 720
+
+
+def test_cell_respeta_el_minimo():
+    lay = Layout(500, 500)                 # mapa enorme -> cell mínimo
+    assert lay.cell == 8
+
+
+def test_log_rect_entre_estado_y_botones_en_running():
+    lay = Layout(13, 7)                    # cell automático
+    x, y, w, h = lay.log_rect("running")
+    primer_boton_y = lay.panel_buttons("running")[0][1][1]
+    assert h > 0 and y < primer_boton_y
