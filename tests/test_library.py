@@ -1,0 +1,67 @@
+import pytest
+
+from world.entities import Terrain, Object, Creature
+from world.world import World
+from loading.errors import LoadError
+from loading.library import Library, load_directory
+from runtime.simulation import Simulation
+
+
+def test_add_terrain_y_first_terrain():
+    lib = Library()
+    g = Terrain("Grass", ".", 100, 2)
+    r = Terrain("Road", ",", 50, 1)
+    lib.add_terrain(g, "grass.te")
+    lib.add_terrain(r, "road.te")
+    assert lib.first_terrain is g
+    assert lib.terrain_by_char["."] is g and lib.terrain_by_char[","] is r
+
+
+def test_char_repetido_es_error():
+    lib = Library()
+    lib.add_terrain(Terrain("Grass", ".", 100, 2), "grass.te")
+    with pytest.raises(LoadError):
+        lib.add_object(Object("Dot", ".", 100), "dot.ob")      # char '.' ya usado
+
+
+def _write(dirpath, nombre, contenido):
+    dirpath.mkdir(parents=True, exist_ok=True)
+    (dirpath / nombre).write_text(contenido, encoding="utf-8")
+
+
+def _tree(root):
+    _write(root / "terrains", "grass.te", "terrain Grass\nchar .\nresource_max 100\nregen 2\n")
+    _write(root / "objects", "rock.ob", "object Rock\nchar #\nresource_max 100\n")
+    _write(root / "maps", "plain.map", "Plain\n...\n.#.\n...\n")
+    _write(root / "creatures", "uruk.ins",
+           "creature Uruk\nfaction isengard\nhealth 80\nvision 4\nlifespan 400\n"
+           "start:\nmove(1, 0, 1)\ngoto start\n")
+
+
+def test_load_directory_carga_todo(tmp_path):
+    _tree(tmp_path)
+    library, errors = load_directory(tmp_path)
+    assert errors == []
+    assert len(library.terrains) == 1 and len(library.objects) == 1
+    assert len(library.maps) == 1 and len(library.species) == 1
+    assert library.species[0].name == "Uruk"
+
+
+def test_load_directory_reporta_lo_roto_y_sigue(tmp_path):
+    _tree(tmp_path)
+    _write(tmp_path / "terrains", "malo.te", "terrain Bad\nchar ..\nresource_max 100\nregen 2\n")
+    _write(tmp_path / "creatures", "roto.ins", "creature\nfaction x\n")   # cabecera inválida
+    library, errors = load_directory(tmp_path)
+    assert len(errors) == 2                     # el .te malo y el .ins roto
+    assert len(library.terrains) == 1           # el terreno bueno cargó igual
+    assert len(library.species) == 1
+
+
+def test_end_to_end_cargar_y_simular(tmp_path):
+    _tree(tmp_path)
+    library, errors = load_directory(tmp_path)
+    world = World(library.maps[0].build_grid(library))
+    c = Creature(library.species[0])
+    world.add_creature(c, 0, 0)                 # (0,0) es '.', y (1,0) también
+    Simulation(world).run_tick()
+    assert (c.x, c.y) == (1, 0)                 # la criatura (move 1,0,1) avanzó
