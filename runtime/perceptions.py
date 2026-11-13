@@ -27,6 +27,8 @@ def _scan(creature, world):
         occupant = world.grid.occupant_at(x, y)
         if occupant is None or occupant is creature:
             continue
+        if world.grid.is_hidden(x, y):          # oculto en Cover: no se ve
+            continue
         if occupant in world.creatures:
             if occupant.faction == creature.faction:
                 allies.append((x, y))

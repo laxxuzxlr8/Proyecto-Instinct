@@ -33,6 +33,10 @@ class Grid:
     def occupant_at(self, x, y):
         return self.cells[y][x].occupant
 
+    def is_hidden(self, x, y):
+        """True si la casilla tiene un ocupante oculto de la vista por el terreno (Cover)."""
+        return self.occupant_at(x, y) is not None and self.terrain_at(x, y).conceals
+
     def is_free(self, x, y):
         if not self.in_bounds(x, y):
             return False

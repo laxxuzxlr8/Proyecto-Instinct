@@ -31,7 +31,7 @@ class See(Function):
         if not world.grid.in_bounds(x, y):
             return CONSTANT_VALUES["OBJECT"]        # el borde es un muro
         occupant = world.grid.occupant_at(x, y)
-        if occupant is None:
+        if occupant is None or world.grid.is_hidden(x, y):   # Cover: la casilla parece vacía
             return CONSTANT_VALUES["GROUND"]
         if occupant in world.creatures:
             same = occupant.faction == creature.faction
@@ -48,7 +48,7 @@ class Name(Function):
         if _distance(creature, x, y) > creature.vision or not world.grid.in_bounds(x, y):
             return ""
         occupant = world.grid.occupant_at(x, y)
-        if occupant is not None:
+        if occupant is not None and not world.grid.is_hidden(x, y):
             return occupant.name
         return world.grid.terrain_at(x, y).name
 

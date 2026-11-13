@@ -55,6 +55,16 @@ def _take_int(fields, key, filename):
         raise LoadError(filename, line, f"{key} debe ser un entero, no {value!r}")
 
 
+def _take_optional_int(fields, key, default, filename):
+    if key not in fields:
+        return default
+    value, line = fields[key]
+    try:
+        return int(value)
+    except ValueError:
+        raise LoadError(filename, line, f"{key} debe ser un entero, no {value!r}")
+
+
 def _reject_unknown(fields, allowed, filename):
     for key, (_value, line) in fields.items():
         if key not in allowed:
@@ -67,8 +77,10 @@ def load_terrain(text, filename="<terreno>"):
     char = _take_char(fields, "char", filename)
     resource_max = _take_int(fields, "resource_max", filename)
     regen = _take_int(fields, "regen", filename)
-    _reject_unknown(fields, {"char", "resource_max", "regen"}, filename)
-    return Terrain(name, char, resource_max, regen)
+    move_noise = _take_optional_int(fields, "move_noise", 1, filename)
+    conceals = bool(_take_optional_int(fields, "conceals", 0, filename))
+    _reject_unknown(fields, {"char", "resource_max", "regen", "move_noise", "conceals"}, filename)
+    return Terrain(name, char, resource_max, regen, move_noise, conceals)
 
 
 def load_object(text, filename="<objeto>"):

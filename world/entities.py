@@ -21,19 +21,21 @@ class Entity:
 
 class Terrain(Entity):
     walkable = True
-    move_noise = 1          # multiplicador de ruido al moverse; las subclases lo cambian
 
-    def __init__(self, name, char, resource_max, regen):
+    def __init__(self, name, char, resource_max, regen, move_noise=1, conceals=False):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
         self.regen = regen
+        self.move_noise = move_noise      # multiplicador del ruido al moverse encima
+        self.conceals = conceals          # oculta de la vista a quien está encima
 
     def regenerate(self):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
     def clone(self):
-        return Terrain(self.name, self.char, self.resource_max, self.regen)
+        return Terrain(self.name, self.char, self.resource_max, self.regen,
+                       self.move_noise, self.conceals)
 
 
 class Object(Entity):

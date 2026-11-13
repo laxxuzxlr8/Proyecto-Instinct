@@ -9,7 +9,7 @@ GRID_LINE = (50, 50, 58)
 TEXT = (235, 235, 235)
 FALLBACK = (120, 120, 120)
 
-TERRAIN_COLORS = {"Grass": (60, 140, 70), "Asphalt": (55, 55, 62)}
+TERRAIN_COLORS = {"Grass": (60, 140, 70), "Asphalt": (55, 55, 62), "Cover": (70, 110, 60)}
 OBJECT_COLORS = {"Rock": (70, 70, 75), "Car": (110, 80, 70)}
 FACTION_COLORS = {"cordyceps": (130, 150, 70), "fireflies": (90, 210, 190)}
 

@@ -3,3 +3,4 @@ terrain Asphalt
 char ,
 resource_max 100
 regen 0
+move_noise 2

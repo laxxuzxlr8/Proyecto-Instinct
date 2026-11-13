@@ -64,6 +64,19 @@ def test_terrain_has_neutral_move_noise():
     assert t.move_noise == 1
 
 
+def test_terrain_defaults_de_ruido_y_ocultacion():
+    t = Terrain("Grass", ".", 100, 2)
+    assert t.move_noise == 1 and t.conceals is False
+
+
+def test_terrain_atributos_explicitos_y_clone():
+    cover = Terrain("Cover", '"', 0, 0, move_noise=0, conceals=True)
+    assert cover.move_noise == 0 and cover.conceals is True
+    gemelo = cover.clone()
+    assert gemelo.move_noise == 0 and gemelo.conceals is True
+    assert gemelo.name == "Cover" and gemelo.char == '"'
+
+
 def test_creature_exposes_hearing():
     sp = make_species()                 # vision 6, sin hearing -> hearing = 6
     assert Creature(sp).hearing == 6
