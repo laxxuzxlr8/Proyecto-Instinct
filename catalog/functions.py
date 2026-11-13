@@ -1,21 +1,56 @@
-class Function:
-    """Clase base de las funciones reservadas del lenguaje (see, name, ...).
+"""Funciones reservadas del lenguaje (see, name). Como las acciones, cada una
+es una subclase que sabe calcularse sola (polimorfismo). Reciben la criatura
+que pregunta y el mundo, y usan coordenadas ABSOLUTAS del canvas.
+"""
+from catalog.names import CONSTANT_VALUES
 
-    Como las acciones, lleva nombre y aridad. Se usan dentro de expresiones
-    y devuelven un valor.
-    """
+
+class Function:
+    """Clase base de las funciones reservadas: nombre, aridad y cómo se evalúa."""
     name: str = ""
     arity: int = 0
+
+    def evaluate(self, creature, world, args, location):
+        raise NotImplementedError
+
+
+def _distance(creature, x, y):
+    return max(abs(x - creature.x), abs(y - creature.y))
 
 
 class See(Function):
     name = "see"
     arity = 2
 
+    def evaluate(self, creature, world, args, location):
+        x, y = args
+        if _distance(creature, x, y) > creature.vision:
+            return CONSTANT_VALUES["NONE"]
+        if x == creature.x and y == creature.y:
+            return CONSTANT_VALUES["ALLY"]
+        if not world.grid.in_bounds(x, y):
+            return CONSTANT_VALUES["OBJECT"]        # el borde es un muro
+        occupant = world.grid.occupant_at(x, y)
+        if occupant is None:
+            return CONSTANT_VALUES["GROUND"]
+        if occupant in world.creatures:
+            same = occupant.faction == creature.faction
+            return CONSTANT_VALUES["ALLY"] if same else CONSTANT_VALUES["ENEMY"]
+        return CONSTANT_VALUES["OBJECT"]
+
 
 class Name(Function):
     name = "name"
     arity = 2
+
+    def evaluate(self, creature, world, args, location):
+        x, y = args
+        if _distance(creature, x, y) > creature.vision or not world.grid.in_bounds(x, y):
+            return ""
+        occupant = world.grid.occupant_at(x, y)
+        if occupant is not None:
+            return occupant.name
+        return world.grid.terrain_at(x, y).name
 
 
 BASE_FUNCTIONS = [See, Name]
