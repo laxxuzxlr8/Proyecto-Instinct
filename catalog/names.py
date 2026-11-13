@@ -14,8 +14,9 @@ PERCEPTIONS = {
     "roars_near", "last_roar",
 }
 
-# Constantes que devuelve see(x, y).
-CONSTANTS = {"NONE", "GROUND", "OBJECT", "ALLY", "ENEMY"}
+# Constantes que devuelve see(x, y): nombre -> valor.
+CONSTANT_VALUES = {"NONE": -1, "GROUND": 0, "OBJECT": 1, "ALLY": 2, "ENEMY": 3}
+CONSTANTS = set(CONSTANT_VALUES)
 
 # Nombres a los que NO se puede asignar (son de solo lectura).
 READONLY_NAMES = PERCEPTIONS | CONSTANTS

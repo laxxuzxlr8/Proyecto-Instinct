@@ -51,6 +51,8 @@ class Creature(Entity):
         self.x = x
         self.y = y
         self.pc = 0            # puntero de instrucción: dónde se quedó (empieza en start)
+        self.variables = {}    # memoria propia: conserva su valor entre turnos
+        self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
 
     @property
     def health(self):
