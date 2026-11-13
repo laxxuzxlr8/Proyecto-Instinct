@@ -12,7 +12,7 @@ from language.ast import (
     Label, Assignment, Goto, ConditionalGoto, ActionCall,
 )
 
-HEADER_KEYS = {"creature", "faction", "health", "vision", "lifespan"}
+HEADER_KEYS = {"creature", "faction", "health", "vision", "lifespan", "hearing"}
 COMPARISON_OPS = {"<", "<=", ">", ">=", "==", "!="}
 
 

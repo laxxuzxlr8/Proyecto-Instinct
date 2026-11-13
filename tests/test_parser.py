@@ -110,3 +110,21 @@ def test_archivo_que_no_empieza_por_creature_es_error():
 def test_comentarios_y_lineas_en_blanco_se_ignoran():
     instrs = body("# hola\n\ngoto a\n\na:\n")
     assert isinstance(instrs[0], Goto)
+
+
+def test_header_accepts_hearing_key():
+    code = (
+        "creature Clicker\nfaction cordyceps\nhealth 90\nvision 1\n"
+        "hearing 8\nlifespan 400\nstart:\n    wait(1)\n"
+    )
+    header, _ = parse_text(code)
+    assert header["hearing"].value == "8"
+
+
+def test_header_rejects_unknown_key():
+    code = (
+        "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
+        "smell 3\nstart:\n    wait(1)\n"
+    )
+    with pytest.raises(InstinctSyntaxError):
+        parse_text(code)

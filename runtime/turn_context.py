@@ -11,6 +11,7 @@ from language.errors import InstinctRuntimeError
 from catalog.names import CONSTANT_VALUES
 from catalog.registry import ACTIONS, FUNCTIONS
 from runtime.perceptions import PERCEPTIONS_TABLE
+from runtime.noise import NOISE
 
 
 class TurnContext(ExecContext):
@@ -32,7 +33,16 @@ class TurnContext(ExecContext):
         self.creature.variables[name] = value
 
     def perform_action(self, name, args, location):
-        return ACTIONS[name].apply(self.creature, self.world, args, location)
+        consumed = ACTIONS[name].apply(self.creature, self.world, args, location)
+        # El ruido es ortogonal a la acción: se resuelve por tabla (no por ifs),
+        # tras ejecutar, desde la casilla donde queda la criatura.
+        emitter = NOISE.get(name)
+        if emitter is not None:
+            loudness = emitter(self.creature, self.world, args)
+            if loudness > 0:
+                self.world.emit_sound(self.creature.x, self.creature.y,
+                                      loudness, "", name)
+        return consumed
 
     def call_function(self, name, args, location):
         return FUNCTIONS[name].evaluate(self.creature, self.world, args, location)

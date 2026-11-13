@@ -7,6 +7,7 @@ simulación se pueda repetir idéntica.
 import random
 
 from world.entities import Creature
+from runtime.noise import ROAR_LOUDNESS
 
 
 class World:
@@ -15,8 +16,8 @@ class World:
         self.creatures = []          # criaturas vivas
         self.rng = random.Random(seed)
         self.tick = 0
-        self.roars_prev = []         # [(x, y, text)] que se oyen este turno
-        self.roars_current = []      # [(x, y, text)] emitidos en este tick
+        self.sounds_prev = []        # [(x, y, loudness, value, kind)] que se oyen este turno
+        self.sounds_current = []     # emitidos en este tick
         self.events = []             # [(kind, nombre, texto)] en orden; kind in {"say", "error"}
 
     def add_creature(self, creature, x, y):
@@ -36,8 +37,12 @@ class World:
         self.creatures.append(child)
         return child
 
+    def emit_sound(self, x, y, loudness, value="", kind="other"):
+        self.sounds_current.append((x, y, loudness, value, kind))
+
     def record_roar(self, creature, text):
-        self.roars_current.append((creature.x, creature.y, text))
+        # roar es un sonido más: fuerte (ROAR_LOUDNESS) y con mensaje (value)
+        self.emit_sound(creature.x, creature.y, ROAR_LOUDNESS, text, "roar")
 
     def log_say(self, creature, value):
         self.events.append(("say", creature.name, value))
@@ -72,12 +77,12 @@ class World:
                 if occupant is not None and occupant not in self.creatures and occupant.reserve <= 0:
                     self.grid.remove(x, y)
 
-    def swap_roars(self):
-        self.roars_prev = self.roars_current        # lo de este tick se oirá el siguiente
-        self.roars_current = []
+    def swap_sounds(self):
+        self.sounds_prev = self.sounds_current       # lo de este tick se oirá el siguiente
+        self.sounds_current = []
 
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
         self.regenerate_terrain()
         self.cull_dead_objects()
-        self.swap_roars()
+        self.swap_sounds()

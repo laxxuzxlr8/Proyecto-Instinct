@@ -61,7 +61,7 @@ def test_reproduce_aborta_si_no_le_sobra_vida():
 def test_roar_registra_el_rugido_y_consume_turno():
     w, me = make()
     assert ROAR.apply(me, w, ["AWOOO"], L) is True
-    assert w.roars_current == [(2, 2, "AWOOO")]
+    assert w.sounds_current == [(2, 2, 8, "AWOOO", "roar")]
 
 
 def test_say_loguea_y_no_consume_turno():

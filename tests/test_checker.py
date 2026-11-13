@@ -71,3 +71,23 @@ def test_asignar_a_percepcion_es_error():
 def test_asignar_a_constante_es_error():
     with pytest.raises(SemanticError):
         compile_body("GROUND = 5\n")
+
+
+def test_hearing_defaults_to_vision():
+    sp = compile_body("    wait(1)\n")
+    assert sp.hearing == 6          # = vision de HEAD
+
+
+def test_hearing_explicit():
+    code = ("creature X\nfaction f\nhealth 80\nvision 6\nhearing 9\n"
+            "lifespan 400\nstart:\n    wait(1)\n")
+    header, instrs = parse_text(code)
+    assert check(header, instrs).hearing == 9
+
+
+def test_hearing_must_be_positive():
+    code = ("creature X\nfaction f\nhealth 80\nvision 6\nhearing 0\n"
+            "lifespan 400\nstart:\n    wait(1)\n")
+    header, instrs = parse_text(code)
+    with pytest.raises(SemanticError):
+        check(header, instrs)

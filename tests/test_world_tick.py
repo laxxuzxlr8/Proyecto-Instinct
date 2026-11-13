@@ -76,12 +76,12 @@ def test_cull_dead_objects_no_toca_criaturas():
     assert c in w.creatures                 # a las criaturas las mata age_and_cull
 
 
-def test_swap_roars():
+def test_swap_sounds():
     w = make()
-    w.roars_current = [(0, 0, "AWOOO")]
-    w.swap_roars()
-    assert w.roars_prev == [(0, 0, "AWOOO")]
-    assert w.roars_current == []
+    w.sounds_current = [(0, 0, 8, "AWOOO", "roar")]
+    w.swap_sounds()
+    assert w.sounds_prev == [(0, 0, 8, "AWOOO", "roar")]
+    assert w.sounds_current == []
 
 
 def test_end_of_tick_ejecuta_los_cuatro_pasos():
@@ -90,9 +90,9 @@ def test_end_of_tick_ejecuta_los_cuatro_pasos():
     w.grid.terrain_at(2, 2).damage(10)      # 90
     obj = Object("Rock", "#", 100); obj.reserve = 0
     w.grid.cell_at(1, 1).occupant = obj
-    w.roars_current = [(0, 0, "x")]
+    w.sounds_current = [(0, 0, 8, "x", "roar")]
     w.end_of_tick()
     assert c.health == 4 and c.age == 1              # 1) envejecer
     assert w.grid.terrain_at(2, 2).reserve == 92     # 3) regenerar
     assert w.grid.occupant_at(1, 1) is None          # 4) objetos agotados
-    assert w.roars_prev == [(0, 0, "x")] and w.roars_current == []   # rugidos
+    assert w.sounds_prev == [(0, 0, 8, "x", "roar")] and w.sounds_current == []   # sonidos

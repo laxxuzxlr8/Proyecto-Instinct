@@ -25,7 +25,7 @@ def test_world_arranca_vacio_con_generador_sembrado():
     w = make_world()
     assert w.creatures == []
     assert w.tick == 0
-    assert w.roars_prev == [] and w.roars_current == [] and w.log == []
+    assert w.sounds_prev == [] and w.sounds_current == [] and w.log == []
     # mismo seed -> misma secuencia (simulación repetible)
     assert make_world(seed=7).rng.randint(0, 99) == make_world(seed=7).rng.randint(0, 99)
 
@@ -51,13 +51,28 @@ def test_spawn_crea_cria_colocada_con_su_vida():
 
 
 def test_record_roar_y_log_say():
+    from runtime.noise import ROAR_LOUDNESS
     w = make_world()
     c = Creature(species())
     w.add_creature(c, 0, 0)
     w.record_roar(c, "AWOOO")
     w.log_say(c, "hola")
-    assert w.roars_current == [(0, 0, "AWOOO")]
+    assert w.sounds_current == [(0, 0, ROAR_LOUDNESS, "AWOOO", "roar")]
     assert w.log == [("Uruk", "hola")]
+
+
+def test_emit_sound_accumulates_in_current():
+    w = make_world()
+    w.emit_sound(1, 2, 5, "", "move")
+    assert w.sounds_current == [(1, 2, 5, "", "move")]
+
+
+def test_swap_sounds_moves_current_to_prev():
+    w = make_world()
+    w.emit_sound(0, 0, 4, "", "attack")
+    w.swap_sounds()
+    assert w.sounds_prev == [(0, 0, 4, "", "attack")]
+    assert w.sounds_current == []
 
 
 def test_events_unifica_say_y_error_en_orden():

@@ -57,3 +57,17 @@ def test_polimorfismo_de_entidades():
         assert isinstance(e, Entity)
         e.damage(1)
         assert isinstance(e.name, str)
+
+
+def test_terrain_has_neutral_move_noise():
+    t = Terrain("Grass", ".", 100, 2)
+    assert t.move_noise == 1
+
+
+def test_creature_exposes_hearing():
+    sp = make_species()                 # vision 6, sin hearing -> hearing = 6
+    assert Creature(sp).hearing == 6
+    loud = compile_creature(
+        "creature Clicker\nfaction cordyceps\nhealth 90\nvision 1\nhearing 8\n"
+        "lifespan 400\nstart:\n    wait(1)\n")
+    assert Creature(loud).hearing == 8
