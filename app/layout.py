@@ -6,6 +6,7 @@ sin abrir ninguna ventana.
 
 PANEL_PAD = 10
 ROW_H = 28
+BTN_H = 30
 
 
 class Layout:
@@ -56,4 +57,26 @@ class Layout:
         for kind, index, (rx, ry, rw, rh) in self.panel_items(species_count, map_count):
             if rx <= px < rx + rw and ry <= py < ry + rh:
                 return (kind, index)
+        return None
+
+    def panel_buttons(self, phase):
+        ids = {
+            "preparation": [("play", "Play")],
+            "running": [("pause", "Pausa"), ("step", "Paso"),
+                        ("speed:2", "2x"), ("speed:10", "10x"), ("speed:30", "30x"),
+                        ("restart", "Reiniciar")],
+        }[phase]
+        x = self.grid_pixels_width + PANEL_PAD
+        w = self.panel - 2 * PANEL_PAD
+        y = self.window_height - PANEL_PAD - BTN_H * len(ids)   # apilados en la parte baja
+        out = []
+        for btn_id, label in ids:
+            out.append((btn_id, (x, y, w, BTN_H - 4), label))
+            y += BTN_H
+        return out
+
+    def panel_button_at(self, px, py, phase):
+        for btn_id, (rx, ry, rw, rh), _label in self.panel_buttons(phase):
+            if rx <= px < rx + rw and ry <= py < ry + rh:
+                return btn_id
         return None

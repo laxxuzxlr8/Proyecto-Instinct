@@ -46,3 +46,20 @@ def test_panel_item_at_detecta_la_fila():
     _kind, _index, (rx, ry, rw, rh) = items[1]     # segunda especie
     assert lay.panel_item_at(rx + 1, ry + 1, 2, 1) == ("species", 1)
     assert lay.panel_item_at(0, 0, 2, 1) is None    # esquina de la rejilla, no panel
+
+
+def test_panel_buttons_por_fase():
+    lay = Layout(5, 7, cell=32, panel=200)
+    prep = lay.panel_buttons("preparation")
+    assert [b[0] for b in prep] == ["play"]
+    run = lay.panel_buttons("running")
+    assert [b[0] for b in run] == ["pause", "step", "speed:2", "speed:10", "speed:30", "restart"]
+    ys = [rect[1] for _id, rect, _label in run]
+    assert ys == sorted(ys) and len(set(ys)) == len(ys)   # apilados, sin solaparse
+
+
+def test_panel_button_at_detecta_el_boton():
+    lay = Layout(5, 7, cell=32, panel=200)
+    _id, (rx, ry, rw, rh), _label = lay.panel_buttons("running")[0]   # "pause"
+    assert lay.panel_button_at(rx + 1, ry + 1, "running") == "pause"
+    assert lay.panel_button_at(0, 0, "running") is None               # sobre la rejilla
