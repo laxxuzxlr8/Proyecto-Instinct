@@ -23,13 +23,14 @@ def check(header: dict, instructions: list) -> CreatureSpecies:
     health = _positive_int(header["health"], "health")
     vision = _positive_int(header["vision"], "vision")
     lifespan = _positive_int(header["lifespan"], "lifespan")
+    hearing = _positive_int(header["hearing"], "hearing") if "hearing" in header else vision
 
     labels = _build_labels(instructions)
     for instr in instructions:
         _check_instruction(instr, labels)
 
     return CreatureSpecies(name, faction, health, vision, lifespan,
-                           Program(instructions, labels))
+                           Program(instructions, labels), hearing=hearing)
 
 
 def _check_header_presence(header: dict):
