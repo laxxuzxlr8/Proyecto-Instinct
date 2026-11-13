@@ -131,6 +131,17 @@ def test_sound_perceptions_are_readonly():
     assert {"sound_dx", "sound_dy", "sound_dist", "sound_level"} <= PERCEPTIONS
 
 
+def test_cover_oculta_del_scan_pero_no_de_los_totales():
+    w, me = make()                      # observador en (3,3), vision 3
+    w.grid.set_terrain(3, 4, Terrain("Cover", '"', 0, 0, conceals=True))
+    enemy = Creature(spec(name="Ent", faction="fangorn"))
+    w.add_creature(enemy, 3, 4)         # adyacente, pero en cover
+    assert P["enemy_dist"](me, w) == -1         # el scan no lo ve
+    assert P["enemies_near"](me, w) == 0
+    assert P["total_enemies"](me, w) == 1       # el censo global sí lo cuenta
+    assert w.grid.is_free(3, 4) is False        # sigue bloqueando el paso
+
+
 def test_la_tabla_cubre_todas_las_percepciones():
     from catalog.names import PERCEPTIONS
     assert set(P) == PERCEPTIONS
