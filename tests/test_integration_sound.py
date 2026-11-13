@@ -22,3 +22,13 @@ def test_blind_clicker_walks_toward_sound():
 
     run_turn(clicker.program, c, TurnContext(c, world))
     assert c.x == 1          # se movió un paso hacia el sonido (+x)
+
+
+def test_asphalt_y_cover_cargan_con_sus_atributos():
+    from loading.elements import load_terrain
+    with open("terrains/asphalt.te", encoding="utf-8") as f:
+        asphalt = load_terrain(f.read(), "asphalt.te")
+    assert asphalt.move_noise == 2
+    with open("terrains/cover.te", encoding="utf-8") as f:
+        cover = load_terrain(f.read(), "cover.te")
+    assert cover.conceals is True and cover.move_noise == 0

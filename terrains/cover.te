@@ -1,0 +1,7 @@
+# cover.te
+terrain Cover
+char "
+resource_max 0
+regen 0
+move_noise 0
+conceals 1
