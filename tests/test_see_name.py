@@ -73,3 +73,19 @@ def test_name_devuelve_nombres_y_vacio_fuera_de_rango():
     assert NAME.evaluate(me, w, [3, 2], L) == "Grass"  # terreno
     assert NAME.evaluate(me, w, [2, 2 + 3], L) == ""   # fuera de visión
     assert NAME.evaluate(me, w, [-1, 2], L) == ""      # fuera de mapa
+
+
+def test_see_y_name_ocultan_a_quien_esta_en_cover():
+    w, me = make()                      # observador en (2,2), vision 2
+    w.grid.set_terrain(2, 3, Terrain("Cover", '"', 0, 0, conceals=True))
+    enemy = Creature(spec(name="Ent", faction="fangorn"))
+    w.add_creature(enemy, 2, 3)         # adyacente (dist 1), pero en cover
+    assert SEE.evaluate(me, w, [2, 3], L) == 0          # GROUND, no ENEMY
+    assert NAME.evaluate(me, w, [2, 3], L) == "Cover"   # el terreno, no "Ent"
+
+
+def test_see_ve_a_quien_esta_en_hierba():
+    w, me = make()
+    enemy = Creature(spec(name="Ent", faction="fangorn"))
+    w.add_creature(enemy, 2, 3)         # hierba normal
+    assert SEE.evaluate(me, w, [2, 3], L) == 3          # ENEMY
