@@ -24,6 +24,19 @@ def test_blind_clicker_walks_toward_sound():
     assert c.x == 1          # se movió un paso hacia el sonido (+x)
 
 
+def test_runner_persigue_el_sonido_sin_ver_enemigo():
+    grid = Grid(10, 1, lambda: Terrain("Grass", ".", 100, 2))
+    world = World(grid, seed=0)
+    with open("creatures/runner.ins", encoding="utf-8") as f:
+        runner = compile_creature(f.read())
+    c = Creature(runner)
+    world.add_creature(c, 0, 0)
+    world.emit_sound(5, 0, 10, "", "move")   # ruido a la derecha, sin enemigo a la vista
+    world.swap_sounds()
+    run_turn(runner.program, c, TurnContext(c, world))
+    assert c.x == 2          # chase: move(sound_dx, sound_dy, 2) -> dos pasos hacia +x
+
+
 def test_asphalt_y_cover_cargan_con_sus_atributos():
     from loading.elements import load_terrain
     with open("terrains/asphalt.te", encoding="utf-8") as f:

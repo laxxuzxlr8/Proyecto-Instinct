@@ -1,13 +1,18 @@
-# Stalker: acecha quieto y embosca al que se acerca.
+# Stalker: casi ciego; acecha el ruido en silencio y embosca de cerca.
 creature Stalker
 faction cordyceps
 health 60
 vision 5
+hearing 9
 lifespan 300
 start:
     if enemy_dist == 1 goto strike
+    if sound_dist > 0 goto stalk
     wait(1)
     goto start
 strike:
     attack(enemy_dx, enemy_dy, 20)
+    goto start
+stalk:
+    move(sound_dx, sound_dy, 1)
     goto start

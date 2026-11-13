@@ -1,13 +1,15 @@
-# Bloater: enorme y lento; aplasta de cerca y siembra esporas.
+# Bloater: enorme y casi ciego; oye, aplasta de cerca y siembra esporas.
 creature Bloater
 faction cordyceps
 health 200
 vision 3
+hearing 7
 lifespan 800
 start:
     if enemy_dist == 1 goto smash
     if health > 120 and allies_near < 3 goto spore
     if enemy_dist > 0 goto lumber
+    if sound_dist > 0 goto track
     wait(1)
     goto start
 smash:
@@ -19,4 +21,7 @@ spore:
     goto start
 lumber:
     move(enemy_dx, enemy_dy, 1)
+    goto start
+track:
+    move(sound_dx, sound_dy, 1)
     goto start
