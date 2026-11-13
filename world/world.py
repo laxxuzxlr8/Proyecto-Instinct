@@ -48,3 +48,25 @@ class World:
             creature.age += 1
             if creature.health <= 0 or creature.age >= creature.lifespan:
                 self.remove_creature(creature)
+
+    def regenerate_terrain(self):
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                self.grid.terrain_at(x, y).regenerate()
+
+    def cull_dead_objects(self):
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                occupant = self.grid.occupant_at(x, y)
+                if occupant is not None and occupant not in self.creatures and occupant.reserve <= 0:
+                    self.grid.remove(x, y)
+
+    def swap_roars(self):
+        self.roars_prev = self.roars_current        # lo de este tick se oirá el siguiente
+        self.roars_current = []
+
+    def end_of_tick(self):          # los 4 pasos de la sección 3.4, en orden
+        self.age_and_cull()
+        self.regenerate_terrain()
+        self.cull_dead_objects()
+        self.swap_roars()

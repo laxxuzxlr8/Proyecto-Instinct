@@ -42,3 +42,57 @@ def test_age_and_cull_mata_por_vejez():
     w.add_creature(c, 0, 0)
     w.age_and_cull()
     assert c not in w.creatures
+
+
+def test_regenerate_terrain_recupera_sin_pasar_del_maximo():
+    w = make()
+    a = w.grid.terrain_at(0, 0)
+    b = w.grid.terrain_at(1, 0)
+    a.damage(10)   # 90
+    b.damage(1)    # 99
+    w.regenerate_terrain()
+    assert a.reserve == 92     # +2
+    assert b.reserve == 100    # 99 + 2, con tope en resource_max
+
+
+def test_cull_dead_objects_quita_agotados_y_deja_terreno():
+    w = make()
+    dead = Object("Rock", "#", 100); dead.reserve = 0
+    alive = Object("Rock", "#", 100)        # reserva 100
+    w.grid.cell_at(0, 0).occupant = dead
+    w.grid.cell_at(1, 0).occupant = alive
+    w.cull_dead_objects()
+    assert w.grid.occupant_at(0, 0) is None
+    assert w.grid.terrain_at(0, 0).name == "Grass"
+    assert w.grid.occupant_at(1, 0) is alive
+
+
+def test_cull_dead_objects_no_toca_criaturas():
+    w = make()
+    c = Creature(spec())
+    c.health = 0                            # reserva 0, pero es criatura, no objeto
+    w.add_creature(c, 0, 0)
+    w.cull_dead_objects()
+    assert c in w.creatures                 # a las criaturas las mata age_and_cull
+
+
+def test_swap_roars():
+    w = make()
+    w.roars_current = [(0, 0, "AWOOO")]
+    w.swap_roars()
+    assert w.roars_prev == [(0, 0, "AWOOO")]
+    assert w.roars_current == []
+
+
+def test_end_of_tick_ejecuta_los_cuatro_pasos():
+    w = make()
+    c = Creature(spec(health=5)); w.add_creature(c, 0, 0)
+    w.grid.terrain_at(2, 2).damage(10)      # 90
+    obj = Object("Rock", "#", 100); obj.reserve = 0
+    w.grid.cell_at(1, 1).occupant = obj
+    w.roars_current = [(0, 0, "x")]
+    w.end_of_tick()
+    assert c.health == 4 and c.age == 1              # 1) envejecer
+    assert w.grid.terrain_at(2, 2).reserve == 92     # 3) regenerar
+    assert w.grid.occupant_at(1, 1) is None          # 4) objetos agotados
+    assert w.roars_prev == [(0, 0, "x")] and w.roars_current == []   # rugidos
