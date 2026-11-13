@@ -1,0 +1,25 @@
+# Scavenger: busca suministros y se cura con ellos; huye del peligro.
+creature Scavenger
+faction fireflies
+health 70
+vision 6
+lifespan 500
+start:
+    if enemy_dist > 0 goto flee
+    if object_dist == 1 goto harvest
+    if object_dist > 0 goto approach
+    if health < 60 goto graze
+    wait(1)
+    goto start
+flee:
+    move(-enemy_dx, -enemy_dy, 2)
+    goto start
+harvest:
+    consume(object_dx, object_dy, 15, 15)
+    goto start
+approach:
+    move(object_dx, object_dy, 1)
+    goto start
+graze:
+    consume(0, 0, 5, 5)
+    goto start

@@ -1,0 +1,4 @@
+# car.ob
+object Car
+char o
+resource_max 60

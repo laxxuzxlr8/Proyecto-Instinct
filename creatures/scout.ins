@@ -1,0 +1,19 @@
+# Scout: explora, evita el combate y recluta cuando está a salvo.
+creature Scout
+faction fireflies
+health 60
+vision 8
+lifespan 400
+start:
+    if enemy_dist > 0 goto flee
+    if health > 45 and allies_near < 2 goto recruit
+wander:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start
+flee:
+    move(-enemy_dx, -enemy_dy, 3)
+    goto start
+recruit:
+    if see(x + 1, y) != GROUND goto wander
+    reproduce(1, 0, 25)
+    goto start

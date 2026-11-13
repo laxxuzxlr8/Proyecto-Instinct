@@ -1,0 +1,5 @@
+# asphalt.te
+terrain Asphalt
+char ,
+resource_max 100
+regen 0

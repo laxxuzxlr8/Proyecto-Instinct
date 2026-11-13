@@ -1,0 +1,13 @@
+# Stalker: acecha quieto y embosca al que se acerca.
+creature Stalker
+faction cordyceps
+health 60
+vision 5
+lifespan 300
+start:
+    if enemy_dist == 1 goto strike
+    wait(1)
+    goto start
+strike:
+    attack(enemy_dx, enemy_dy, 20)
+    goto start

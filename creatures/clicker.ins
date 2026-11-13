@@ -1,0 +1,18 @@
+# Clicker: ciego y letal de cerca; chilla cuando oye algo próximo.
+creature Clicker
+faction cordyceps
+health 90
+vision 3
+lifespan 400
+start:
+    if enemy_dist == 1 goto maul
+    if enemies_near > 0 goto screech
+wander:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start
+maul:
+    attack(enemy_dx, enemy_dy, 25)
+    goto start
+screech:
+    roar("click click click")
+    goto start

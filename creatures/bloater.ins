@@ -1,0 +1,22 @@
+# Bloater: enorme y lento; aplasta de cerca y siembra esporas.
+creature Bloater
+faction cordyceps
+health 200
+vision 3
+lifespan 800
+start:
+    if enemy_dist == 1 goto smash
+    if health > 120 and allies_near < 3 goto spore
+    if enemy_dist > 0 goto lumber
+    wait(1)
+    goto start
+smash:
+    attack(enemy_dx, enemy_dy, 30)
+    goto start
+spore:
+    if see(x, y + 1) != GROUND goto start
+    reproduce(0, 1, 40)
+    goto start
+lumber:
+    move(enemy_dx, enemy_dy, 1)
+    goto start

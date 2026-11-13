@@ -1,0 +1,18 @@
+# Runner: infectado reciente, rápido, ataca en manada.
+creature Runner
+faction cordyceps
+health 40
+vision 7
+lifespan 200
+start:
+    if enemy_dist == 1 goto bite
+    if enemy_dist > 0 goto hunt
+wander:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start
+bite:
+    consume(enemy_dx, enemy_dy, 12, 10)
+    goto start
+hunt:
+    move(enemy_dx, enemy_dy, 2)
+    goto start
