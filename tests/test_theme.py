@@ -1,0 +1,16 @@
+from app import theme
+
+
+def test_colores_de_faccion_tlou():
+    assert theme.faction_color("cordyceps") == (130, 150, 70)
+    assert theme.faction_color("fireflies") == (90, 210, 190)
+
+
+def test_colores_de_elementos_nuevos():
+    assert theme.terrain_color("Asphalt") == (55, 55, 62)
+    assert theme.object_color("Car") == (110, 80, 70)
+
+
+def test_desconocido_usa_fallback():
+    assert theme.faction_color("marcianos") == theme.FALLBACK
+    assert theme.terrain_color("Queso") == theme.FALLBACK
