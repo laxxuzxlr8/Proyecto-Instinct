@@ -58,3 +58,14 @@ def test_record_roar_y_log_say():
     w.log_say(c, "hola")
     assert w.roars_current == [(0, 0, "AWOOO")]
     assert w.log == [("Uruk", "hola")]
+
+
+def test_events_unifica_say_y_error_en_orden():
+    w = make_world()
+    c = Creature(species())
+    w.add_creature(c, 0, 0)
+    w.log_say(c, "hola")
+    w.log_error(c, "boom")
+    assert w.events == [("say", "Uruk", "hola"), ("error", "Uruk", "boom")]
+    assert w.log == [("Uruk", "hola")]       # vista derivada
+    assert w.errors == [("Uruk", "boom")]    # vista derivada
