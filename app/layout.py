@@ -4,6 +4,9 @@ No depende de pygame: solo calcula posiciones y tamaños, para poder probarla
 sin abrir ninguna ventana.
 """
 
+PANEL_PAD = 10
+ROW_H = 28
+
 
 class Layout:
     def __init__(self, grid_width, grid_height, cell=32, panel=200):
@@ -29,3 +32,28 @@ class Layout:
 
     def panel_rect(self):
         return (self.grid_pixels_width, 0, self.panel, self.window_height)
+
+    def cell_at_pixel(self, px, py):
+        if not (0 <= px < self.grid_pixels_width and 0 <= py < self.window_height):
+            return None                              # en el panel o fuera
+        return (px // self.cell, py // self.cell)
+
+    def panel_items(self, species_count, map_count):
+        items = []
+        x = self.grid_pixels_width + PANEL_PAD
+        w = self.panel - 2 * PANEL_PAD
+        y = PANEL_PAD + ROW_H                         # deja una cabecera "ESPECIES"
+        for i in range(species_count):
+            items.append(("species", i, (x, y, w, ROW_H - 4)))
+            y += ROW_H
+        y += ROW_H                                    # cabecera "MAPAS"
+        for i in range(map_count):
+            items.append(("map", i, (x, y, w, ROW_H - 4)))
+            y += ROW_H
+        return items
+
+    def panel_item_at(self, px, py, species_count, map_count):
+        for kind, index, (rx, ry, rw, rh) in self.panel_items(species_count, map_count):
+            if rx <= px < rx + rw and ry <= py < ry + rh:
+                return (kind, index)
+        return None
