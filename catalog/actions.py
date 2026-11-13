@@ -92,20 +92,44 @@ class Reproduce(Action):
     name = "reproduce"
     arity = 3
 
+    def apply(self, creature, world, args, location):
+        dx, dy, health = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(health, location)
+        _require_direction(dx, dy, location)
+        tx, ty = creature.x + dx, creature.y + dy
+        if creature.health > health and world.grid.is_free(tx, ty):
+            creature.health -= health
+            world.spawn(creature.species, tx, ty, health)
+        return True                         # consume el turno aunque aborte
+
 
 class Roar(Action):
     name = "roar"
     arity = 1
+
+    def apply(self, creature, world, args, location):
+        world.record_roar(creature, args[0])    # acepta cualquier tipo
+        return True
 
 
 class Say(Action):
     name = "say"
     arity = 1
 
+    def apply(self, creature, world, args, location):
+        world.log_say(creature, args[0])        # acepta cualquier tipo
+        return False                            # única acción que no consume turno
+
 
 class Wait(Action):
     name = "wait"
     arity = 1
+
+    def apply(self, creature, world, args, location):
+        n = args[0]
+        _require_int(n, location)
+        creature.asleep_turns = max(n, 1) - 1   # n<1 cuenta como 1
+        return True
 
 
 BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait]
