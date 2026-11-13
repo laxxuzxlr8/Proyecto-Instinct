@@ -39,3 +39,15 @@ def test_program_y_creature_species():
     sp = CreatureSpecies("Uruk", "isengard", 80, 6, 400, prog)
     assert sp.name == "Uruk"
     assert sp.program.labels["start"] == 0
+
+
+def test_species_hearing_defaults_to_vision():
+    prog = Program([], {"start": 0})
+    sp = CreatureSpecies("Uruk", "isengard", 80, 6, 400, prog)
+    assert sp.hearing == 6
+
+
+def test_species_hearing_explicit():
+    prog = Program([], {"start": 0})
+    sp = CreatureSpecies("Clicker", "cordyceps", 90, 1, 400, prog, hearing=8)
+    assert sp.hearing == 8
