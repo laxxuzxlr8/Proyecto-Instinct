@@ -50,3 +50,36 @@ def test_terreno_desconocido_usa_fallback():
     Renderer(layout, theme).draw(surface, world)
 
     assert _rgb(surface, (16, 16)) == theme.FALLBACK
+
+
+def _prep_library():
+    from loading.library import Library
+    from loading.maps import MapDef
+    lib = Library()
+    lib.add_terrain(Terrain("Grass", ".", 100, 2), "grass.te")
+    lib.add_object(Object("Rock", "#", 100), "rock.ob")
+    lib.add_map(MapDef("Uno", ["...", "...", "..."]))
+    lib.add_species(compile_creature(CREATURE_SRC))
+    lib.add_species(compile_creature(
+        "creature Ent\nfaction fangorn\nhealth 150\nvision 4\nlifespan 900\n"
+        "start:\nwait(1)\ngoto start\n"))
+    return lib
+
+
+def test_draw_preparation_resalta_la_especie_activa():
+    from app.preparation import Preparation
+    from app import renderer as rmod
+    prep = Preparation(_prep_library())
+    prep.select_species(1)
+    layout = Layout(prep.world.grid.width, prep.world.grid.height, cell=32, panel=200)
+    surface = _surface(layout)
+
+    Renderer(layout, theme).draw_preparation(surface, prep)
+
+    items = layout.panel_items(2, 1)              # 2 especies, 1 mapa
+    sel = next(r for k, i, r in items if k == "species" and i == 1)
+    nosel = next(r for k, i, r in items if k == "species" and i == 0)
+    punto_sel = (sel[0] + 2, sel[1] + sel[3] // 2)        # a la izquierda, no bajo el texto
+    punto_nosel = (nosel[0] + 2, nosel[1] + nosel[3] // 2)
+    assert _rgb(surface, punto_sel) == rmod.SELECTED
+    assert _rgb(surface, punto_nosel) == rmod.ROW_BG

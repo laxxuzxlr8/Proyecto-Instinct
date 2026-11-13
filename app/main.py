@@ -1,42 +1,39 @@
-"""Arranque de la aplicación: abre la ventana y dibuja el mundo.
+"""Arranque de la aplicación: ventana de preparación.
 
-Separa el montaje del mundo (build_demo_world, sin pygame) del bucle de ventana
-(main). El bucle solo procesa el cierre y redibuja; aún no simula.
+Carga el mundo, y deja al usuario elegir mapa y especie (en el panel) y colocar
+o quitar criaturas con el ratón. El montaje vive en Preparation (sin pygame);
+aquí solo traducimos eventos a sus métodos y dibujamos.
 """
 import pygame
 
 from loading.library import load_directory
-from world.world import World
-from world.entities import Creature
 from app.layout import Layout
 from app.renderer import Renderer
+from app.preparation import Preparation
 from app import theme
 
 
-def especie(library, nombre):
-    for species in library.species:
-        if species.name == nombre:
-            return species
-    raise SystemExit(f"no se cargó la especie {nombre!r}")
-
-
-def build_demo_world():
+def load_library():
     library, errors = load_directory(".")
     for error in errors:
         print(f"[carga] {error}")
     if not library.maps:
         raise SystemExit("no hay mapas cargados")
-    world = World(library.maps[0].build_grid(library), seed=7)
-    world.add_creature(Creature(especie(library, "Uruk")), 5, 2)
-    world.add_creature(Creature(especie(library, "Ent")), 8, 3)
-    return world
+    if not library.species:
+        raise SystemExit("no hay criaturas cargadas")
+    return library
+
+
+def _make_window(prep):
+    layout = Layout(prep.world.grid.width, prep.world.grid.height)
+    screen = pygame.display.set_mode((layout.window_width, layout.window_height))
+    return layout, screen
 
 
 def main():
     pygame.init()
-    world = build_demo_world()
-    layout = Layout(world.grid.width, world.grid.height)
-    screen = pygame.display.set_mode((layout.window_width, layout.window_height))
+    prep = Preparation(load_library())
+    layout, screen = _make_window(prep)
     pygame.display.set_caption("Instinct")
     renderer = Renderer(layout, theme)
     reloj = pygame.time.Clock()
@@ -47,7 +44,25 @@ def main():
                 corriendo = False
             elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
                 corriendo = False
-        renderer.draw(screen, world)
+            elif evento.type == pygame.MOUSEBUTTONDOWN:
+                px, py = evento.pos
+                cell = layout.cell_at_pixel(px, py)
+                if cell is not None:
+                    if evento.button == 1:
+                        prep.place_at(*cell)
+                    elif evento.button == 3:
+                        prep.remove_at(*cell)
+                else:
+                    hit = layout.panel_item_at(px, py, len(prep.library.species), len(prep.library.maps))
+                    if hit is not None:
+                        kind, index = hit
+                        if kind == "species":
+                            prep.select_species(index)
+                        else:
+                            prep.select_map(index)
+                            layout, screen = _make_window(prep)   # el mapa pudo cambiar de tamaño
+                            renderer = Renderer(layout, theme)
+        renderer.draw_preparation(screen, prep)
         pygame.display.flip()
         reloj.tick(30)
     pygame.quit()

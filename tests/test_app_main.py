@@ -1,7 +1,7 @@
-from app.main import build_demo_world
+from app.main import load_library
 
 
-def test_build_demo_world_monta_el_mundo():
-    world = build_demo_world()
-    assert world.grid.width == 13 and world.grid.height == 7   # mapa Arena
-    assert len(world.creatures) >= 2                            # criaturas de demo colocadas
+def test_load_library_carga_mapas_y_especies():
+    library = load_library()
+    assert len(library.maps) >= 1
+    assert len(library.species) >= 1

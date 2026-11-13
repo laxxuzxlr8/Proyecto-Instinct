@@ -6,6 +6,9 @@ especie encima.
 """
 import pygame
 
+SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
+ROW_BG = (44, 44, 54)          # fondo de una fila normal
+
 
 class Renderer:
     def __init__(self, layout, theme):
@@ -40,9 +43,30 @@ class Renderer:
         self._draw_initial(surface, center, creature.species.name[0])
 
     def _draw_initial(self, surface, center, letra):
+        texto = self._get_font().render(letra, True, self.theme.TEXT)
+        surface.blit(texto, texto.get_rect(center=center))
+
+    def _get_font(self):
         if self._font is None:
             if not pygame.font.get_init():
                 pygame.font.init()
             self._font = pygame.font.SysFont(None, int(self.layout.cell * 0.8))
-        texto = self._font.render(letra, True, self.theme.TEXT)
-        surface.blit(texto, texto.get_rect(center=center))
+        return self._font
+
+    def draw_preparation(self, surface, prep):
+        self.draw(surface, prep.world)
+        items = self.layout.panel_items(len(prep.library.species), len(prep.library.maps))
+        for kind, index, rect in items:
+            if kind == "species":
+                label = prep.library.species[index].name
+                selected = index == prep.species_index
+            else:
+                label = prep.library.maps[index].name
+                selected = index == prep.map_index
+            self._draw_panel_row(surface, rect, label, selected)
+
+    def _draw_panel_row(self, surface, rect, label, selected):
+        pygame.draw.rect(surface, SELECTED if selected else ROW_BG, rect)
+        texto = self._get_font().render(label, True, self.theme.TEXT)
+        x, y, w, h = rect
+        surface.blit(texto, texto.get_rect(midleft=(x + 6, y + h // 2)))
