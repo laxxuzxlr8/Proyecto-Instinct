@@ -67,7 +67,7 @@ def main():
     library, errors = load_library()
     app = App(library, errors)
     layout, screen = _make_window(app)
-    pygame.display.set_caption("Instinct")
+    pygame.display.set_caption("Instinct — The Last of Us")
     renderer = Renderer(layout, theme)
     reloj = pygame.time.Clock()
     corriendo = True
