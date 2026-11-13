@@ -69,3 +69,17 @@ def test_remove_libera_la_casilla():
     g.remove(0, 0)
     assert g.occupant_at(0, 0) is None
     assert c.x is None and c.y is None
+
+
+def test_is_hidden():
+    g = make_grid()
+    # hierba con ocupante -> no oculto
+    g.place(Creature(compile_creature(SPECIES_SRC)), 1, 1)
+    assert g.is_hidden(1, 1) is False
+    # cover con ocupante -> oculto
+    g.set_terrain(0, 0, Terrain("Cover", '"', 0, 0, conceals=True))
+    g.place(Creature(compile_creature(SPECIES_SRC)), 0, 0)
+    assert g.is_hidden(0, 0) is True
+    # cover vacía -> no oculto (no hay a quién ocultar)
+    g.set_terrain(2, 2, Terrain("Cover", '"', 0, 0, conceals=True))
+    assert g.is_hidden(2, 2) is False
