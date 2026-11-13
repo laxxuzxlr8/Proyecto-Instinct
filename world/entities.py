@@ -21,6 +21,7 @@ class Entity:
 
 class Terrain(Entity):
     walkable = True
+    move_noise = 1          # multiplicador de ruido al moverse; las subclases lo cambian
 
     def __init__(self, name, char, resource_max, regen):
         super().__init__(name, reserve=resource_max)
@@ -75,6 +76,10 @@ class Creature(Entity):
     @property
     def vision(self):
         return self.species.vision
+
+    @property
+    def hearing(self):
+        return self.species.hearing
 
     @property
     def lifespan(self):
