@@ -63,6 +63,11 @@ class Object(Entity):
     def clone(self):
         return Object(self.name, self.char, self.resource_max)
 
+    def on_tick(self, world, x, y):
+        """Avanza un tick para este ocupante. Devuelve cambios a aplicar tras la
+        pasada (x, y, ...), o None si no pasa nada."""
+        return None
+
 
 class Creature(Entity):
     walkable = False
@@ -168,3 +173,21 @@ class Spores(Terrain):
 
 # Registro Factory: un 'behavior' del .te -> la subclase de terreno que lo implementa.
 TERRAIN_BEHAVIORS = {"spores": Spores}
+
+
+RAISE_TICKS = 8        # ticks que tarda un cadáver en reanimar
+
+
+class Corpse(Object):
+    """Cadáver de un humano caído ante un cordyceps: tras unos ticks reanima en
+    una criatura de la especie que lo mató."""
+    def __init__(self, species_to_raise, raise_timer=RAISE_TICKS):
+        super().__init__("Corpse", "%", resource_max=1)
+        self.species_to_raise = species_to_raise
+        self.raise_timer = raise_timer
+
+    def on_tick(self, world, x, y):
+        self.raise_timer -= 1
+        if self.raise_timer <= 0:
+            return [(x, y, self.species_to_raise)]
+        return None
