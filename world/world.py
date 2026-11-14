@@ -71,6 +71,13 @@ class World:
             if creature.health <= 0 or creature.age >= creature.lifespan:
                 self.kill_creature(creature)
 
+    def advance_infections(self):
+        for creature in list(self.creatures):
+            if creature.bite_timer > 0:
+                creature.bite_timer -= 1
+                if creature.bite_timer <= 0:
+                    creature.convert_to(creature.pending_species)
+
     def tick_terrain(self):
         changes = []                                   # (x, y, nuevo_terreno) a aplicar al final
         for y in range(self.grid.height):
@@ -107,6 +114,7 @@ class World:
 
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
+        self.advance_infections()
         self.tick_terrain()
         self.tick_objects()
         self.cull_dead_objects()

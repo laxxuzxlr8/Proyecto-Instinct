@@ -82,6 +82,8 @@ class Creature(Entity):
         self.variables = {}    # memoria propia: conserva su valor entre turnos
         self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
         self.infected = species.infected   # estado propio, parte del default de la especie
+        self.bite_timer = 0                # ticks que faltan para convertirse tras una mordida
+        self.pending_species = None        # especie en la que se convertirá al expirar la mordida
 
     @property
     def health(self):
@@ -106,6 +108,16 @@ class Creature(Entity):
     @property
     def lifespan(self):
         return self.species.lifespan
+
+    def convert_to(self, species):
+        """Se transforma en el sitio en otra especie (p. ej. al completarse una
+        mordida): cambia la especie de referencia y reinicia su ejecución."""
+        self.species = species
+        self.pc = 0
+        self.variables = {}
+        self.infected = 1
+        self.bite_timer = 0
+        self.pending_species = None
 
 
 class Spores(Terrain):

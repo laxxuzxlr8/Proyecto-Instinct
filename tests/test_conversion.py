@@ -78,3 +78,25 @@ def test_strike_mortal_de_cordyceps_deja_cadaver():
     Attack().apply(cordyceps, w, [1, 0, 50], None)     # golpe mortal a la derecha
     assert humano not in w.creatures
     assert isinstance(w.grid.occupant_at(2, 1), Corpse)
+
+
+def test_advance_infections_convierte_al_expirar_el_contador():
+    w = make()
+    monstruo = _species(name="Runner", infected=1)
+    victima = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    victima.bite_timer = 1
+    victima.pending_species = monstruo
+    w.add_creature(victima, 1, 1)
+    w.advance_infections()                      # 1 -> 0: convierte
+    assert victima.species is monstruo and victima.infected == 1
+    assert victima.bite_timer == 0
+
+
+def test_advance_infections_solo_descuenta_si_aun_incuba():
+    w = make()
+    victima = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    victima.bite_timer = 3
+    victima.pending_species = _species()
+    w.add_creature(victima, 1, 1)
+    w.advance_infections()
+    assert victima.bite_timer == 2 and victima.species.name == "Soldier"
