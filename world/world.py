@@ -75,6 +75,19 @@ class World:
         for (x, y, terrain) in changes:                # diferido: no muta mientras se itera
             self.grid.set_terrain(x, y, terrain)
 
+    def tick_objects(self):
+        raised = []                                    # (x, y, species) a reanimar al final
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                occupant = self.grid.occupant_at(x, y)
+                if occupant is not None and occupant not in self.creatures:
+                    result = occupant.on_tick(self, x, y)
+                    if result:
+                        raised.extend(result)
+        for (x, y, species) in raised:
+            self.grid.remove(x, y)                     # retira el cadáver
+            self.spawn(species, x, y, species.health)
+
     def cull_dead_objects(self):
         for y in range(self.grid.height):
             for x in range(self.grid.width):
@@ -89,5 +102,6 @@ class World:
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
         self.tick_terrain()
+        self.tick_objects()
         self.cull_dead_objects()
         self.swap_sounds()
