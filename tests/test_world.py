@@ -84,3 +84,20 @@ def test_events_unifica_say_y_error_en_orden():
     assert w.events == [("say", "Uruk", "hola"), ("error", "Uruk", "boom")]
     assert w.log == [("Uruk", "hola")]       # vista derivada
     assert w.errors == [("Uruk", "boom")]    # vista derivada
+
+
+def test_build_barricade_coloca_el_ocupante():
+    from world.entities import Barricade
+    w = make_world(5, 5)
+    w.build_barricade(3, 2, 20)
+    occ = w.grid.occupant_at(3, 2)
+    assert isinstance(occ, Barricade) and occ.reserve == 20
+
+
+def test_barricada_derribada_a_cero_se_limpia():
+    from world.entities import Barricade
+    w = make_world(5, 5)
+    w.build_barricade(3, 2, 20)
+    w.grid.occupant_at(3, 2).damage(20)     # derribada a reserve 0
+    w.cull_dead_objects()
+    assert w.grid.occupant_at(3, 2) is None
