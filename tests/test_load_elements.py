@@ -100,3 +100,9 @@ def test_load_terrain_infectable_opcional():
     assert base.infectable is True
     shelter = load_terrain("terrain Shelter\nchar _\nresource_max 100\nregen 2\ninfectable 0\n")
     assert shelter.infectable is False
+
+
+def test_load_supplies_valido():
+    o = load_object("object Supplies\nchar $\nresource_max 30\n")
+    assert isinstance(o, Object)
+    assert (o.name, o.char, o.resource_max) == ("Supplies", "$", 30)

@@ -11,8 +11,9 @@ from catalog.registry import ACTIONS
 from runtime.simulation import Simulation
 
 L = Location(1, 1)
-REPRODUCE, ROAR, SAY, WAIT, BUILD = (
-    ACTIONS["reproduce"], ACTIONS["roar"], ACTIONS["say"], ACTIONS["wait"], ACTIONS["build"])
+REPRODUCE, ROAR, SAY, WAIT, BUILD, CONSUME = (
+    ACTIONS["reproduce"], ACTIONS["roar"], ACTIONS["say"], ACTIONS["wait"],
+    ACTIONS["build"], ACTIONS["consume"])
 
 
 def grass():
@@ -120,6 +121,17 @@ def test_build_valida_direccion():
     w, me = make()
     with pytest.raises(InstinctRuntimeError):
         BUILD.apply(me, w, [2, 0, 20], L)       # 2 no es dirección válida
+
+
+def test_consume_sobre_supplies_cura_y_las_agota():
+    w, me = make()
+    me.health = 50
+    w.grid.cell_at(3, 2).occupant = Object("Supplies", "$", 30)
+    CONSUME.apply(me, w, [1, 0, 30, 10], L)     # golpea 30, cura 10
+    assert me.health == 60
+    assert w.grid.occupant_at(3, 2).reserve == 0
+    w.cull_dead_objects()
+    assert w.grid.occupant_at(3, 2) is None      # agotadas: desaparecen
 
 
 def test_fixture_builder_construye_una_barricada_al_ejecutarse():
