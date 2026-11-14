@@ -142,6 +142,13 @@ def test_cover_oculta_del_scan_pero_no_de_los_totales():
     assert w.grid.is_free(3, 4) is False        # sigue bloqueando el paso
 
 
+def test_percepcion_infected_devuelve_el_flag():
+    w, me = make()
+    assert P["infected"](me, w) == 0        # humano por defecto
+    me.infected = 1
+    assert P["infected"](me, w) == 1
+
+
 def test_la_tabla_cubre_todas_las_percepciones():
     from catalog.names import PERCEPTIONS
     assert set(P) == PERCEPTIONS

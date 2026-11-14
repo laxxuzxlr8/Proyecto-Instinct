@@ -113,3 +113,10 @@ def test_infected_valor_invalido_es_error():
         compile_creature(
             "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
             "infected 2\nstart:\n    wait(1)\n")
+
+
+def test_no_se_puede_asignar_a_infected():
+    with pytest.raises(SemanticError):
+        compile_creature(
+            "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
+            "start:\n    infected = 1\n")
