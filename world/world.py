@@ -9,6 +9,9 @@ import random
 from world.entities import Creature, Corpse
 from runtime.noise import ROAR_LOUDNESS
 
+BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
+INCUBATION_TICKS = 5       # ticks desde la mordida hasta la conversión
+
 
 class World:
     def __init__(self, grid, seed=0):
@@ -35,6 +38,14 @@ class World:
         self.remove_creature(creature)
         if killer is not None and killer.infected and not creature.infected:
             self.grid.cell_at(x, y).occupant = Corpse(killer.species)
+
+    def try_bite(self, attacker, victim):
+        if victim.bite_timer > 0:                      # ya sentenciada: no se reinicia
+            return
+        if self.rng.random() < BITE_CHANCE:
+            victim.bite_timer = INCUBATION_TICKS
+            victim.pending_species = attacker.species
+            self.log_say(victim, "me han mordido")
 
     def spawn(self, species, x, y, health):
         child = Creature(species, x, y)

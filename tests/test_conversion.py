@@ -100,3 +100,47 @@ def test_advance_infections_solo_descuenta_si_aun_incuba():
     w.add_creature(victima, 1, 1)
     w.advance_infections()
     assert victima.bite_timer == 2 and victima.species.name == "Soldier"
+
+
+def test_try_bite_arranca_incubacion_y_avisa():
+    import world.world as W
+    w = make(seed=1)
+    atacante = Creature(_species(name="Runner", infected=1))
+    victima = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    w.add_creature(victima, 1, 1)
+    W.BITE_CHANCE = 1.0                        # fuerza la mordida
+    try:
+        w.try_bite(atacante, victima)
+    finally:
+        W.BITE_CHANCE = 0.5
+    assert victima.bite_timer == W.INCUBATION_TICKS
+    assert victima.pending_species is atacante.species
+    assert any("mord" in text for (_name, text) in w.log)
+
+
+def test_try_bite_no_re_muerde_a_quien_ya_incuba():
+    w = make()
+    atacante = Creature(_species(name="Runner", infected=1))
+    victima = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    victima.bite_timer = 2
+    primera = _species(name="Clicker", infected=1)
+    victima.pending_species = primera
+    w.add_creature(victima, 1, 1)
+    w.try_bite(atacante, victima)
+    assert victima.bite_timer == 2 and victima.pending_species is primera
+
+
+def test_strike_no_mortal_de_cordyceps_muerde_al_humano():
+    from catalog.actions import Consume
+    import world.world as W
+    w = make()
+    cordyceps = Creature(_species(name="Runner", infected=1))
+    humano = Creature(_species(name="Soldier", faction="fireflies", infected=0, health=50))
+    w.add_creature(cordyceps, 1, 1)
+    w.add_creature(humano, 2, 1)
+    W.BITE_CHANCE = 1.0
+    try:
+        Consume().apply(cordyceps, w, [1, 0, 5, 0], None)   # daño 5: sobrevive
+    finally:
+        W.BITE_CHANCE = 0.5
+    assert humano in w.creatures and humano.bite_timer == W.INCUBATION_TICKS
