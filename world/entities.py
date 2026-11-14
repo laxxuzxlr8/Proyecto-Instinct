@@ -101,3 +101,26 @@ class Creature(Entity):
     @property
     def lifespan(self):
         return self.species.lifespan
+
+
+class Spores(Terrain):
+    """Terreno de esporas: daña a los humanos y cura a los infectados que lo
+    pisan, se expande a casillas vecinas y, combatido hasta agotarse, revierte
+    al terreno que tenía debajo."""
+    SPORE_DAMAGE = 3
+    SPORE_HEAL = 3
+    SPREAD_CHANCE = 0.15
+
+    def __init__(self, name, char, resource_max, regen,
+                 move_noise=1, conceals=False, infectable=True, under=None):
+        super().__init__(name, char, resource_max, regen, move_noise, conceals, infectable=False)
+        self.under = under                 # terreno al que revierte al agotarse
+
+    def clone(self):
+        bajo = self.under.clone() if self.under is not None else None
+        return Spores(self.name, self.char, self.resource_max, self.regen,
+                      self.move_noise, self.conceals, under=bajo)
+
+
+# Registro Factory: un 'behavior' del .te -> la subclase de terreno que lo implementa.
+TERRAIN_BEHAVIORS = {"spores": Spores}

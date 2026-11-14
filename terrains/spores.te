@@ -1,0 +1,6 @@
+# spores.te
+terrain Spores
+char *
+resource_max 100
+regen 5
+behavior spores
