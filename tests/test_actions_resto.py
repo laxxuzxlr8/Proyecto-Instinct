@@ -8,8 +8,8 @@ from world.world import World
 from catalog.registry import ACTIONS
 
 L = Location(1, 1)
-REPRODUCE, ROAR, SAY, WAIT = (
-    ACTIONS["reproduce"], ACTIONS["roar"], ACTIONS["say"], ACTIONS["wait"])
+REPRODUCE, ROAR, SAY, WAIT, BUILD = (
+    ACTIONS["reproduce"], ACTIONS["roar"], ACTIONS["say"], ACTIONS["wait"], ACTIONS["build"])
 
 
 def grass():
@@ -86,3 +86,34 @@ def test_wait_texto_es_error():
     w, me = make()
     with pytest.raises(InstinctRuntimeError):
         WAIT.apply(me, w, ["luego"], L)
+
+
+def test_build_levanta_una_barricada_y_gasta_vida():
+    from world.entities import Barricade
+    w, me = make()
+    assert BUILD.apply(me, w, [1, 0, 20], L) is True
+    assert me.health == 60                      # 80 - 20
+    occ = w.grid.occupant_at(3, 2)
+    assert isinstance(occ, Barricade) and occ.reserve == 20
+
+
+def test_build_aborta_si_la_casilla_esta_ocupada():
+    w, me = make()
+    w.grid.cell_at(3, 2).occupant = Object("Rock", "#", 100)
+    assert BUILD.apply(me, w, [1, 0, 20], L) is True   # consume turno igual
+    assert me.health == 80                              # no gastó vida
+    assert isinstance(w.grid.occupant_at(3, 2), Object) # el Rock sigue, no es Barricade
+
+
+def test_build_aborta_si_no_le_sobra_vida():
+    w, me = make()
+    me.health = 20
+    BUILD.apply(me, w, [1, 0, 20], L)           # exige vida > 20, tiene 20
+    assert me.health == 20
+    assert w.grid.occupant_at(3, 2) is None
+
+
+def test_build_valida_direccion():
+    w, me = make()
+    with pytest.raises(InstinctRuntimeError):
+        BUILD.apply(me, w, [2, 0, 20], L)       # 2 no es dirección válida

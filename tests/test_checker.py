@@ -120,3 +120,13 @@ def test_no_se_puede_asignar_a_infected():
         compile_creature(
             "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
             "start:\n    infected = 1\n")
+
+
+def test_build_compila_con_tres_argumentos():
+    sp = compile_body("build(1, 0, 20)\ngoto start\n")
+    assert isinstance(sp, CreatureSpecies)
+
+
+def test_build_con_aridad_incorrecta_es_error():
+    with pytest.raises(SemanticError):
+        compile_body("build(1, 0)\ngoto start\n")   # build espera 3 argumentos
