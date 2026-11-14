@@ -1,0 +1,6 @@
+# shelter.te
+terrain Shelter
+char _
+resource_max 100
+regen 2
+infectable 0

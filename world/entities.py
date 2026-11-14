@@ -22,20 +22,21 @@ class Entity:
 class Terrain(Entity):
     walkable = True
 
-    def __init__(self, name, char, resource_max, regen, move_noise=1, conceals=False):
+    def __init__(self, name, char, resource_max, regen, move_noise=1, conceals=False, infectable=True):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
         self.regen = regen
         self.move_noise = move_noise      # multiplicador del ruido al moverse encima
         self.conceals = conceals          # oculta de la vista a quien está encima
+        self.infectable = infectable      # si las esporas pueden prender en esta casilla
 
     def regenerate(self):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
-                       self.move_noise, self.conceals)
+                       self.move_noise, self.conceals, self.infectable)
 
 
 class Object(Entity):

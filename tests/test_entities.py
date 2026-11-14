@@ -86,6 +86,14 @@ def test_creature_exposes_hearing():
     assert Creature(loud).hearing == 8
 
 
+def test_terrain_infectable_por_defecto_y_clone():
+    t = Terrain("Asphalt", ",", 100, 0)
+    assert t.infectable is True
+    seguro = Terrain("Shelter", "_", 100, 2, infectable=False)
+    assert seguro.infectable is False
+    assert seguro.clone().infectable is False
+
+
 def test_creature_infected_se_siembra_de_la_especie_y_es_mutable():
     humano = make_species()                 # sin 'infected' -> 0
     assert Creature(humano).infected == 0
