@@ -11,6 +11,11 @@ def test_colores_de_elementos_nuevos():
     assert theme.object_color("Car") == (110, 80, 70)
 
 
+def test_colores_de_spores_y_shelter():
+    assert theme.terrain_color("Spores") != theme.FALLBACK
+    assert theme.terrain_color("Shelter") != theme.FALLBACK
+
+
 def test_desconocido_usa_fallback():
     assert theme.faction_color("marcianos") == theme.FALLBACK
     assert theme.terrain_color("Queso") == theme.FALLBACK

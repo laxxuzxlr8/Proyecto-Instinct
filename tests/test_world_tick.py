@@ -44,13 +44,13 @@ def test_age_and_cull_mata_por_vejez():
     assert c not in w.creatures
 
 
-def test_regenerate_terrain_recupera_sin_pasar_del_maximo():
+def test_tick_terrain_regenera_sin_pasar_del_maximo():
     w = make()
     a = w.grid.terrain_at(0, 0)
     b = w.grid.terrain_at(1, 0)
     a.damage(10)   # 90
     b.damage(1)    # 99
-    w.regenerate_terrain()
+    w.tick_terrain()
     assert a.reserve == 92     # +2
     assert b.reserve == 100    # 99 + 2, con tope en resource_max
 

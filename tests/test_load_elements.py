@@ -93,3 +93,10 @@ def test_load_terrain_defaults_sin_claves_opcionales():
 def test_load_terrain_move_noise_no_entero_es_error():
     with pytest.raises(LoadError):
         load_terrain("terrain X\nchar x\nresource_max 1\nregen 0\nmove_noise alto\n")
+
+
+def test_load_terrain_infectable_opcional():
+    base = load_terrain("terrain Asphalt\nchar ,\nresource_max 100\nregen 0\n")
+    assert base.infectable is True
+    shelter = load_terrain("terrain Shelter\nchar _\nresource_max 100\nregen 2\ninfectable 0\n")
+    assert shelter.infectable is False

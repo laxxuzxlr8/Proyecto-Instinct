@@ -22,20 +22,34 @@ class Entity:
 class Terrain(Entity):
     walkable = True
 
-    def __init__(self, name, char, resource_max, regen, move_noise=1, conceals=False):
+    def __init__(self, name, char, resource_max, regen, move_noise=1, conceals=False, infectable=True):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
         self.regen = regen
         self.move_noise = move_noise      # multiplicador del ruido al moverse encima
         self.conceals = conceals          # oculta de la vista a quien está encima
+        self.infectable = infectable      # si las esporas pueden prender en esta casilla
 
     def regenerate(self):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
+    def on_tick(self, world, x, y):
+        """Avanza un tick en esta casilla. Devuelve una lista de cambios de
+        terreno (x, y, nuevo_terreno) a aplicar tras recorrer toda la grilla, o
+        None si no cambia nada del tablero."""
+        self.regenerate()
+        return None
+
+    def on_placed(self, base_terrain):
+        """Gancho que se dispara al colocar este terreno en una casilla al
+        construir la grilla. El terreno base del mapa sirve de referencia a
+        quien lo necesite."""
+        return None
+
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
-                       self.move_noise, self.conceals)
+                       self.move_noise, self.conceals, self.infectable)
 
 
 class Object(Entity):
@@ -62,6 +76,7 @@ class Creature(Entity):
         self.pc = 0            # puntero de instrucción: dónde se quedó (empieza en start)
         self.variables = {}    # memoria propia: conserva su valor entre turnos
         self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
+        self.infected = species.infected   # estado propio, parte del default de la especie
 
     @property
     def health(self):
@@ -86,3 +101,70 @@ class Creature(Entity):
     @property
     def lifespan(self):
         return self.species.lifespan
+
+
+class Spores(Terrain):
+    """Terreno de esporas: daña a los humanos y cura a los infectados que lo
+    pisan, se expande a casillas vecinas y, combatido hasta agotarse, revierte
+    al terreno que tenía debajo."""
+    SPORE_DAMAGE = 3
+    SPORE_HEAL = 3
+    SPREAD_CHANCE = 0.15
+
+    def __init__(self, name, char, resource_max, regen,
+                 move_noise=1, conceals=False, infectable=True, under=None):
+        super().__init__(name, char, resource_max, regen, move_noise, conceals, infectable=False)
+        self.under = under                 # terreno al que revierte al agotarse
+
+    def clone(self):
+        bajo = self.under.clone() if self.under is not None else None
+        return Spores(self.name, self.char, self.resource_max, self.regen,
+                      self.move_noise, self.conceals, under=bajo)
+
+    def on_placed(self, base_terrain):
+        if self.under is None:             # esporas pintadas en el mapa: su 'debajo' es la base
+            self.under = base_terrain.clone()
+
+    def _affect_occupant(self, world, x, y):
+        occupant = world.grid.occupant_at(x, y)
+        if occupant is None or occupant not in world.creatures:
+            return
+        if occupant.infected:
+            occupant.health += self.SPORE_HEAL
+        else:
+            occupant.health -= self.SPORE_DAMAGE
+            if occupant.reserve <= 0:
+                world.remove_creature(occupant)
+
+    def _spread_target(self, world, x, y):
+        if world.rng.random() >= self.SPREAD_CHANCE:
+            return None
+        candidates = []
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if world.grid.in_bounds(nx, ny) and world.grid.terrain_at(nx, ny).infectable:
+                    candidates.append((nx, ny))
+        if not candidates:
+            return None
+        return world.rng.choice(candidates)
+
+    def on_tick(self, world, x, y):
+        self._affect_occupant(world, x, y)
+        self.regenerate()
+        if self.reserve <= 0:              # combatidas hasta agotarse: revierten al terreno de debajo
+            return [(x, y, self.under)]
+        target = self._spread_target(world, x, y)
+        if target is not None:
+            nx, ny = target
+            under = world.grid.terrain_at(nx, ny).clone()
+            child = Spores(self.name, self.char, self.resource_max, self.regen,
+                           self.move_noise, self.conceals, under=under)
+            return [(nx, ny, child)]
+        return None
+
+
+# Registro Factory: un 'behavior' del .te -> la subclase de terreno que lo implementa.
+TERRAIN_BEHAVIORS = {"spores": Spores}

@@ -31,6 +31,9 @@ class MapDef:
                     grid.set_terrain(x, y, terrain.clone())
                 else:
                     grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
+        for y in range(grid.height):
+            for x in range(grid.width):
+                grid.terrain_at(x, y).on_placed(base)
         return grid
 
 

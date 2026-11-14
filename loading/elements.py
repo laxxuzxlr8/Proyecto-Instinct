@@ -4,7 +4,7 @@ La primera línea útil declara el tipo y el nombre (terrain Grass / object Rock
 las siguientes son pares 'clave valor'. Los comentarios empiezan con # y las
 líneas en blanco se ignoran.
 """
-from world.entities import Terrain, Object
+from world.entities import Terrain, Object, TERRAIN_BEHAVIORS
 from loading.errors import LoadError
 
 
@@ -79,8 +79,16 @@ def load_terrain(text, filename="<terreno>"):
     regen = _take_int(fields, "regen", filename)
     move_noise = _take_optional_int(fields, "move_noise", 1, filename)
     conceals = bool(_take_optional_int(fields, "conceals", 0, filename))
-    _reject_unknown(fields, {"char", "resource_max", "regen", "move_noise", "conceals"}, filename)
-    return Terrain(name, char, resource_max, regen, move_noise, conceals)
+    infectable = bool(_take_optional_int(fields, "infectable", 1, filename))
+    behavior = fields["behavior"][0] if "behavior" in fields else None
+    _reject_unknown(fields, {"char", "resource_max", "regen", "move_noise",
+                             "conceals", "infectable", "behavior"}, filename)
+    terrain_cls = Terrain
+    if behavior is not None:
+        terrain_cls = TERRAIN_BEHAVIORS.get(behavior)
+        if terrain_cls is None:
+            raise LoadError(filename, fields["behavior"][1], f"behavior desconocido: {behavior!r}")
+    return terrain_cls(name, char, resource_max, regen, move_noise, conceals, infectable)
 
 
 def load_object(text, filename="<objeto>"):

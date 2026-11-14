@@ -4,6 +4,7 @@ from language.errors import SemanticError
 from language.parser import parse_text
 from language.checker import check
 from language.ast import CreatureSpecies
+from language.compiler import compile_creature
 
 HEAD = "creature X\nfaction f\nhealth 80\nvision 6\nlifespan 400\nstart:\n"
 
@@ -91,3 +92,31 @@ def test_hearing_must_be_positive():
     header, instrs = parse_text(code)
     with pytest.raises(SemanticError):
         check(header, instrs)
+
+
+def test_infected_ausente_por_defecto_humano():
+    sp = compile_creature(
+        "creature Soldier\nfaction fireflies\nhealth 50\nvision 5\nlifespan 100\n"
+        "start:\n    wait(1)\n")
+    assert sp.infected == 0
+
+
+def test_infected_uno_es_valido():
+    sp = compile_creature(
+        "creature Runner\nfaction cordyceps\nhealth 40\nvision 7\nlifespan 200\n"
+        "infected 1\nstart:\n    wait(1)\n")
+    assert sp.infected == 1
+
+
+def test_infected_valor_invalido_es_error():
+    with pytest.raises(SemanticError):
+        compile_creature(
+            "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
+            "infected 2\nstart:\n    wait(1)\n")
+
+
+def test_no_se_puede_asignar_a_infected():
+    with pytest.raises(SemanticError):
+        compile_creature(
+            "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
+            "start:\n    infected = 1\n")

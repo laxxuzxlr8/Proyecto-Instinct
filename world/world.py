@@ -65,10 +65,15 @@ class World:
             if creature.health <= 0 or creature.age >= creature.lifespan:
                 self.remove_creature(creature)
 
-    def regenerate_terrain(self):
+    def tick_terrain(self):
+        changes = []                                   # (x, y, nuevo_terreno) a aplicar al final
         for y in range(self.grid.height):
             for x in range(self.grid.width):
-                self.grid.terrain_at(x, y).regenerate()
+                result = self.grid.terrain_at(x, y).on_tick(self, x, y)
+                if result:
+                    changes.extend(result)
+        for (x, y, terrain) in changes:                # diferido: no muta mientras se itera
+            self.grid.set_terrain(x, y, terrain)
 
     def cull_dead_objects(self):
         for y in range(self.grid.height):
@@ -83,6 +88,6 @@ class World:
 
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
-        self.regenerate_terrain()
+        self.tick_terrain()
         self.cull_dead_objects()
         self.swap_sounds()
