@@ -130,3 +130,13 @@ def test_expansion_es_determinista_por_semilla():
         return s.on_tick(w, 2, 2)
     a, b = siembra(), siembra()
     assert [(x, y) for (x, y, _t) in (a or [])] == [(x, y) for (x, y, _t) in (b or [])]
+
+
+def test_end_of_tick_aplica_esporas_a_quien_esta_encima():
+    # humano pierde vida (1 por envejecer + SPORE_DAMAGE); infectado se cura neto
+    w = _mundo_de_esporas(2, 1)
+    humano = Creature(_especie(0)); w.add_creature(humano, 0, 0)
+    inf = Creature(_especie(1)); w.add_creature(inf, 1, 0)
+    w.end_of_tick()
+    assert humano.health == 40 - 1 - Spores.SPORE_DAMAGE
+    assert inf.health == 40 - 1 + Spores.SPORE_HEAL

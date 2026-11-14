@@ -24,6 +24,15 @@ def test_char_repetido_es_error():
         lib.add_object(Object("Dot", ".", 100), "dot.ob")      # char '.' ya usado
 
 
+def test_cuarentena_carga_con_spores_y_shelter():
+    library, errors = load_directory(".")
+    assert errors == []
+    assert "*" in library.terrain_by_char and "_" in library.terrain_by_char
+    cuarentena = next(m for m in library.maps if "Cuarentena" in m.name)
+    texto = "\n".join(cuarentena.rows)
+    assert "*" in texto and "_" in texto
+
+
 def _write(dirpath, nombre, contenido):
     dirpath.mkdir(parents=True, exist_ok=True)
     (dirpath / nombre).write_text(contenido, encoding="utf-8")
