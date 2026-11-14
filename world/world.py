@@ -6,7 +6,7 @@ simulación se pueda repetir idéntica.
 """
 import random
 
-from world.entities import Creature
+from world.entities import Creature, Corpse
 from runtime.noise import ROAR_LOUDNESS
 
 
@@ -29,6 +29,12 @@ class World:
             self.grid.remove(creature.x, creature.y)
         if creature in self.creatures:
             self.creatures.remove(creature)
+
+    def kill_creature(self, creature, killer=None):
+        x, y = creature.x, creature.y                  # antes de quitarla (remove borra x, y)
+        self.remove_creature(creature)
+        if killer is not None and killer.infected and not creature.infected:
+            self.grid.cell_at(x, y).occupant = Corpse(killer.species)
 
     def spawn(self, species, x, y, health):
         child = Creature(species, x, y)
@@ -63,7 +69,7 @@ class World:
             creature.health -= 1
             creature.age += 1
             if creature.health <= 0 or creature.age >= creature.lifespan:
-                self.remove_creature(creature)
+                self.kill_creature(creature)
 
     def tick_terrain(self):
         changes = []                                   # (x, y, nuevo_terreno) a aplicar al final

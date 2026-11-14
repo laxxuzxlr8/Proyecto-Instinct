@@ -38,3 +38,43 @@ def test_tick_objects_no_toca_cadaver_que_aun_cuenta():
     w.grid.cell_at(0, 0).occupant = corpse
     w.tick_objects()
     assert w.grid.occupant_at(0, 0) is corpse and corpse.raise_timer == 2
+
+
+def test_kill_creature_humano_matado_por_cordyceps_deja_cadaver():
+    w = make()
+    cordyceps = Creature(_species(name="Runner", infected=1))
+    humano = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    w.add_creature(humano, 1, 1)
+    w.kill_creature(humano, killer=cordyceps)
+    assert humano not in w.creatures
+    corpse = w.grid.occupant_at(1, 1)
+    assert isinstance(corpse, Corpse) and corpse.species_to_raise is cordyceps.species
+
+
+def test_kill_creature_sin_killer_no_deja_cadaver():
+    w = make()
+    humano = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    w.add_creature(humano, 1, 1)
+    w.kill_creature(humano)                    # muerte natural / esporas / ictus
+    assert w.grid.occupant_at(1, 1) is None
+
+
+def test_kill_creature_cordyceps_no_deja_cadaver():
+    w = make()
+    atacante = Creature(_species(name="Runner", infected=1))
+    victima = Creature(_species(name="Clicker", infected=1))
+    w.add_creature(victima, 2, 2)
+    w.kill_creature(victima, killer=atacante)  # la víctima ya era cordyceps
+    assert w.grid.occupant_at(2, 2) is None
+
+
+def test_strike_mortal_de_cordyceps_deja_cadaver():
+    from catalog.actions import Attack
+    w = make()
+    cordyceps = Creature(_species(name="Runner", infected=1, health=40))
+    humano = Creature(_species(name="Soldier", faction="fireflies", infected=0, health=5))
+    w.add_creature(cordyceps, 1, 1)
+    w.add_creature(humano, 2, 1)
+    Attack().apply(cordyceps, w, [1, 0, 50], None)     # golpe mortal a la derecha
+    assert humano not in w.creatures
+    assert isinstance(w.grid.occupant_at(2, 1), Corpse)

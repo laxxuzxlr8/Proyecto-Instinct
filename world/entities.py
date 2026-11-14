@@ -139,7 +139,7 @@ class Spores(Terrain):
         else:
             occupant.health -= self.SPORE_DAMAGE
             if occupant.reserve <= 0:
-                world.remove_creature(occupant)
+                world.kill_creature(occupant)
 
     def _spread_target(self, world, x, y):
         if world.rng.random() >= self.SPREAD_CHANCE:

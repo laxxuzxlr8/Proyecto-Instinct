@@ -26,7 +26,7 @@ def _strike(creature, world, dx, dy, damage, location):
         target = world.grid.occupant_at(tx, ty) or world.grid.terrain_at(tx, ty)
     target.damage(damage)
     if target in world.creatures and target.reserve <= 0:
-        world.remove_creature(target)
+        world.kill_creature(target, killer=creature)
 
 
 class Action:

@@ -25,7 +25,7 @@ class Simulation:
                 run_turn(creature.species.program, creature, ctx)
             except InstinctRuntimeError as error:
                 self.world.log_error(creature, error)   # error de ejecución: se registra...
-                self.world.remove_creature(creature)     # ...y la criatura muere en el acto
+                self.world.kill_creature(creature)       # ...y la criatura muere en el acto
         self.world.end_of_tick()
         self.world.tick += 1
 
