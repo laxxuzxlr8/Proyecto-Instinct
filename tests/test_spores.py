@@ -97,3 +97,36 @@ def test_on_placed_fija_under_a_la_base_del_mapa():
     assert s.under is not None and s.under.name == "Asphalt"
     s.on_placed(Terrain("Grass", ".", 100, 2))      # ya fijado: no lo pisa
     assert s.under.name == "Asphalt"
+
+
+def test_esporas_siembran_una_vecina_infectable():
+    w = World(Grid(3, 3, lambda: Terrain("Asphalt", ",", 100, 0)), seed=1)
+    s = Spores("Spores", "*", 100, 5)
+    w.grid.set_terrain(1, 1, s)
+    s.SPREAD_CHANCE = 1.0                              # fuerza la siembra
+    cambios = s.on_tick(w, 1, 1)
+    assert len(cambios) == 1
+    (nx, ny, hija) = cambios[0]
+    assert isinstance(hija, Spores)
+    assert max(abs(nx - 1), abs(ny - 1)) == 1         # es vecina
+    assert hija.under is not None and hija.under.name == "Asphalt"
+    s.SPREAD_CHANCE = Spores.SPREAD_CHANCE             # restaura la constante de clase
+
+
+def test_esporas_no_siembran_sobre_shelter_ni_sobre_esporas():
+    w = World(Grid(3, 3, lambda: Terrain("Shelter", "_", 100, 2, infectable=False)), seed=1)
+    s = Spores("Spores", "*", 100, 5)
+    w.grid.set_terrain(1, 1, s)
+    s.SPREAD_CHANCE = 1.0
+    assert s.on_tick(w, 1, 1) is None                 # no hay candidata válida
+    s.SPREAD_CHANCE = Spores.SPREAD_CHANCE
+
+
+def test_expansion_es_determinista_por_semilla():
+    def siembra():
+        w = World(Grid(5, 5, lambda: Terrain("Asphalt", ",", 100, 0)), seed=7)
+        s = Spores("Spores", "*", 100, 5)
+        w.grid.set_terrain(2, 2, s)
+        return s.on_tick(w, 2, 2)
+    a, b = siembra(), siembra()
+    assert [(x, y) for (x, y, _t) in (a or [])] == [(x, y) for (x, y, _t) in (b or [])]

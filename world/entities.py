@@ -136,11 +136,33 @@ class Spores(Terrain):
             if occupant.reserve <= 0:
                 world.remove_creature(occupant)
 
+    def _spread_target(self, world, x, y):
+        if world.rng.random() >= self.SPREAD_CHANCE:
+            return None
+        candidates = []
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if world.grid.in_bounds(nx, ny) and world.grid.terrain_at(nx, ny).infectable:
+                    candidates.append((nx, ny))
+        if not candidates:
+            return None
+        return world.rng.choice(candidates)
+
     def on_tick(self, world, x, y):
         self._affect_occupant(world, x, y)
         self.regenerate()
         if self.reserve <= 0:              # combatidas hasta agotarse: revierten al terreno de debajo
             return [(x, y, self.under)]
+        target = self._spread_target(world, x, y)
+        if target is not None:
+            nx, ny = target
+            under = world.grid.terrain_at(nx, ny).clone()
+            child = Spores(self.name, self.char, self.resource_max, self.regen,
+                           self.move_noise, self.conceals, under=under)
+            return [(nx, ny, child)]
         return None
 
 
