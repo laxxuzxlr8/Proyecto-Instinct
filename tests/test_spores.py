@@ -1,10 +1,25 @@
 import pytest
 
-from world.entities import Terrain, Spores, TERRAIN_BEHAVIORS
+from world.entities import Terrain, Spores, Creature, TERRAIN_BEHAVIORS
+from world.grid import Grid
+from world.world import World
+from language.compiler import compile_creature
 from loading.elements import load_terrain
 from loading.errors import LoadError
 
 SPORES_TE = "terrain Spores\nchar *\nresource_max 100\nregen 5\nbehavior spores\n"
+
+
+def _mundo_de_esporas(w=3, h=3):
+    """Mundo cuyo terreno es esporas frescas en todas las casillas."""
+    return World(Grid(w, h, lambda: Spores("Spores", "*", 100, 5)))
+
+
+def _especie(infected):
+    flag = f"infected {infected}\n" if infected else ""
+    return compile_creature(
+        f"creature C\nfaction f\nhealth 40\nvision 3\nlifespan 400\n{flag}"
+        "start:\n    wait(1)\n")
 
 
 def test_spores_es_subclase_y_nunca_infectable():
@@ -37,3 +52,29 @@ def test_load_terrain_behavior_spores_instancia_subclase():
 def test_load_terrain_behavior_desconocido_es_error():
     with pytest.raises(LoadError):
         load_terrain("terrain X\nchar q\nresource_max 1\nregen 0\nbehavior magia\n")
+
+
+def test_esporas_danan_al_humano_encima():
+    w = _mundo_de_esporas()
+    humano = Creature(_especie(0))
+    w.add_creature(humano, 1, 1)
+    w.grid.terrain_at(1, 1).on_tick(w, 1, 1)
+    assert humano.health == 40 - Spores.SPORE_DAMAGE
+
+
+def test_esporas_curan_al_infectado_encima():
+    w = _mundo_de_esporas()
+    inf = Creature(_especie(1))
+    w.add_creature(inf, 1, 1)
+    w.grid.terrain_at(1, 1).on_tick(w, 1, 1)
+    assert inf.health == 40 + Spores.SPORE_HEAL
+
+
+def test_esporas_matan_al_humano_sin_vida():
+    w = _mundo_de_esporas()
+    humano = Creature(_especie(0))
+    humano.health = Spores.SPORE_DAMAGE      # justo lo que quita
+    w.add_creature(humano, 1, 1)
+    w.grid.terrain_at(1, 1).on_tick(w, 1, 1)
+    assert humano not in w.creatures
+    assert w.grid.occupant_at(1, 1) is None

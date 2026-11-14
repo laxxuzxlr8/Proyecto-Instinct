@@ -121,6 +121,22 @@ class Spores(Terrain):
         return Spores(self.name, self.char, self.resource_max, self.regen,
                       self.move_noise, self.conceals, under=bajo)
 
+    def _affect_occupant(self, world, x, y):
+        occupant = world.grid.occupant_at(x, y)
+        if occupant is None or occupant not in world.creatures:
+            return
+        if occupant.infected:
+            occupant.health += self.SPORE_HEAL
+        else:
+            occupant.health -= self.SPORE_DAMAGE
+            if occupant.reserve <= 0:
+                world.remove_creature(occupant)
+
+    def on_tick(self, world, x, y):
+        self._affect_occupant(world, x, y)
+        self.regenerate()
+        return None
+
 
 # Registro Factory: un 'behavior' del .te -> la subclase de terreno que lo implementa.
 TERRAIN_BEHAVIORS = {"spores": Spores}
