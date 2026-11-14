@@ -1,0 +1,4 @@
+# supplies.ob
+object Supplies
+char $
+resource_max 30

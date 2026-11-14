@@ -203,3 +203,11 @@ class Corpse(Object):
         if self.raise_timer <= 0:
             return [(x, y, self.species_to_raise)]
         return None
+
+
+class Barricade(Object):
+    """Muro destructible que una criatura levanta con build, gastando su vida.
+    No tiene comportamiento propio: bloquea el paso como cualquier objeto y
+    muere por cull_dead_objects cuando lo derriban a reserve <= 0."""
+    def __init__(self, reserve):
+        super().__init__("Barricade", "=", resource_max=reserve)

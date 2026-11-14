@@ -1,5 +1,5 @@
 from language.compiler import compile_creature
-from world.entities import Entity, Terrain, Object, Creature
+from world.entities import Entity, Terrain, Object, Creature, Barricade
 
 SPECIES_SRC = (
     "creature Uruk\nfaction isengard\nhealth 80\nvision 6\nlifespan 400\n"
@@ -146,3 +146,11 @@ def test_corpse_cuenta_y_senala_reanimacion():
     assert c.name == "Corpse" and c.char == "%" and c.walkable is False
     assert c.on_tick(world=None, x=3, y=4) is None       # 2 -> 1
     assert c.on_tick(world=None, x=3, y=4) == [(3, 4, sp)]  # 1 -> 0: reanima
+
+
+def test_barricade_tiene_nombre_char_y_reserva():
+    b = Barricade(20)
+    assert b.name == "Barricade" and b.char == "="
+    assert b.reserve == 20 and b.resource_max == 20
+    assert b.walkable is False          # bloquea el paso como cualquier Object
+    assert b.on_tick(None, 0, 0) is None  # muro inerte: sin comportamiento por tick

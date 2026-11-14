@@ -66,6 +66,12 @@ def test_load_directory_reporta_lo_roto_y_sigue(tmp_path):
     assert len(library.species) == 1
 
 
+def test_load_directory_registra_el_char_de_supplies():
+    library, errors = load_directory(".")
+    assert "$" in library.object_by_char
+    assert library.object_by_char["$"].name == "Supplies"
+
+
 def test_end_to_end_cargar_y_simular(tmp_path):
     _tree(tmp_path)
     library, errors = load_directory(tmp_path)

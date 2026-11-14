@@ -106,6 +106,21 @@ class Reproduce(Action):
         return True                         # consume el turno aunque aborte
 
 
+class Build(Action):
+    name = "build"
+    arity = 3
+
+    def apply(self, creature, world, args, location):
+        dx, dy, amount = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(amount, location)
+        _require_direction(dx, dy, location)
+        tx, ty = creature.x + dx, creature.y + dy
+        if creature.health > amount and world.grid.is_free(tx, ty):
+            creature.health -= amount
+            world.build_barricade(tx, ty, amount)
+        return True                         # consume el turno aunque aborte
+
+
 class Roar(Action):
     name = "roar"
     arity = 1
@@ -135,4 +150,4 @@ class Wait(Action):
         return True
 
 
-BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait]
+BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build]
