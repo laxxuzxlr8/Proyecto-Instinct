@@ -84,3 +84,15 @@ def test_creature_exposes_hearing():
         "creature Clicker\nfaction cordyceps\nhealth 90\nvision 1\nhearing 8\n"
         "lifespan 400\nstart:\n    wait(1)\n")
     assert Creature(loud).hearing == 8
+
+
+def test_creature_infected_se_siembra_de_la_especie_y_es_mutable():
+    humano = make_species()                 # sin 'infected' -> 0
+    assert Creature(humano).infected == 0
+    inf = compile_creature(
+        "creature Runner\nfaction cordyceps\nhealth 40\nvision 7\nlifespan 200\n"
+        "infected 1\nstart:\n    wait(1)\n")
+    c = Creature(inf)
+    assert c.infected == 1
+    c.infected = 0                          # estado individual, se puede cambiar
+    assert c.infected == 0

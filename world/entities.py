@@ -62,6 +62,7 @@ class Creature(Entity):
         self.pc = 0            # puntero de instrucción: dónde se quedó (empieza en start)
         self.variables = {}    # memoria propia: conserva su valor entre turnos
         self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
+        self.infected = species.infected   # estado propio, parte del default de la especie
 
     @property
     def health(self):

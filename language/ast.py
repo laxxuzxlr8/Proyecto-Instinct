@@ -149,6 +149,7 @@ class CreatureSpecies:
     lifespan: int
     program: Program
     hearing: int = None          # opcional; si no se indica, cae a vision
+    infected: int = 0            # 0 = humano (default), 1 = infectado de nacimiento
 
     def __post_init__(self):
         if self.hearing is None:
