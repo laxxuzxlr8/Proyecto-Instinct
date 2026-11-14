@@ -23,3 +23,8 @@ def test_color_de_corpse():
 def test_desconocido_usa_fallback():
     assert theme.faction_color("marcianos") == theme.FALLBACK
     assert theme.terrain_color("Queso") == theme.FALLBACK
+
+
+def test_colores_de_supplies_y_barricade():
+    assert theme.object_color("Supplies") != theme.FALLBACK
+    assert theme.object_color("Barricade") != theme.FALLBACK
