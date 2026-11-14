@@ -11,7 +11,7 @@ FALLBACK = (120, 120, 120)
 
 TERRAIN_COLORS = {"Grass": (60, 140, 70), "Asphalt": (55, 55, 62), "Cover": (70, 110, 60),
                   "Spores": (150, 140, 60), "Shelter": (85, 80, 90)}
-OBJECT_COLORS = {"Rock": (70, 70, 75), "Car": (110, 80, 70)}
+OBJECT_COLORS = {"Rock": (70, 70, 75), "Car": (110, 80, 70), "Corpse": (120, 60, 70)}
 FACTION_COLORS = {"cordyceps": (130, 150, 70), "fireflies": (90, 210, 190)}
 
 

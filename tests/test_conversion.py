@@ -1,7 +1,7 @@
 import pytest
 
 from language.compiler import compile_creature
-from world.entities import Terrain, Object, Creature, Corpse
+from world.entities import Terrain, Object, Creature, Corpse, RAISE_TICKS
 from world.grid import Grid
 from world.world import World
 
@@ -144,3 +144,17 @@ def test_strike_no_mortal_de_cordyceps_muerde_al_humano():
     finally:
         W.BITE_CHANCE = 0.5
     assert humano in w.creatures and humano.bite_timer == W.INCUBATION_TICKS
+
+
+def test_integracion_cadaver_reanima_tras_la_muerte_en_combate():
+    from runtime.simulation import Simulation
+    w = make(5, 1)
+    cordyceps = Creature(_species(name="Runner", infected=1, health=40))
+    humano = Creature(_species(name="Soldier", faction="fireflies", infected=0, health=3))
+    w.add_creature(cordyceps, 0, 0)
+    w.add_creature(humano, 1, 0)
+    w.kill_creature(humano, killer=cordyceps)          # muere en combate -> cadáver
+    assert isinstance(w.grid.occupant_at(1, 0), Corpse)
+    Simulation(w).run(RAISE_TICKS)                     # pasa el tiempo suficiente
+    reanimado = w.grid.occupant_at(1, 0)
+    assert isinstance(reanimado, Creature) and reanimado.species.name == "Runner"
