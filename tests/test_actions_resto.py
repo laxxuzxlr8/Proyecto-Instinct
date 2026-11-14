@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from language.compiler import compile_creature
@@ -6,6 +8,7 @@ from world.entities import Terrain, Object, Creature
 from world.grid import Grid
 from world.world import World
 from catalog.registry import ACTIONS
+from runtime.simulation import Simulation
 
 L = Location(1, 1)
 REPRODUCE, ROAR, SAY, WAIT, BUILD = (
@@ -117,3 +120,16 @@ def test_build_valida_direccion():
     w, me = make()
     with pytest.raises(InstinctRuntimeError):
         BUILD.apply(me, w, [2, 0, 20], L)       # 2 no es dirección válida
+
+
+def test_fixture_builder_construye_una_barricada_al_ejecutarse():
+    from world.entities import Barricade
+    text = Path("tests/fixtures/builder.ins").read_text(encoding="utf-8")
+    sp = compile_creature(text)
+    w = World(Grid(5, 5, grass))
+    me = Creature(sp)
+    w.add_creature(me, 2, 2)
+    Simulation(w).run_tick()                # un turno: ejecuta build(1,0,20)
+    occ = w.grid.occupant_at(3, 2)
+    assert isinstance(occ, Barricade) and occ.reserve == 20
+    assert me.health == 59                  # 80 - 20 (build) - 1 (envejecimiento del cierre de tick)
