@@ -106,7 +106,7 @@ def test_build_aborta_si_la_casilla_esta_ocupada():
     w.grid.cell_at(3, 2).occupant = Object("Rock", "#", 100)
     assert BUILD.apply(me, w, [1, 0, 20], L) is True   # consume turno igual
     assert me.health == 80                              # no gastó vida
-    assert isinstance(w.grid.occupant_at(3, 2), Object) # el Rock sigue, no es Barricade
+    assert w.grid.occupant_at(3, 2).name == "Rock"      # el Rock sigue, no lo pisó una Barricade
 
 
 def test_build_aborta_si_no_le_sobra_vida():
