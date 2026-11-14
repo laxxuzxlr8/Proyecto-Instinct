@@ -25,6 +25,15 @@ def lib():
 MAP = "Plain\n...\n.#.\n...\n"
 
 
+def test_build_grid_da_under_a_las_esporas_del_mapa():
+    from world.entities import Spores
+    library = FakeLibrary([Terrain("Asphalt", ",", 100, 0), Spores("Spores", "*", 100, 5)], [])
+    grid = MapDef("m", [",*", ",,"]).build_grid(library)
+    esporas = grid.terrain_at(1, 0)
+    assert isinstance(esporas, Spores)
+    assert esporas.under is not None and esporas.under.name == "Asphalt"
+
+
 def test_load_map_valido():
     m = load_map(MAP, lib())
     assert isinstance(m, MapDef)

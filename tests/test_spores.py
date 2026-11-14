@@ -78,3 +78,22 @@ def test_esporas_matan_al_humano_sin_vida():
     w.grid.terrain_at(1, 1).on_tick(w, 1, 1)
     assert humano not in w.creatures
     assert w.grid.occupant_at(1, 1) is None
+
+
+def test_esporas_revierten_al_under_cuando_se_agotan():
+    bajo = Terrain("Asphalt", ",", 100, 0)
+    s = Spores("Spores", "*", 100, 0, under=bajo)   # regen 0: no recrece
+    s.reserve = 0
+    w = _mundo_de_esporas()
+    cambios = s.on_tick(w, 0, 0)
+    assert cambios == [(0, 0, bajo)]
+
+
+def test_on_placed_fija_under_a_la_base_del_mapa():
+    s = Spores("Spores", "*", 100, 5)
+    assert s.under is None
+    base = Terrain("Asphalt", ",", 100, 0)
+    s.on_placed(base)
+    assert s.under is not None and s.under.name == "Asphalt"
+    s.on_placed(Terrain("Grass", ".", 100, 2))      # ya fijado: no lo pisa
+    assert s.under.name == "Asphalt"

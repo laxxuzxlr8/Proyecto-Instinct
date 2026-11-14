@@ -121,6 +121,10 @@ class Spores(Terrain):
         return Spores(self.name, self.char, self.resource_max, self.regen,
                       self.move_noise, self.conceals, under=bajo)
 
+    def on_placed(self, base_terrain):
+        if self.under is None:             # esporas pintadas en el mapa: su 'debajo' es la base
+            self.under = base_terrain.clone()
+
     def _affect_occupant(self, world, x, y):
         occupant = world.grid.occupant_at(x, y)
         if occupant is None or occupant not in world.creatures:
@@ -135,6 +139,8 @@ class Spores(Terrain):
     def on_tick(self, world, x, y):
         self._affect_occupant(world, x, y)
         self.regenerate()
+        if self.reserve <= 0:              # combatidas hasta agotarse: revierten al terreno de debajo
+            return [(x, y, self.under)]
         return None
 
 
