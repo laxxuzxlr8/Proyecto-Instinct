@@ -112,3 +112,37 @@ def test_creature_infected_se_siembra_de_la_especie_y_es_mutable():
     assert c.infected == 1
     c.infected = 0                          # estado individual, se puede cambiar
     assert c.infected == 0
+
+
+def test_object_on_tick_base_no_hace_nada():
+    o = Object("Rock", "#", 100)
+    assert o.on_tick(world=None, x=0, y=0) is None
+
+
+def test_creature_convert_to_cambia_especie_en_el_sitio():
+    humano = compile_creature(
+        "creature Soldier\nfaction fireflies\nhealth 50\nvision 5\nlifespan 100\n"
+        "start:\n    wait(1)\n")
+    monstruo = compile_creature(
+        "creature Runner\nfaction cordyceps\nhealth 40\nvision 7\nlifespan 200\n"
+        "infected 1\nstart:\n    wait(1)\n")
+    c = Creature(humano)
+    c.health = 30
+    c.variables = {"x": 1}
+    c.bite_timer = 1
+    c.pending_species = monstruo
+    c.convert_to(monstruo)
+    assert c.species is monstruo
+    assert c.faction == "cordyceps" and c.vision == 7     # properties siguen a la especie
+    assert c.infected == 1 and c.pc == 0 and c.variables == {}
+    assert c.bite_timer == 0 and c.pending_species is None
+    assert c.health == 30                                  # conserva su vida
+
+
+def test_corpse_cuenta_y_senala_reanimacion():
+    from world.entities import Corpse
+    sp = make_species()
+    c = Corpse(sp, raise_timer=2)
+    assert c.name == "Corpse" and c.char == "%" and c.walkable is False
+    assert c.on_tick(world=None, x=3, y=4) is None       # 2 -> 1
+    assert c.on_tick(world=None, x=3, y=4) == [(3, 4, sp)]  # 1 -> 0: reanima

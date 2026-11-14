@@ -25,8 +25,11 @@ def _strike(creature, world, dx, dy, damage, location):
             return
         target = world.grid.occupant_at(tx, ty) or world.grid.terrain_at(tx, ty)
     target.damage(damage)
-    if target in world.creatures and target.reserve <= 0:
-        world.remove_creature(target)
+    if target in world.creatures:
+        if target.reserve <= 0:
+            world.kill_creature(target, killer=creature)
+        elif creature.infected and not target.infected:
+            world.try_bite(creature, target)
 
 
 class Action:

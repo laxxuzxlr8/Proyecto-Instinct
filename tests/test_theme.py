@@ -16,6 +16,10 @@ def test_colores_de_spores_y_shelter():
     assert theme.terrain_color("Shelter") != theme.FALLBACK
 
 
+def test_color_de_corpse():
+    assert theme.object_color("Corpse") != theme.FALLBACK
+
+
 def test_desconocido_usa_fallback():
     assert theme.faction_color("marcianos") == theme.FALLBACK
     assert theme.terrain_color("Queso") == theme.FALLBACK

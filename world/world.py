@@ -6,8 +6,11 @@ simulación se pueda repetir idéntica.
 """
 import random
 
-from world.entities import Creature
+from world.entities import Creature, Corpse
 from runtime.noise import ROAR_LOUDNESS
+
+BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
+INCUBATION_TICKS = 5       # ticks desde la mordida hasta la conversión
 
 
 class World:
@@ -29,6 +32,20 @@ class World:
             self.grid.remove(creature.x, creature.y)
         if creature in self.creatures:
             self.creatures.remove(creature)
+
+    def kill_creature(self, creature, killer=None):
+        x, y = creature.x, creature.y                  # antes de quitarla (remove borra x, y)
+        self.remove_creature(creature)
+        if killer is not None and killer.infected and not creature.infected:
+            self.grid.cell_at(x, y).occupant = Corpse(killer.species)
+
+    def try_bite(self, attacker, victim):
+        if victim.bite_timer > 0:                      # ya sentenciada: no se reinicia
+            return
+        if self.rng.random() < BITE_CHANCE:
+            victim.bite_timer = INCUBATION_TICKS
+            victim.pending_species = attacker.species
+            self.log_say(victim, "me han mordido")
 
     def spawn(self, species, x, y, health):
         child = Creature(species, x, y)
@@ -63,7 +80,14 @@ class World:
             creature.health -= 1
             creature.age += 1
             if creature.health <= 0 or creature.age >= creature.lifespan:
-                self.remove_creature(creature)
+                self.kill_creature(creature)
+
+    def advance_infections(self):
+        for creature in list(self.creatures):
+            if creature.bite_timer > 0:
+                creature.bite_timer -= 1
+                if creature.bite_timer <= 0:
+                    creature.convert_to(creature.pending_species)
 
     def tick_terrain(self):
         changes = []                                   # (x, y, nuevo_terreno) a aplicar al final
@@ -74,6 +98,19 @@ class World:
                     changes.extend(result)
         for (x, y, terrain) in changes:                # diferido: no muta mientras se itera
             self.grid.set_terrain(x, y, terrain)
+
+    def tick_objects(self):
+        raised = []                                    # (x, y, species) a reanimar al final
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                occupant = self.grid.occupant_at(x, y)
+                if occupant is not None and occupant not in self.creatures:
+                    result = occupant.on_tick(self, x, y)
+                    if result:
+                        raised.extend(result)
+        for (x, y, species) in raised:
+            self.grid.remove(x, y)                     # retira el cadáver
+            self.spawn(species, x, y, species.health)
 
     def cull_dead_objects(self):
         for y in range(self.grid.height):
@@ -88,6 +125,8 @@ class World:
 
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
+        self.advance_infections()
         self.tick_terrain()
+        self.tick_objects()
         self.cull_dead_objects()
         self.swap_sounds()

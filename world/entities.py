@@ -63,6 +63,11 @@ class Object(Entity):
     def clone(self):
         return Object(self.name, self.char, self.resource_max)
 
+    def on_tick(self, world, x, y):
+        """Avanza un tick para este ocupante. Devuelve cambios a aplicar tras la
+        pasada (x, y, ...), o None si no pasa nada."""
+        return None
+
 
 class Creature(Entity):
     walkable = False
@@ -77,6 +82,8 @@ class Creature(Entity):
         self.variables = {}    # memoria propia: conserva su valor entre turnos
         self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
         self.infected = species.infected   # estado propio, parte del default de la especie
+        self.bite_timer = 0                # ticks que faltan para convertirse tras una mordida
+        self.pending_species = None        # especie en la que se convertirá al expirar la mordida
 
     @property
     def health(self):
@@ -101,6 +108,16 @@ class Creature(Entity):
     @property
     def lifespan(self):
         return self.species.lifespan
+
+    def convert_to(self, species):
+        """Se transforma en el sitio en otra especie (p. ej. al completarse una
+        mordida): cambia la especie de referencia y reinicia su ejecución."""
+        self.species = species
+        self.pc = 0
+        self.variables = {}
+        self.infected = 1
+        self.bite_timer = 0
+        self.pending_species = None
 
 
 class Spores(Terrain):
@@ -134,7 +151,7 @@ class Spores(Terrain):
         else:
             occupant.health -= self.SPORE_DAMAGE
             if occupant.reserve <= 0:
-                world.remove_creature(occupant)
+                world.kill_creature(occupant)
 
     def _spread_target(self, world, x, y):
         if world.rng.random() >= self.SPREAD_CHANCE:
@@ -168,3 +185,21 @@ class Spores(Terrain):
 
 # Registro Factory: un 'behavior' del .te -> la subclase de terreno que lo implementa.
 TERRAIN_BEHAVIORS = {"spores": Spores}
+
+
+RAISE_TICKS = 8        # ticks que tarda un cadáver en reanimar
+
+
+class Corpse(Object):
+    """Cadáver de un humano caído ante un cordyceps: tras unos ticks reanima en
+    una criatura de la especie que lo mató."""
+    def __init__(self, species_to_raise, raise_timer=RAISE_TICKS):
+        super().__init__("Corpse", "%", resource_max=1)
+        self.species_to_raise = species_to_raise
+        self.raise_timer = raise_timer
+
+    def on_tick(self, world, x, y):
+        self.raise_timer -= 1
+        if self.raise_timer <= 0:
+            return [(x, y, self.species_to_raise)]
+        return None
