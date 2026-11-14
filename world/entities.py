@@ -34,6 +34,19 @@ class Terrain(Entity):
     def regenerate(self):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
+    def on_tick(self, world, x, y):
+        """Avanza un tick en esta casilla. Devuelve una lista de cambios de
+        terreno (x, y, nuevo_terreno) a aplicar tras recorrer toda la grilla, o
+        None si no cambia nada del tablero."""
+        self.regenerate()
+        return None
+
+    def on_placed(self, base_terrain):
+        """Gancho que se dispara al colocar este terreno en una casilla al
+        construir la grilla. El terreno base del mapa sirve de referencia a
+        quien lo necesite."""
+        return None
+
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
                        self.move_noise, self.conceals, self.infectable)
