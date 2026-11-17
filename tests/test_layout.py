@@ -1,63 +1,64 @@
-from app.layout import Layout, MIN_WINDOW_H
+from app.layout import Layout, VIEWPORT_W, VIEWPORT_H
 
 
-def L(gw=5, gh=3, tile_w=64, panel=200):
-    return Layout(gw, gh, tile_w=tile_w, panel=panel)
+def L(gw=5, gh=3, panel=200):
+    return Layout(gw, gh, panel=panel)
 
 
-def test_project_centro_del_rombo():
-    lay = L()
-    # origin_x = grid_h*half_w = 3*32 = 96 ; origin_y = TOP_MARGIN = TILE_H = 32
-    assert lay.project(0, 0) == (96, 32)
-    assert lay.project(1, 0) == (96 + 32, 32 + 16)      # (x-y)=1, (x+y)=1
-    assert lay.project(0, 1) == (96 - 32, 32 + 16)
-    assert lay.project(2, 1) == (96 + 32, 32 + 48)
-
-
-def test_cell_corners_son_las_cuatro_esquinas():
-    lay = L()
-    cx, cy = lay.project(2, 1)
-    top, right, bottom, left = lay.cell_corners(2, 1)
-    assert top == (cx, cy - 16) and bottom == (cx, cy + 16)
-    assert right == (cx + 32, cy) and left == (cx - 32, cy)
-
-
-def test_unproject_es_el_inverso_de_project():
+def test_unproject_es_el_inverso_de_project_al_encuadrar():
     lay = L()
     for x in range(5):
         for y in range(3):
             assert lay.unproject(*lay.project(x, y)) == (x, y)
 
 
+def test_unproject_sigue_funcionando_tras_pan_y_zoom():
+    lay = L(8, 8)
+    lay.camera.zoom_at(300, 300, +1)      # acerca
+    lay.camera.pan_by(-40, 25)            # desplaza
+    for x, y in [(0, 0), (3, 5), (7, 7)]:
+        assert lay.unproject(*lay.project(x, y)) == (x, y)
+
+
 def test_unproject_fuera_de_la_grilla_es_none():
     lay = L()
-    assert lay.unproject(-500, -500) is None
-    assert lay.unproject(100000, 100000) is None
+    assert lay.unproject(-10000, -10000) is None
 
 
-def test_tamano_de_viewport_y_ventana():
+def test_viewport_y_ventana_son_fijos():
     lay = L()
-    assert lay.grid_pixels_width == (5 + 3) * 32        # 256
-    assert lay.window_width == 256 + 200
-    # window_height = max(alto iso, MIN_WINDOW_H); el iso = 32 + 7*16 + 16 = 160
-    assert lay.window_height == max(32 + 7 * 16 + 16, MIN_WINDOW_H)
-
-
-def test_window_height_grande_usa_el_alto_iso():
-    lay = L(30, 30, tile_w=64)                           # mapa grande: el iso manda
-    iso = 32 + (30 + 30 - 1) * 16 + 16
-    assert iso > MIN_WINDOW_H and lay.window_height == iso
+    assert lay.grid_pixels_width == VIEWPORT_W
+    assert lay.window_width == VIEWPORT_W + 200
+    assert lay.window_height == VIEWPORT_H
 
 
 def test_panel_rect_anclado_al_viewport():
     lay = L()
-    assert lay.panel_rect() == (256, 0, 200, lay.window_height)
+    assert lay.panel_rect() == (VIEWPORT_W, 0, 200, VIEWPORT_H)
 
 
-def test_tile_w_se_autoajusta_si_no_se_pasa():
-    lay = Layout(10, 10)                 # sin tile_w
-    assert 24 <= lay.TILE_W <= 128
-    assert lay.grid_pixels_width <= 1100
+def test_in_viewport_separa_el_area_de_juego_del_panel():
+    lay = L()
+    assert lay.in_viewport(10, 10)
+    assert lay.in_viewport(VIEWPORT_W - 1, VIEWPORT_H - 1)
+    assert not lay.in_viewport(VIEWPORT_W, 10)        # ya es la franja del panel
+    assert not lay.in_viewport(VIEWPORT_W + 50, 10)
+
+
+def test_unproject_ignora_los_clics_sobre_el_panel_tras_zoom():
+    lay = L(10, 10)
+    lay.camera.zoom_at(VIEWPORT_W // 2, VIEWPORT_H // 2, +1)
+    lay.camera.zoom_at(VIEWPORT_W // 2, VIEWPORT_H // 2, +1)   # el rombo invade el panel
+    for px in range(VIEWPORT_W, VIEWPORT_W + 150, 10):
+        for py in range(0, VIEWPORT_H, 40):
+            assert lay.unproject(px, py) is None
+
+
+def test_tile_w_escala_con_el_zoom():
+    lay = L(6, 6)
+    base = lay.TILE_W
+    lay.camera.zoom_at(300, 300, +1)
+    assert lay.TILE_W > base             # al acercar, el tile efectivo crece
 
 
 def test_panel_items_cuenta_filas_y_no_se_solapan():
@@ -93,7 +94,7 @@ def test_panel_button_at_detecta_el_boton():
 
 
 def test_log_rect_entre_estado_y_botones_en_running():
-    lay = L(13, 7, tile_w=None)
+    lay = L(13, 7)
     x, y, w, h = lay.log_rect("running")
     primer_boton_y = lay.panel_buttons("running")[0][1][1]
     assert h > 0 and y < primer_boton_y

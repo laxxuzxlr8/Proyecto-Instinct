@@ -37,7 +37,7 @@ def test_build_scene_ordena_suelo_rejilla_y_ocupantes():
     world = World(Grid(2, 2, grass))
     world.grid.cell_at(1, 0).occupant = Object("Rock", "#", 100)
     world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 1)
-    layout = Layout(2, 2, tile_w=64, panel=200)
+    layout = Layout(2, 2, panel=200)
     scene = _renderer(layout).build_scene(world)
 
     tipos = [cmd[0] for cmd in scene]
@@ -49,7 +49,7 @@ def test_build_scene_ordena_suelo_rejilla_y_ocupantes():
 
 def test_build_scene_fallback_de_color_sin_sprite():
     world = World(Grid(1, 1, grass))
-    layout = Layout(1, 1, tile_w=64, panel=200)
+    layout = Layout(1, 1, panel=200)
     scene = _renderer(layout).build_scene(world)
     floor = next(cmd for cmd in scene if cmd[0] == "floor")
     _tag, key, color, cx, cy = floor
@@ -61,7 +61,7 @@ def test_build_scene_fallback_de_color_sin_sprite():
 def test_build_scene_ocupante_anclado_a_su_casilla():
     world = World(Grid(3, 3, grass))
     world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 1)
-    layout = Layout(3, 3, tile_w=64, panel=200)
+    layout = Layout(3, 3, panel=200)
     scene = _renderer(layout).build_scene(world)
     bb = next(cmd for cmd in scene if cmd[0] == "billboard")
     assert (bb[3], bb[4]) == layout.project(2, 1)
@@ -70,7 +70,7 @@ def test_build_scene_ocupante_anclado_a_su_casilla():
 def test_paint_no_revienta_en_memoria():
     world = World(Grid(2, 2, grass))
     world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
-    layout = Layout(2, 2, tile_w=64, panel=200)
+    layout = Layout(2, 2, panel=200)
     surface = _surface(layout)
     _renderer(layout).draw(surface, world)               # fallback de color, sin PNGs
 
@@ -79,7 +79,7 @@ def test_build_scene_decal_shelter_en_suelo_antes_de_ocupantes():
     from world.entities import apply_shelter
     world = World(Grid(2, 2, grass))
     apply_shelter(world.grid.terrain_at(0, 0))
-    layout = Layout(2, 2, tile_w=64, panel=200)
+    layout = Layout(2, 2, panel=200)
     tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
     assert "shelter" in tipos
     primer_billboard = tipos.index("billboard") if "billboard" in tipos else len(tipos)
@@ -91,10 +91,21 @@ def test_build_scene_overlay_esporas_es_la_ultima_capa():
     world = World(Grid(2, 2, grass))
     apply_spores(world.grid.terrain_at(1, 1))
     world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
-    layout = Layout(2, 2, tile_w=64, panel=200)
+    layout = Layout(2, 2, panel=200)
     tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
     assert tipos[-1] == "spores"                         # por encima de todo, al final
     assert tipos.index("spores") > tipos.index("billboard")
+
+
+def test_redibujo_tras_zoom_no_revienta():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 1, 1)
+    layout = Layout(3, 3, panel=200)
+    r = _renderer(layout)
+    surface = _surface(layout)
+    layout.camera.zoom_at(200, 200, +1)
+    r.on_zoom_changed()                 # con stub no recrea; no debe romper
+    r.draw(surface, world)
 
 
 def test_paint_con_modificadores_no_revienta():
@@ -102,7 +113,7 @@ def test_paint_con_modificadores_no_revienta():
     world = World(Grid(2, 2, grass))
     apply_shelter(world.grid.terrain_at(0, 0))
     apply_spores(world.grid.terrain_at(1, 1))
-    layout = Layout(2, 2, tile_w=64, panel=200)
+    layout = Layout(2, 2, panel=200)
     surface = _surface(layout)
     _renderer(layout).draw(surface, world)               # fallback translúcido, sin PNGs
 
@@ -126,7 +137,7 @@ def test_draw_preparation_resalta_la_especie_activa():
     from app import renderer as rmod
     prep = Preparation(_prep_library())
     prep.select_species(1)
-    layout = Layout(prep.world.grid.width, prep.world.grid.height, tile_w=32, panel=200)
+    layout = Layout(prep.world.grid.width, prep.world.grid.height, panel=200)
     surface = _surface(layout)
 
     _renderer(layout).draw_preparation(surface, prep)
@@ -141,7 +152,7 @@ def test_draw_preparation_resalta_la_especie_activa():
 
 
 def test_draw_log_muestra_las_ultimas_que_caben():
-    layout = Layout(5, 5, tile_w=32, panel=200)
+    layout = Layout(5, 5, panel=200)
     surface = _surface(layout)
     rect = (0, 0, 100, 3 * 20)            # caben 3 líneas (alto 60, LOG_LINE_H 20)
     lineas = [f"l{i}" for i in range(10)]
@@ -156,7 +167,7 @@ def test_draw_running_resalta_la_velocidad_activa():
     app.preparation.place_at(0, 0)
     app.play()
     app.set_speed(10)
-    layout = Layout(app.world.grid.width, app.world.grid.height, tile_w=32, panel=200)
+    layout = Layout(app.world.grid.width, app.world.grid.height, panel=200)
     surface = _surface(layout)
 
     _renderer(layout).draw_running(surface, app)

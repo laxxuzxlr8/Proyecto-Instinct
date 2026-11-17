@@ -1,10 +1,10 @@
 """Geometría de la ventana: proyección isométrica de casillas a píxeles.
 
-Separa tres espacios: mundo (casilla x,y) -> iso (píxel plano del mundo iso)
--> pantalla (iso menos cámara, por zoom, más origen). Hoy cámara=(0,0) y zoom=1,
-así que la futura cámara solo tocará la última etapa. Sin pygame: pura geometría,
-probable sin abrir ninguna ventana.
+El área de juego (viewport) es de tamaño fijo y se mira a través de una Camera
+(pan + zoom); el panel va a su derecha. La geometría iso se calcula a un tamaño
+de tile BASE y la cámara aplica la etapa final a pantalla. Sin pygame.
 """
+from app.camera import Camera
 
 PANEL_PAD = 10
 ROW_H = 28
@@ -12,89 +12,87 @@ BTN_H = 30
 PANEL = 260
 LOG_LINE_H = 20
 
-MIN_TILE_W = 24
-MAX_TILE_W = 128
-MAX_VIEW_W = 1100
-MAX_VIEW_H = 740
-MIN_WINDOW_H = 360     # suelo de alto: el panel (botones apilados) debe caber aunque el mapa sea bajo
-
-
-def _auto_tile_w(grid_width, grid_height):
-    span = grid_width + grid_height
-    by_w = 2 * MAX_VIEW_W // span          # span*half_w <= MAX_VIEW_W
-    by_h = 4 * MAX_VIEW_H // span          # span*half_h <= MAX_VIEW_H (half_h = tile_w//4)
-    tile_w = max(MIN_TILE_W, min(by_w, by_h, MAX_TILE_W))
-    return tile_w - (tile_w % 2)           # par, para que half_w/half_h sean enteros
+VIEWPORT_W = 1000
+VIEWPORT_H = 720
+BASE_TILE_W = 128          # tamaño base del tile; los sprites se escalan a base*zoom
 
 
 class Layout:
-    def __init__(self, grid_width, grid_height, tile_w=None, panel=PANEL):
+    def __init__(self, grid_width, grid_height, panel=PANEL):
         self.grid_width = grid_width
         self.grid_height = grid_height
         self.panel = panel
-        self.TILE_W = _auto_tile_w(grid_width, grid_height) if tile_w is None else tile_w
-        self.TILE_H = self.TILE_W // 2
+        self.base_half_w = BASE_TILE_W // 2
+        self.base_half_h = BASE_TILE_W // 4
+        self.camera = Camera(VIEWPORT_W, VIEWPORT_H)
+        self.camera.fit(*self.map_size())
 
-    @property
-    def half_w(self):
-        return self.TILE_W // 2
+    def map_size(self):
+        """Tamaño del diamante completo del mapa en iso_base (para encuadrar/limitar)."""
+        span = self.grid_width + self.grid_height
+        return (span * self.base_half_w, span * self.base_half_h)
 
-    @property
-    def half_h(self):
-        return self.TILE_H // 2
-
-    @property
-    def TOP_MARGIN(self):
-        return self.TILE_H
-
-    @property
-    def TILE_SKIRT(self):
-        return self.TILE_H // 2
-
-    @property
-    def iso_origin(self):
-        # desplaza el diamante para que la casilla más a la izquierda (0, gh-1)
-        # quede pegada al borde izquierdo del viewport, y deja hueco arriba.
-        ox = self.grid_height * self.half_w
-        oy = self.TOP_MARGIN
-        return (ox, oy)
+    def iso_base(self, x, y):
+        """Píxel iso de la casilla a tamaño base (el mapa ocupa [0,map_w]x[0,map_h])."""
+        ox = self.grid_height * self.base_half_w
+        oy = self.base_half_h
+        return (ox + (x - y) * self.base_half_w, oy + (x + y) * self.base_half_h)
 
     def project(self, x, y):
-        ox, oy = self.iso_origin
-        return (ox + (x - y) * self.half_w, oy + (x + y) * self.half_h)
+        sx, sy = self.camera.world_to_screen(*self.iso_base(x, y))
+        return (round(sx), round(sy))
 
     def cell_corners(self, x, y):
-        cx, cy = self.project(x, y)
-        return [(cx, cy - self.half_h), (cx + self.half_w, cy),
-                (cx, cy + self.half_h), (cx - self.half_w, cy)]
+        bx, by = self.iso_base(x, y)
+        esquinas = [(bx, by - self.base_half_h), (bx + self.base_half_w, by),
+                    (bx, by + self.base_half_h), (bx - self.base_half_w, by)]
+        return [tuple(round(v) for v in self.camera.world_to_screen(ix, iy))
+                for ix, iy in esquinas]
+
+    def in_viewport(self, sx, sy):
+        """Indica si el punto de pantalla cae en el área de juego y no en el panel.
+
+        El panel es una franja fija a la derecha; sus clics no pertenecen al mundo.
+        """
+        return 0 <= sx < VIEWPORT_W and 0 <= sy < VIEWPORT_H
 
     def unproject(self, sx, sy):
-        ox, oy = self.iso_origin
-        rx = (sx - ox) / self.half_w
-        ry = (sy - oy) / self.half_h
+        if not self.in_viewport(sx, sy):
+            return None
+        ix, iy = self.camera.screen_to_world(sx, sy)
+        ox = self.grid_height * self.base_half_w
+        oy = self.base_half_h
+        rx = (ix - ox) / self.base_half_w
+        ry = (iy - oy) / self.base_half_h
         x = round((rx + ry) / 2)
         y = round((ry - rx) / 2)
         if 0 <= x < self.grid_width and 0 <= y < self.grid_height:
             return (x, y)
         return None
 
-    def iso_bounds(self):
-        span = self.grid_width + self.grid_height
-        return (span * self.half_w, span * self.half_h)
+    @property
+    def half_w(self):
+        return max(1, round(self.base_half_w * self.camera.zoom))
+
+    @property
+    def half_h(self):
+        return max(1, round(self.base_half_h * self.camera.zoom))
+
+    @property
+    def TILE_W(self):
+        return max(1, round(BASE_TILE_W * self.camera.zoom))
 
     @property
     def grid_pixels_width(self):
-        return (self.grid_width + self.grid_height) * self.half_w
+        return VIEWPORT_W
 
     @property
     def window_width(self):
-        return self.grid_pixels_width + self.panel
+        return VIEWPORT_W + self.panel
 
     @property
     def window_height(self):
-        span = self.grid_width + self.grid_height
-        iso = self.TOP_MARGIN + (span - 1) * self.half_h + self.TILE_SKIRT
-        return max(iso, MIN_WINDOW_H)      # la ventana cabe el mayor de mapa iso o panel
+        return VIEWPORT_H
 
     def panel_rect(self):
         return (self.grid_pixels_width, 0, self.panel, self.window_height)

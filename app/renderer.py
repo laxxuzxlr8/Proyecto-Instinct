@@ -20,6 +20,13 @@ class Renderer:
         self.sprites = sprites if sprites is not None else SpriteCache(tile_w=layout.TILE_W)
         self._font = None
 
+    def on_zoom_changed(self):
+        """Reconstruye el cache de sprites al tamaño efectivo del tile cuando el
+        zoom cambia, para que los sprites se vean nítidos. Con un cache de prueba
+        (sin disco) no hace nada."""
+        if isinstance(self.sprites, SpriteCache):
+            self.sprites = SpriteCache(tile_w=self.layout.TILE_W)
+
     def build_scene(self, world):
         """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
