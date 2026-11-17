@@ -37,6 +37,23 @@ def test_panel_rect_anclado_al_viewport():
     assert lay.panel_rect() == (VIEWPORT_W, 0, 200, VIEWPORT_H)
 
 
+def test_in_viewport_separa_el_area_de_juego_del_panel():
+    lay = L()
+    assert lay.in_viewport(10, 10)
+    assert lay.in_viewport(VIEWPORT_W - 1, VIEWPORT_H - 1)
+    assert not lay.in_viewport(VIEWPORT_W, 10)        # ya es la franja del panel
+    assert not lay.in_viewport(VIEWPORT_W + 50, 10)
+
+
+def test_unproject_ignora_los_clics_sobre_el_panel_tras_zoom():
+    lay = L(10, 10)
+    lay.camera.zoom_at(VIEWPORT_W // 2, VIEWPORT_H // 2, +1)
+    lay.camera.zoom_at(VIEWPORT_W // 2, VIEWPORT_H // 2, +1)   # el rombo invade el panel
+    for px in range(VIEWPORT_W, VIEWPORT_W + 150, 10):
+        for py in range(0, VIEWPORT_H, 40):
+            assert lay.unproject(px, py) is None
+
+
 def test_tile_w_escala_con_el_zoom():
     lay = L(6, 6)
     base = lay.TILE_W

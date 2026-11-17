@@ -49,7 +49,16 @@ class Layout:
         return [tuple(round(v) for v in self.camera.world_to_screen(ix, iy))
                 for ix, iy in esquinas]
 
+    def in_viewport(self, sx, sy):
+        """Indica si el punto de pantalla cae en el área de juego y no en el panel.
+
+        El panel es una franja fija a la derecha; sus clics no pertenecen al mundo.
+        """
+        return 0 <= sx < VIEWPORT_W and 0 <= sy < VIEWPORT_H
+
     def unproject(self, sx, sy):
+        if not self.in_viewport(sx, sy):
+            return None
         ix, iy = self.camera.screen_to_world(sx, sy)
         ox = self.grid_height * self.base_half_w
         oy = self.base_half_h

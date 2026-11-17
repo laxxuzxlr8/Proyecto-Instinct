@@ -94,8 +94,9 @@ def main():
                 layout.camera.zoom_at(mx, my, evento.y)
                 renderer.on_zoom_changed()
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 3:
-                arrastrando = True
-                arrastre_movido = 0
+                if layout.in_viewport(*evento.pos):   # el panel no arrastra el mapa
+                    arrastrando = True
+                    arrastre_movido = 0
             elif evento.type == pygame.MOUSEMOTION and arrastrando:
                 layout.camera.pan_by(evento.rel[0], evento.rel[1])
                 arrastre_movido += abs(evento.rel[0]) + abs(evento.rel[1])
