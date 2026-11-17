@@ -117,3 +117,28 @@ def test_on_tick_no_siembra_sobre_refugio():
     t.is_shelter = False; t.infectable = True    # solo la del centro es contaminable
     apply_spores(t); t.spores.SPREAD_CHANCE = 1.0
     assert t.on_tick(w, 1, 1) is None            # las vecinas son refugio (no infectable)
+
+
+def test_end_of_tick_aplica_esporas_a_quien_esta_encima():
+    w = World(Grid(2, 1, _suelo))
+    apply_spores(w.grid.terrain_at(0, 0))
+    apply_spores(w.grid.terrain_at(1, 0))
+    humano = Creature(_especie(0)); w.add_creature(humano, 0, 0)
+    inf = Creature(_especie(1)); w.add_creature(inf, 1, 0)
+    w.end_of_tick()                                  # -1 por envejecer + efecto esporas
+    assert humano.health == 40 - 1 - SporeContamination.DAMAGE
+    assert inf.health == 40 - 1 + SporeContamination.HEAL
+
+
+def test_end_of_tick_propaga_y_limpia():
+    w = World(Grid(3, 3, _suelo), seed=1)
+    t = w.grid.terrain_at(1, 1); apply_spores(t)
+    t.spores.SPREAD_CHANCE = 1.0
+    w.tick_terrain()
+    contaminadas = sum(1 for y in range(3) for x in range(3)
+                       if w.grid.terrain_at(x, y).spores is not None)
+    assert contaminadas >= 2                         # la original + al menos una sembrada
+    w2 = World(Grid(1, 1, _suelo))
+    tt = w2.grid.terrain_at(0, 0); apply_spores(tt); tt.spores.density = -10
+    w2.tick_terrain()
+    assert tt.spores is None                         # densidad agotada -> limpiada
