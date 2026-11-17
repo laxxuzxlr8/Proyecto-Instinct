@@ -28,3 +28,8 @@ def test_desconocido_usa_fallback():
 def test_colores_de_supplies_y_barricade():
     assert theme.object_color("Supplies") != theme.FALLBACK
     assert theme.object_color("Barricade") != theme.FALLBACK
+
+
+def test_colores_de_hunters_y_trap():
+    assert theme.faction_color("hunters") == (200, 110, 60)
+    assert theme.object_color("Trap") == (140, 120, 95)

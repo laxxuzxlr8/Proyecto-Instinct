@@ -1,0 +1,14 @@
+creature Baiter
+faction hunters
+health 50
+vision 5
+lifespan 350
+start:
+if enemy_dist < 0 goto cebar
+if enemy_dist <= 2 goto escapar
+cebar:
+roar("auxilio")
+goto start
+escapar:
+move(0 - enemy_dx, 0 - enemy_dy, 2)
+goto start

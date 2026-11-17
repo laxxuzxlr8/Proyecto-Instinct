@@ -72,6 +72,14 @@ def test_load_directory_registra_el_char_de_supplies():
     assert library.object_by_char["$"].name == "Supplies"
 
 
+def test_las_cinco_criaturas_4b_cargan():
+    library, errors = load_directory(".")
+    assert errors == []
+    nombres = {sp.name for sp in library.species}
+    for n in ["Raider", "Ranger", "Baiter", "Trapper", "Builder"]:
+        assert n in nombres
+
+
 def test_end_to_end_cargar_y_simular(tmp_path):
     _tree(tmp_path)
     library, errors = load_directory(tmp_path)

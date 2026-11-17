@@ -1,0 +1,12 @@
+creature Builder
+faction fireflies
+health 90
+vision 4
+lifespan 350
+start:
+if enemies_near > 0 goto fortificar
+wait(1)
+goto start
+fortificar:
+build(1, 0, 15)
+goto start
