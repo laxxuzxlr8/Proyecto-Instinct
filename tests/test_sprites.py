@@ -1,4 +1,11 @@
-from app.sprites import terrain_sprite_key, StubSpriteCache, TERRAIN_SPRITE, COVER_OVERLAY
+from app.sprites import terrain_sprite_key, SpriteCache, StubSpriteCache, TERRAIN_SPRITE, COVER_OVERLAY
+
+
+def test_cache_real_tolera_clave_none_o_ausente():
+    # terrenos sin sprite (Shelter, Spores) dan clave None -> no debe reventar
+    c = SpriteCache(folder="carpeta_que_no_existe")
+    assert c.get(None) is None
+    assert c.get("grass_tile") is None     # fichero ausente -> None (fallback de color)
 
 
 def test_mapa_terreno_a_clave():

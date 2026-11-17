@@ -20,6 +20,8 @@ class SpriteCache:
         self._cache = {}
 
     def get(self, key):
+        if not key:                        # terreno sin sprite mapeado -> fallback de color
+            return None
         if key in self._cache:
             return self._cache[key]
         import pygame
