@@ -17,7 +17,7 @@ class Renderer:
     def __init__(self, layout, theme, sprites=None):
         self.layout = layout
         self.theme = theme
-        self.sprites = sprites if sprites is not None else SpriteCache()
+        self.sprites = sprites if sprites is not None else SpriteCache(tile_w=layout.TILE_W)
         self._font = None
 
     def build_scene(self, world):
@@ -70,16 +70,14 @@ class Renderer:
     def _paint_floor(self, surface, key, color, cx, cy):
         sprite = self.sprites.get(key) if key else None
         if sprite is not None:
-            rect = sprite.get_rect(midtop=(cx, cy - self.layout.half_h))
-            surface.blit(sprite, rect)
+            surface.blit(sprite.surface, (cx - sprite.ax, cy - sprite.ay))   # ancla en el centro del rombo
         else:
             pygame.draw.polygon(surface, color, self._diamond(cx, cy))
 
     def _paint_billboard(self, surface, key, color, cx, cy, kind):
         sprite = self.sprites.get(key) if key else None
         if sprite is not None:
-            rect = sprite.get_rect(midbottom=(cx, cy + self.layout.half_h))
-            surface.blit(sprite, rect)
+            surface.blit(sprite.surface, (cx - sprite.ax, cy - sprite.ay))   # ancla en la base
         elif kind == "creature":
             r = max(3, self.layout.half_h - 2)
             pygame.draw.circle(surface, color, (cx, cy), r)
