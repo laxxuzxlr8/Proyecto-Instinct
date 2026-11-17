@@ -127,6 +127,31 @@ class Build(Action):
         return True                         # consume el turno aunque aborte
 
 
+class Shoot(Action):
+    name = "shoot"
+    arity = 3
+
+    def apply(self, creature, world, args, location):
+        dx, dy, damage = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(damage, location)
+        _require_direction(dx, dy, location)
+        if creature.ammo <= 0:
+            return True                 # gatillo en seco: consume turno, sin bala ni ruido
+        if dx == 0 and dy == 0:
+            return True                 # sin dirección no hay disparo (ni gasto ni ruido)
+        creature.ammo -= 1
+        world.record_shot(creature)     # el estruendo, solo al disparar de verdad
+        for step in range(1, creature.vision + 1):
+            tx, ty = creature.x + dx * step, creature.y + dy * step
+            if not world.grid.in_bounds(tx, ty):
+                break                   # bala perdida fuera del mapa
+            occupant = world.grid.occupant_at(tx, ty)
+            if occupant is not None:
+                _apply_hit(creature, world, occupant, damage)
+                break                   # se detiene en el primer ocupante
+        return True
+
+
 class Roar(Action):
     name = "roar"
     arity = 1
@@ -156,4 +181,4 @@ class Wait(Action):
         return True
 
 
-BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build]
+BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot]
