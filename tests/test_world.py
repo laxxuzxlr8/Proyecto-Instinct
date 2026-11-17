@@ -61,6 +61,16 @@ def test_record_roar_y_log_say():
     assert w.log == [("Uruk", "hola")]
 
 
+def test_record_shot_emite_sonido_fuerte_de_kind_shoot():
+    from runtime.noise import SHOOT_LOUDNESS
+    w = make_world()
+    c = Creature(species())
+    w.add_creature(c, 1, 2)
+    w.record_shot(c)
+    assert w.sounds_current == [(1, 2, SHOOT_LOUDNESS, "", "shoot")]
+    assert SHOOT_LOUDNESS == 15
+
+
 def test_emit_sound_accumulates_in_current():
     w = make_world()
     w.emit_sound(1, 2, 5, "", "move")

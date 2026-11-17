@@ -7,7 +7,7 @@ simulación se pueda repetir idéntica.
 import random
 
 from world.entities import Creature, Corpse, Barricade
-from runtime.noise import ROAR_LOUDNESS
+from runtime.noise import ROAR_LOUDNESS, SHOOT_LOUDNESS
 
 BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
 INCUBATION_TICKS = 5       # ticks desde la mordida hasta la conversión
@@ -65,6 +65,10 @@ class World:
     def record_roar(self, creature, text):
         # roar es un sonido más: fuerte (ROAR_LOUDNESS) y con mensaje (value)
         self.emit_sound(creature.x, creature.y, ROAR_LOUDNESS, text, "roar")
+
+    def record_shot(self, creature):
+        # un disparo es un sonido propio: muy fuerte y sin mensaje
+        self.emit_sound(creature.x, creature.y, SHOOT_LOUDNESS, "", "shoot")
 
     def log_say(self, creature, value):
         self.events.append(("say", creature.name, value))
