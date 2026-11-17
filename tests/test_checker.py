@@ -1,6 +1,6 @@
 import pytest
 
-from language.errors import SemanticError
+from language.errors import SemanticError, CompileError
 from language.parser import parse_text
 from language.checker import check
 from language.ast import CreatureSpecies
@@ -120,6 +120,43 @@ def test_no_se_puede_asignar_a_infected():
         compile_creature(
             "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
             "start:\n    infected = 1\n")
+
+
+def test_ammo_ausente_default_cero():
+    sp = compile_creature(
+        "creature Marksman\nfaction hunters\nhealth 80\nvision 4\nlifespan 400\n"
+        "start:\n    wait(1)\n")
+    assert sp.ammo == 0
+
+
+def test_ammo_explicito_queda_en_la_especie():
+    sp = compile_creature(
+        "creature Marksman\nfaction hunters\nhealth 80\nvision 4\nlifespan 400\n"
+        "ammo 5\nstart:\n    wait(1)\n")
+    assert sp.ammo == 5
+
+
+def test_ammo_cero_es_valido():
+    sp = compile_creature(
+        "creature Marksman\nfaction hunters\nhealth 80\nvision 4\nlifespan 400\n"
+        "ammo 0\nstart:\n    wait(1)\n")
+    assert sp.ammo == 0
+
+
+def test_ammo_negativo_no_compila():
+    # el signo menos no es parte de un literal numerico de cabecera: lo rechaza
+    # el parser antes de llegar al checker (ambos errores son CompileError)
+    with pytest.raises(CompileError):
+        compile_creature(
+            "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
+            "ammo -1\nstart:\n    wait(1)\n")
+
+
+def test_no_se_puede_asignar_a_ammo():
+    with pytest.raises(SemanticError):
+        compile_creature(
+            "creature X\nfaction f\nhealth 1\nvision 1\nlifespan 1\n"
+            "start:\n    ammo = 3\n")
 
 
 def test_build_compila_con_tres_argumentos():

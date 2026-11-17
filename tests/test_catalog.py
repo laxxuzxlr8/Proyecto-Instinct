@@ -2,10 +2,10 @@ from catalog import registry
 from catalog.names import PERCEPTIONS, CONSTANTS, READONLY_NAMES
 
 
-def test_las_ocho_acciones_base_con_su_aridad():
+def test_las_nueve_acciones_base_con_su_aridad():
     esperado = {
         "move": 3, "attack": 3, "consume": 4, "reproduce": 3,
-        "roar": 1, "say": 1, "wait": 1, "build": 3,
+        "roar": 1, "say": 1, "wait": 1, "build": 3, "shoot": 3,
     }
     reales = {name: a.arity for name, a in registry.ACTIONS.items()}
     assert reales == esperado
@@ -21,7 +21,7 @@ def test_constantes_de_see():
 
 
 def test_percepciones_incluyen_las_clave():
-    for p in ["health", "enemy_dist", "enemy_dx", "random", "tick", "last_roar"]:
+    for p in ["health", "enemy_dist", "enemy_dx", "random", "tick", "last_roar", "ammo"]:
         assert p in PERCEPTIONS
 
 

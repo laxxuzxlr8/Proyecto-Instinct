@@ -82,6 +82,7 @@ class Creature(Entity):
         self.variables = {}    # memoria propia: conserva su valor entre turnos
         self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
         self.infected = species.infected   # estado propio, parte del default de la especie
+        self.ammo = species.ammo           # municion: se gasta al disparar
         self.bite_timer = 0                # ticks que faltan para convertirse tras una mordida
         self.pending_species = None        # especie en la que se convertirá al expirar la mordida
 

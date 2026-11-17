@@ -13,6 +13,17 @@ def _require_direction(dx, dy, location):
             raise InstinctRuntimeError(location, f"dirección fuera de rango: {d!r}")
 
 
+def _apply_hit(creature, world, target, damage):
+    """Aplica 'damage' a un objetivo (criatura, objeto o terreno) y gestiona la
+    muerte y la mordida cuando el objetivo es una criatura."""
+    target.damage(damage)
+    if target in world.creatures:
+        if target.reserve <= 0:
+            world.kill_creature(target, killer=creature)
+        elif creature.infected and not target.infected:
+            world.try_bite(creature, target)
+
+
 def _strike(creature, world, dx, dy, damage, location):
     """Golpea la casilla objetivo (criatura, objeto o terreno) y le quita
     'damage'. (0,0) apunta al terreno bajo la criatura. Fuera del mapa no hace
@@ -24,12 +35,7 @@ def _strike(creature, world, dx, dy, damage, location):
         if not world.grid.in_bounds(tx, ty):
             return
         target = world.grid.occupant_at(tx, ty) or world.grid.terrain_at(tx, ty)
-    target.damage(damage)
-    if target in world.creatures:
-        if target.reserve <= 0:
-            world.kill_creature(target, killer=creature)
-        elif creature.infected and not target.infected:
-            world.try_bite(creature, target)
+    _apply_hit(creature, world, target, damage)
 
 
 class Action:
@@ -121,6 +127,31 @@ class Build(Action):
         return True                         # consume el turno aunque aborte
 
 
+class Shoot(Action):
+    name = "shoot"
+    arity = 3
+
+    def apply(self, creature, world, args, location):
+        dx, dy, damage = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(damage, location)
+        _require_direction(dx, dy, location)
+        if creature.ammo <= 0:
+            return True                 # gatillo en seco: consume turno, sin bala ni ruido
+        if dx == 0 and dy == 0:
+            return True                 # sin dirección no hay disparo (ni gasto ni ruido)
+        creature.ammo -= 1
+        world.record_shot(creature)     # el estruendo, solo al disparar de verdad
+        for step in range(1, creature.vision + 1):
+            tx, ty = creature.x + dx * step, creature.y + dy * step
+            if not world.grid.in_bounds(tx, ty):
+                break                   # bala perdida fuera del mapa
+            occupant = world.grid.occupant_at(tx, ty)
+            if occupant is not None:
+                _apply_hit(creature, world, occupant, damage)
+                break                   # se detiene en el primer ocupante
+        return True
+
+
 class Roar(Action):
     name = "roar"
     arity = 1
@@ -150,4 +181,4 @@ class Wait(Action):
         return True
 
 
-BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build]
+BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot]

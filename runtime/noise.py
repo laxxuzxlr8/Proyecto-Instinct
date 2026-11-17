@@ -8,6 +8,7 @@ es una línea más aquí.
 """
 
 ROAR_LOUDNESS = 8        # sonoridad fija de roar(value)
+SHOOT_LOUDNESS = 15      # un disparo: casi el doble de ruidoso que un rugido
 
 NOISE = {
     # andar = sigiloso, correr = ruidoso; el terreno modula (move_noise)
