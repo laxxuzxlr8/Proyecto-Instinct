@@ -1,0 +1,20 @@
+creature Raider
+faction hunters
+health 70
+vision 5
+lifespan 350
+start:
+if enemy_dist < 0 goto rastrear
+if health < 20 goto huir
+if enemy_dist > 1 goto cargar
+attack(enemy_dx, enemy_dy, 20)
+goto start
+cargar:
+move(enemy_dx, enemy_dy, 2)
+goto start
+huir:
+move(0 - enemy_dx, 0 - enemy_dy, 2)
+goto start
+rastrear:
+move(sound_dx, sound_dy, 1)
+goto start

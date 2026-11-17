@@ -6,7 +6,7 @@ simulación se pueda repetir idéntica.
 """
 import random
 
-from world.entities import Creature, Corpse, Barricade
+from world.entities import Creature, Corpse, Barricade, Trap
 from runtime.noise import ROAR_LOUDNESS, SHOOT_LOUDNESS
 
 BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
@@ -43,6 +43,11 @@ class World:
         """Coloca una barricada recién construida en la casilla. La acción build
         ya comprobó que la casilla está libre y descontó la vida del constructor."""
         self.grid.cell_at(x, y).occupant = Barricade(amount)
+
+    def place_trap(self, x, y, amount, faction):
+        """Coloca un cepo recién puesto. La acción trap ya comprobó casilla
+        libre y descontó la vida del trampero."""
+        self.grid.cell_at(x, y).occupant = Trap(amount, faction)
 
     def try_bite(self, attacker, victim):
         if victim.bite_timer > 0:                      # ya sentenciada: no se reinicia
