@@ -106,3 +106,19 @@ def test_accion_trap_valida_direccion_y_tipo():
         TRAP.apply(me, w, [2, 0, 5], L)
     with pytest.raises(InstinctRuntimeError):
         TRAP.apply(me, w, [1, 0, "x"], L)
+
+
+def test_cepo_detona_al_cerrar_el_tick_y_desaparece():
+    w = make()
+    me = _trapper(w, 3, 3, health=80)
+    TRAP.apply(me, w, [1, 0, 20], L)       # cepo en (4, 3)
+    victima = Creature(spec(name="Runner", faction="cordyceps"))
+    w.add_creature(victima, 4, 4)          # adyacente al cepo
+    salud_antes = victima.health
+
+    w.end_of_tick()
+
+    # age_and_cull resta 1 de vida a toda criatura; el cepo resta TRAP_DAMAGE
+    assert victima.health == salud_antes - 1 - TRAP_DAMAGE
+    assert victima.asleep_turns == TRAP_SNARE_TICKS
+    assert w.grid.occupant_at(4, 3) is None    # cepo gastado y retirado
