@@ -111,7 +111,7 @@ PERCEPTIONS_TABLE = {
     "x": lambda c, w: c.x,
     "y": lambda c, w: c.y,
     "terrain_here": lambda c, w: w.grid.terrain_at(c.x, c.y).name,
-    "reserve_here": lambda c, w: w.grid.terrain_at(c.x, c.y).reserve,
+    "reserve_here": lambda c, w: w.grid.terrain_at(c.x, c.y).active_reserve,
     # sobre el mundo
     "width": lambda c, w: w.grid.width,
     "height": lambda c, w: w.grid.height,

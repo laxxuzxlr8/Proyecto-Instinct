@@ -6,7 +6,7 @@ simulación se pueda repetir idéntica.
 """
 import random
 
-from world.entities import Creature, Corpse, Barricade, Trap
+from world.entities import Creature, Corpse, Barricade, Trap, SporeContamination
 from runtime.noise import ROAR_LOUDNESS, SHOOT_LOUDNESS
 
 BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
@@ -104,14 +104,22 @@ class World:
                     creature.convert_to(creature.pending_species)
 
     def tick_terrain(self):
-        changes = []                                   # (x, y, nuevo_terreno) a aplicar al final
+        """Avanza un tick cada suelo y aplica, al final, las operaciones que piden
+        las esporas (propagarse a una vecina o limpiarse), para no mutar la grilla
+        mientras se recorre."""
+        ops = []
         for y in range(self.grid.height):
             for x in range(self.grid.width):
                 result = self.grid.terrain_at(x, y).on_tick(self, x, y)
                 if result:
-                    changes.extend(result)
-        for (x, y, terrain) in changes:                # diferido: no muta mientras se itera
-            self.grid.set_terrain(x, y, terrain)
+                    ops.extend(result)
+        for op in ops:
+            if op[0] == "clean":
+                self.grid.terrain_at(op[1], op[2]).spores = None
+            elif op[0] == "contaminate":
+                destino = self.grid.terrain_at(op[1], op[2])
+                if destino.infectable and destino.spores is None:
+                    destino.spores = SporeContamination()
 
     def tick_objects(self):
         raised = []                                    # (x, y, species) a reanimar al final

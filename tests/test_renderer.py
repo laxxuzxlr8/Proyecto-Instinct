@@ -75,6 +75,38 @@ def test_paint_no_revienta_en_memoria():
     _renderer(layout).draw(surface, world)               # fallback de color, sin PNGs
 
 
+def test_build_scene_decal_shelter_en_suelo_antes_de_ocupantes():
+    from world.entities import apply_shelter
+    world = World(Grid(2, 2, grass))
+    apply_shelter(world.grid.terrain_at(0, 0))
+    layout = Layout(2, 2, tile_w=64, panel=200)
+    tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
+    assert "shelter" in tipos
+    primer_billboard = tipos.index("billboard") if "billboard" in tipos else len(tipos)
+    assert tipos.index("shelter") < primer_billboard
+
+
+def test_build_scene_overlay_esporas_es_la_ultima_capa():
+    from world.entities import apply_spores
+    world = World(Grid(2, 2, grass))
+    apply_spores(world.grid.terrain_at(1, 1))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(2, 2, tile_w=64, panel=200)
+    tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
+    assert tipos[-1] == "spores"                         # por encima de todo, al final
+    assert tipos.index("spores") > tipos.index("billboard")
+
+
+def test_paint_con_modificadores_no_revienta():
+    from world.entities import apply_spores, apply_shelter
+    world = World(Grid(2, 2, grass))
+    apply_shelter(world.grid.terrain_at(0, 0))
+    apply_spores(world.grid.terrain_at(1, 1))
+    layout = Layout(2, 2, tile_w=64, panel=200)
+    surface = _surface(layout)
+    _renderer(layout).draw(surface, world)               # fallback translúcido, sin PNGs
+
+
 def _prep_library():
     from loading.library import Library
     from loading.maps import MapDef

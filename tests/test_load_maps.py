@@ -25,13 +25,13 @@ def lib():
 MAP = "Plain\n...\n.#.\n...\n"
 
 
-def test_build_grid_da_under_a_las_esporas_del_mapa():
-    from world.entities import Spores
-    library = FakeLibrary([Terrain("Asphalt", ",", 100, 0), Spores("Spores", "*", 100, 5)], [])
-    grid = MapDef("m", [",*", ",,"]).build_grid(library)
-    esporas = grid.terrain_at(1, 0)
-    assert isinstance(esporas, Spores)
-    assert esporas.under is not None and esporas.under.name == "Asphalt"
+def test_mapa_con_char_modificador_contamina_el_suelo_por_defecto():
+    from world.entities import SporeContamination
+    library = FakeLibrary([Terrain("Asphalt", ",", 100, 0)], [])
+    mapdef = load_map("Uno\n,*\n,,", library)
+    grid = mapdef.build_grid(library)
+    celda = grid.terrain_at(1, 0)
+    assert celda.name == "Asphalt" and isinstance(celda.spores, SporeContamination)
 
 
 def test_load_map_valido():

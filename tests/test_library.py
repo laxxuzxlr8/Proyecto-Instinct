@@ -24,13 +24,15 @@ def test_char_repetido_es_error():
         lib.add_object(Object("Dot", ".", 100), "dot.ob")      # char '.' ya usado
 
 
-def test_cuarentena_carga_con_spores_y_shelter():
+def test_cuarentena_carga_con_esporas_y_refugio():
     library, errors = load_directory(".")
     assert errors == []
-    assert "*" in library.terrain_by_char and "_" in library.terrain_by_char
     cuarentena = next(m for m in library.maps if "Cuarentena" in m.name)
-    texto = "\n".join(cuarentena.rows)
-    assert "*" in texto and "_" in texto
+    grid = cuarentena.build_grid(library)
+    assert any(grid.terrain_at(x, y).spores is not None
+               for y in range(grid.height) for x in range(grid.width))
+    assert any(grid.terrain_at(x, y).is_shelter
+               for y in range(grid.height) for x in range(grid.width))
 
 
 def _write(dirpath, nombre, contenido):
