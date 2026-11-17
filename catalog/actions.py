@@ -13,6 +13,17 @@ def _require_direction(dx, dy, location):
             raise InstinctRuntimeError(location, f"dirección fuera de rango: {d!r}")
 
 
+def _apply_hit(creature, world, target, damage):
+    """Aplica 'damage' a un objetivo (criatura, objeto o terreno) y gestiona la
+    muerte y la mordida cuando el objetivo es una criatura."""
+    target.damage(damage)
+    if target in world.creatures:
+        if target.reserve <= 0:
+            world.kill_creature(target, killer=creature)
+        elif creature.infected and not target.infected:
+            world.try_bite(creature, target)
+
+
 def _strike(creature, world, dx, dy, damage, location):
     """Golpea la casilla objetivo (criatura, objeto o terreno) y le quita
     'damage'. (0,0) apunta al terreno bajo la criatura. Fuera del mapa no hace
@@ -24,12 +35,7 @@ def _strike(creature, world, dx, dy, damage, location):
         if not world.grid.in_bounds(tx, ty):
             return
         target = world.grid.occupant_at(tx, ty) or world.grid.terrain_at(tx, ty)
-    target.damage(damage)
-    if target in world.creatures:
-        if target.reserve <= 0:
-            world.kill_creature(target, killer=creature)
-        elif creature.infected and not target.infected:
-            world.try_bite(creature, target)
+    _apply_hit(creature, world, target, damage)
 
 
 class Action:
