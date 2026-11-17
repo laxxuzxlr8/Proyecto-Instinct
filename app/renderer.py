@@ -34,6 +34,9 @@ class Renderer:
             cx, cy = self.layout.project(x, y)
             scene.append(("floor", key if self.sprites.get(key) else None,
                           self.theme.terrain_color(terrain.name), cx, cy))
+            if terrain.is_shelter:          # decal del refugio: sobre el suelo, bajo los ocupantes
+                scene.append(("shelter", "shelter" if self.sprites.get("shelter") else None,
+                              self.theme.terrain_color("Shelter"), cx, cy))
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
         for x, y in celdas:
             scene.append(("grid", self.layout.cell_corners(x, y)))
@@ -53,6 +56,12 @@ class Renderer:
                 billboards.append((x + y, y, 1, "billboard", COVER_OVERLAY, None, cx, cy, "cover"))
         for item in sorted(billboards, key=lambda b: (b[0], b[1], b[2])):
             scene.append(item[3:])
+        # 4) esporas: capa de más arriba, por encima de todo (vela casilla y ocupante)
+        for x, y in celdas:
+            if grid.terrain_at(x, y).spores is not None:
+                cx, cy = self.layout.project(x, y)
+                scene.append(("spores", "spores" if self.sprites.get("spores") else None,
+                              self.theme.terrain_color("Spores"), cx, cy))
         return scene
 
     def paint(self, surface, scene):
@@ -63,6 +72,9 @@ class Renderer:
                 self._paint_floor(surface, key, color, cx, cy)
             elif cmd[0] == "grid":
                 pygame.draw.lines(surface, self.theme.GRID_LINE, True, cmd[1], 1)
+            elif cmd[0] in ("shelter", "spores"):
+                _tag, key, color, cx, cy = cmd
+                self._paint_overlay(surface, key, color, cx, cy)
             else:  # billboard
                 _tag, key, color, cx, cy, kind = cmd
                 self._paint_billboard(surface, key, color, cx, cy, kind)
@@ -84,6 +96,22 @@ class Renderer:
         elif kind == "object":
             pygame.draw.polygon(surface, color, self._diamond(cx, cy))
         # kind == "cover" sin sprite: no se dibuja (fallback = solo el suelo)
+
+    def _paint_overlay(self, surface, key, color, cx, cy):
+        """Pinta un overlay (decal de shelter / nube de esporas): el sprite si
+        existe, o un rombo semitransparente de color como fallback."""
+        sprite = self.sprites.get(key) if key else None
+        if sprite is not None:
+            surface.blit(sprite.surface, (cx - sprite.ax, cy - sprite.ay))
+        else:
+            self._translucent_diamond(surface, color, cx, cy)
+
+    def _translucent_diamond(self, surface, color, cx, cy, alpha=110):
+        """Dibuja el rombo de la casilla semitransparente (fallback de los overlays)."""
+        hw, hh = self.layout.half_w, self.layout.half_h
+        capa = pygame.Surface((hw * 2, hh * 2), pygame.SRCALPHA)
+        pygame.draw.polygon(capa, (*color, alpha), [(hw, 0), (hw * 2, hh), (hw, hh * 2), (0, hh)])
+        surface.blit(capa, (cx - hw, cy - hh))
 
     def _diamond(self, cx, cy):
         hw, hh = self.layout.half_w, self.layout.half_h
