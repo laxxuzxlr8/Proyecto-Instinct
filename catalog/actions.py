@@ -127,6 +127,21 @@ class Build(Action):
         return True                         # consume el turno aunque aborte
 
 
+class Trap(Action):
+    name = "trap"
+    arity = 3
+
+    def apply(self, creature, world, args, location):
+        dx, dy, amount = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(amount, location)
+        _require_direction(dx, dy, location)
+        tx, ty = creature.x + dx, creature.y + dy
+        if creature.health > amount and world.grid.is_free(tx, ty):
+            creature.health -= amount
+            world.place_trap(tx, ty, amount, creature.species.faction)
+        return True                         # consume el turno aunque aborte
+
+
 class Shoot(Action):
     name = "shoot"
     arity = 3
@@ -181,4 +196,4 @@ class Wait(Action):
         return True
 
 
-BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot]
+BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot, Trap]

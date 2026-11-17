@@ -1,7 +1,14 @@
+import pytest
+
 from language.compiler import compile_creature
+from language.errors import Location, InstinctRuntimeError
 from world.entities import Terrain, Creature, Trap, TRAP_DAMAGE, TRAP_SNARE_TICKS
 from world.grid import Grid
 from world.world import World
+from catalog.registry import ACTIONS
+
+L = Location(1, 1)
+TRAP = ACTIONS["trap"]
 
 
 def grass():
@@ -55,3 +62,47 @@ def test_trap_sin_vecinos_no_hace_nada():
     w.grid.cell_at(3, 3).occupant = t
     assert t.on_tick(w, 3, 3) is None
     assert t.reserve == 10
+
+
+def _trapper(w, x=3, y=3, health=80):
+    me = Creature(spec(name="Trapper", faction="hunters"))
+    w.add_creature(me, x, y)
+    me.health = health
+    return me
+
+
+def test_accion_trap_coloca_cepo_y_gasta_vida():
+    w = make()
+    me = _trapper(w, 3, 3, health=80)
+    assert TRAP.apply(me, w, [1, 0, 20], L) is True
+    puesto = w.grid.occupant_at(4, 3)
+    assert isinstance(puesto, Trap)
+    assert puesto.faction == "hunters" and puesto.reserve == 20
+    assert me.health == 60                 # 80 - 20
+
+
+def test_accion_trap_aborta_sin_casilla_libre_pero_consume_turno():
+    w = make()
+    me = _trapper(w, 3, 3, health=80)
+    otro = Creature(spec(name="Raider", faction="hunters"))
+    w.add_creature(otro, 4, 3)             # casilla objetivo ocupada
+    assert TRAP.apply(me, w, [1, 0, 20], L) is True
+    assert me.health == 80                 # no gasto: aborto
+    assert w.grid.occupant_at(4, 3) is otro
+
+
+def test_accion_trap_aborta_si_no_le_alcanza_la_vida():
+    w = make()
+    me = _trapper(w, 3, 3, health=15)
+    TRAP.apply(me, w, [1, 0, 20], L)       # health (15) <= amount (20)
+    assert me.health == 15
+    assert w.grid.occupant_at(4, 3) is None
+
+
+def test_accion_trap_valida_direccion_y_tipo():
+    w = make()
+    me = _trapper(w)
+    with pytest.raises(InstinctRuntimeError):
+        TRAP.apply(me, w, [2, 0, 5], L)
+    with pytest.raises(InstinctRuntimeError):
+        TRAP.apply(me, w, [1, 0, "x"], L)
