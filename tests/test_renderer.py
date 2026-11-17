@@ -26,30 +26,53 @@ def _rgb(surface, punto):
     return tuple(surface.get_at(punto))[:3]
 
 
-def test_dibuja_terreno_objeto_y_criatura():
-    world = World(Grid(3, 1, grass))
+from app.sprites import StubSpriteCache
+
+
+def _renderer(layout):
+    return Renderer(layout, theme, sprites=StubSpriteCache())
+
+
+def test_build_scene_ordena_suelo_rejilla_y_ocupantes():
+    world = World(Grid(2, 2, grass))
     world.grid.cell_at(1, 0).occupant = Object("Rock", "#", 100)
-    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 0)
-    layout = Layout(3, 1, cell=32, panel=200)
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 1)
+    layout = Layout(2, 2, tile_w=64, panel=200)
+    scene = _renderer(layout).build_scene(world)
+
+    tipos = [cmd[0] for cmd in scene]
+    assert tipos.count("floor") == 4
+    primer_billboard = tipos.index("billboard")
+    assert "grid" in tipos[:primer_billboard]
+    assert all(t != "floor" for t in tipos[primer_billboard:])
+
+
+def test_build_scene_fallback_de_color_sin_sprite():
+    world = World(Grid(1, 1, grass))
+    layout = Layout(1, 1, tile_w=64, panel=200)
+    scene = _renderer(layout).build_scene(world)
+    floor = next(cmd for cmd in scene if cmd[0] == "floor")
+    _tag, key, color, cx, cy = floor
+    assert key is None                                   # stub: sin sprite
+    assert color == theme.terrain_color("Grass")
+    assert (cx, cy) == layout.project(0, 0)
+
+
+def test_build_scene_ocupante_anclado_a_su_casilla():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 1)
+    layout = Layout(3, 3, tile_w=64, panel=200)
+    scene = _renderer(layout).build_scene(world)
+    bb = next(cmd for cmd in scene if cmd[0] == "billboard")
+    assert (bb[3], bb[4]) == layout.project(2, 1)
+
+
+def test_paint_no_revienta_en_memoria():
+    world = World(Grid(2, 2, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(2, 2, tile_w=64, panel=200)
     surface = _surface(layout)
-
-    Renderer(layout, theme).draw(surface, world)
-
-    assert _rgb(surface, (16, 16)) == theme.terrain_color("Grass")      # hierba
-    assert _rgb(surface, (48, 16)) == theme.object_color("Rock")        # objeto
-    assert _rgb(surface, (68, 16)) == theme.faction_color("isengard")   # círculo, a la izquierda de la inicial
-
-
-def test_terreno_desconocido_usa_fallback():
-    def lava():
-        return Terrain("Lava", "~", 100, 2)
-    world = World(Grid(1, 1, lava))
-    layout = Layout(1, 1, cell=32, panel=200)
-    surface = _surface(layout)
-
-    Renderer(layout, theme).draw(surface, world)
-
-    assert _rgb(surface, (16, 16)) == theme.FALLBACK
+    _renderer(layout).draw(surface, world)               # fallback de color, sin PNGs
 
 
 def _prep_library():
@@ -71,10 +94,10 @@ def test_draw_preparation_resalta_la_especie_activa():
     from app import renderer as rmod
     prep = Preparation(_prep_library())
     prep.select_species(1)
-    layout = Layout(prep.world.grid.width, prep.world.grid.height, cell=32, panel=200)
+    layout = Layout(prep.world.grid.width, prep.world.grid.height, tile_w=32, panel=200)
     surface = _surface(layout)
 
-    Renderer(layout, theme).draw_preparation(surface, prep)
+    _renderer(layout).draw_preparation(surface, prep)
 
     items = layout.panel_items(2, 1)              # 2 especies, 1 mapa
     sel = next(r for k, i, r in items if k == "species" and i == 1)
@@ -86,11 +109,11 @@ def test_draw_preparation_resalta_la_especie_activa():
 
 
 def test_draw_log_muestra_las_ultimas_que_caben():
-    layout = Layout(5, 5, cell=32, panel=200)
+    layout = Layout(5, 5, tile_w=32, panel=200)
     surface = _surface(layout)
     rect = (0, 0, 100, 3 * 20)            # caben 3 líneas (alto 60, LOG_LINE_H 20)
     lineas = [f"l{i}" for i in range(10)]
-    visibles = Renderer(layout, theme).draw_log(surface, lineas, rect)
+    visibles = _renderer(layout).draw_log(surface, lineas, rect)
     assert visibles == ["l7", "l8", "l9"]
 
 
@@ -101,10 +124,10 @@ def test_draw_running_resalta_la_velocidad_activa():
     app.preparation.place_at(0, 0)
     app.play()
     app.set_speed(10)
-    layout = Layout(app.world.grid.width, app.world.grid.height, cell=32, panel=200)
+    layout = Layout(app.world.grid.width, app.world.grid.height, tile_w=32, panel=200)
     surface = _surface(layout)
 
-    Renderer(layout, theme).draw_running(surface, app)
+    _renderer(layout).draw_running(surface, app)
 
     botones = {b[0]: b[1] for b in layout.panel_buttons("running")}
     activo = botones["speed:10"]

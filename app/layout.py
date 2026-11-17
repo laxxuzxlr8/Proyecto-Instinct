@@ -1,33 +1,90 @@
-"""Geometría de la ventana: convierte casillas en rectángulos de píxeles.
+"""Geometría de la ventana: proyección isométrica de casillas a píxeles.
 
-No depende de pygame: solo calcula posiciones y tamaños, para poder probarla
-sin abrir ninguna ventana.
+Separa tres espacios: mundo (casilla x,y) -> iso (píxel plano del mundo iso)
+-> pantalla (iso menos cámara, por zoom, más origen). Hoy cámara=(0,0) y zoom=1,
+así que la futura cámara solo tocará la última etapa. Sin pygame: pura geometría,
+probable sin abrir ninguna ventana.
 """
 
 PANEL_PAD = 10
 ROW_H = 28
 BTN_H = 30
 PANEL = 260
-MAX_GRID_W = 1024
-MAX_GRID_H = 720
-MIN_CELL = 8
-MAX_CELL = 64
 LOG_LINE_H = 20
+
+MIN_TILE_W = 24
+MAX_TILE_W = 128
+MAX_VIEW_W = 1100
+MAX_VIEW_H = 740
+MIN_WINDOW_H = 360     # suelo de alto: el panel (botones apilados) debe caber aunque el mapa sea bajo
+
+
+def _auto_tile_w(grid_width, grid_height):
+    span = grid_width + grid_height
+    by_w = 2 * MAX_VIEW_W // span          # span*half_w <= MAX_VIEW_W
+    by_h = 4 * MAX_VIEW_H // span          # span*half_h <= MAX_VIEW_H (half_h = tile_w//4)
+    tile_w = max(MIN_TILE_W, min(by_w, by_h, MAX_TILE_W))
+    return tile_w - (tile_w % 2)           # par, para que half_w/half_h sean enteros
 
 
 class Layout:
-    def __init__(self, grid_width, grid_height, cell=None, panel=PANEL):
+    def __init__(self, grid_width, grid_height, tile_w=None, panel=PANEL):
         self.grid_width = grid_width
         self.grid_height = grid_height
         self.panel = panel
-        if cell is None:
-            cell = min(MAX_GRID_W // grid_width, MAX_GRID_H // grid_height)
-            cell = max(MIN_CELL, min(cell, MAX_CELL))
-        self.cell = cell
+        self.TILE_W = _auto_tile_w(grid_width, grid_height) if tile_w is None else tile_w
+        self.TILE_H = self.TILE_W // 2
+
+    @property
+    def half_w(self):
+        return self.TILE_W // 2
+
+    @property
+    def half_h(self):
+        return self.TILE_H // 2
+
+    @property
+    def TOP_MARGIN(self):
+        return self.TILE_H
+
+    @property
+    def TILE_SKIRT(self):
+        return self.TILE_H // 2
+
+    @property
+    def iso_origin(self):
+        # desplaza el diamante para que la casilla más a la izquierda (0, gh-1)
+        # quede pegada al borde izquierdo del viewport, y deja hueco arriba.
+        ox = self.grid_height * self.half_w
+        oy = self.TOP_MARGIN
+        return (ox, oy)
+
+    def project(self, x, y):
+        ox, oy = self.iso_origin
+        return (ox + (x - y) * self.half_w, oy + (x + y) * self.half_h)
+
+    def cell_corners(self, x, y):
+        cx, cy = self.project(x, y)
+        return [(cx, cy - self.half_h), (cx + self.half_w, cy),
+                (cx, cy + self.half_h), (cx - self.half_w, cy)]
+
+    def unproject(self, sx, sy):
+        ox, oy = self.iso_origin
+        rx = (sx - ox) / self.half_w
+        ry = (sy - oy) / self.half_h
+        x = round((rx + ry) / 2)
+        y = round((ry - rx) / 2)
+        if 0 <= x < self.grid_width and 0 <= y < self.grid_height:
+            return (x, y)
+        return None
+
+    def iso_bounds(self):
+        span = self.grid_width + self.grid_height
+        return (span * self.half_w, span * self.half_h)
 
     @property
     def grid_pixels_width(self):
-        return self.grid_width * self.cell
+        return (self.grid_width + self.grid_height) * self.half_w
 
     @property
     def window_width(self):
@@ -35,18 +92,12 @@ class Layout:
 
     @property
     def window_height(self):
-        return self.grid_height * self.cell
-
-    def cell_rect(self, x, y):
-        return (x * self.cell, y * self.cell, self.cell, self.cell)
+        span = self.grid_width + self.grid_height
+        iso = self.TOP_MARGIN + (span - 1) * self.half_h + self.TILE_SKIRT
+        return max(iso, MIN_WINDOW_H)      # la ventana cabe el mayor de mapa iso o panel
 
     def panel_rect(self):
         return (self.grid_pixels_width, 0, self.panel, self.window_height)
-
-    def cell_at_pixel(self, px, py):
-        if not (0 <= px < self.grid_pixels_width and 0 <= py < self.window_height):
-            return None                              # en el panel o fuera
-        return (px // self.cell, py // self.cell)
 
     def panel_items(self, species_count, map_count):
         items = []

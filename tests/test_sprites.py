@@ -1,0 +1,35 @@
+from app.sprites import terrain_sprite_key, SpriteCache, StubSpriteCache, TERRAIN_SPRITE, COVER_OVERLAY
+
+
+def test_cache_real_tolera_clave_none_o_ausente():
+    # terrenos sin sprite (Shelter, Spores) dan clave None -> no debe reventar
+    c = SpriteCache(folder="carpeta_que_no_existe")
+    assert c.get(None) is None
+    assert c.get("grass_tile") is None     # fichero ausente -> None (fallback de color)
+
+
+def test_mapa_terreno_a_clave():
+    assert terrain_sprite_key("Grass") == "grass_tile"
+    assert terrain_sprite_key("Asphalt") == "asphalt_tile"
+    assert terrain_sprite_key("Cover") == "cover_floor"
+    assert terrain_sprite_key("Lava") is None        # desconocido
+
+
+def test_escala_y_ancla_a_tamano_de_casilla():
+    from app.sprites import scaled_anchor
+    # rombo fuente de 256 de ancho, centro en (128, 87); a TILE_W=256 no escala
+    assert scaled_anchor(256, (128, 87), 256) == (1.0, 128, 87)
+    # a la mitad (TILE_W=128): escala 0.5, ancla (64, 44 redondeado)
+    scale, ax, ay = scaled_anchor(256, (128, 87), 128)
+    assert scale == 0.5 and ax == 64 and ay == round(87 * 0.5)
+
+
+def test_overlay_del_cover_existe():
+    assert COVER_OVERLAY == "cover_tall"
+    assert "Cover" in TERRAIN_SPRITE
+
+
+def test_stub_cache_siempre_devuelve_none():
+    cache = StubSpriteCache()
+    assert cache.get("grass_tile") is None
+    assert cache.get("lo_que_sea") is None
