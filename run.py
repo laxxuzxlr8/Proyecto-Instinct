@@ -23,7 +23,7 @@ def render(world):
         for x in range(grid.width):
             occupant = grid.occupant_at(x, y)
             if occupant is None:
-                fila.append(grid.terrain_at(x, y).char)
+                fila.append(grid.terrain_at(x, y).display_char)
             elif occupant in world.creatures:
                 fila.append(occupant.species.name[0])
             else:

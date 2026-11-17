@@ -29,6 +29,15 @@ def test_percepcion_ammo_lee_el_valor_actual():
     assert P["ammo"](me, w) == 3
 
 
+def test_reserve_here_refleja_las_esporas_si_contaminada():
+    from world.entities import apply_spores
+    w, me = make()
+    assert P["reserve_here"](me, w) == 100          # suelo limpio
+    t = w.grid.terrain_at(me.x, me.y)
+    apply_spores(t); t.spores.density = 37
+    assert P["reserve_here"](me, w) == 37
+
+
 def test_percepciones_propias():
     w, me = make()
     assert P["health"](me, w) == 80
