@@ -105,3 +105,27 @@ def test_shoot_valida_direccion_y_tipo():
         SHOOT.apply(me, w, [2, 0, 5], L)      # direccion fuera de rango
     with pytest.raises(InstinctRuntimeError):
         SHOOT.apply(me, w, [1, 0, "x"], L)    # texto donde se espera numero
+
+
+def test_fixture_shooter_dispara_de_extremo_a_extremo():
+    # de la fuente .ins a la ejecucion por el interprete: compila, coloca,
+    # corre un turno y el programa ejecuta su propio shoot(1, 0, 20)
+    from pathlib import Path
+    from runtime.interpreter import run_turn
+    from runtime.turn_context import TurnContext
+
+    src = Path(__file__).parent.joinpath("fixtures", "shooter.ins").read_text(encoding="utf-8")
+    species = compile_creature(src)
+    assert species.ammo == 3
+
+    w = World(Grid(9, 9, grass))
+    me = Creature(species)
+    w.add_creature(me, 2, 4)
+    target = enemy()
+    w.add_creature(target, 4, 4)
+
+    run_turn(me.species.program, me, TurnContext(me, w))
+
+    assert target.health == 60      # 80 - 20, disparo ejecutado desde la fuente
+    assert me.ammo == 2             # gasto exactamente una bala
+    assert w.sounds_current == [(2, 4, SHOOT_LOUDNESS, "", "shoot")]
