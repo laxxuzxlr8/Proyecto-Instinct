@@ -5,6 +5,7 @@ todas del mismo ancho. Cada char es el de un terreno o el de un objeto; si es de
 un objeto, la casilla lleva ese objeto sobre el primer terreno declarado.
 """
 from world.grid import Grid
+from world.entities import TERRAIN_MODIFIERS
 from loading.errors import LoadError
 
 
@@ -29,11 +30,12 @@ class MapDef:
                 terrain = library.terrain_by_char.get(ch)
                 if terrain is not None:
                     grid.set_terrain(x, y, terrain.clone())
+                elif ch in TERRAIN_MODIFIERS:               # char-modificador: suelo por defecto + efecto
+                    suelo = base.clone()
+                    TERRAIN_MODIFIERS[ch](suelo)
+                    grid.set_terrain(x, y, suelo)
                 else:
                     grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
-        for y in range(grid.height):
-            for x in range(grid.width):
-                grid.terrain_at(x, y).on_placed(base)
         return grid
 
 
@@ -49,6 +51,7 @@ def load_map(text, library, filename="<mapa>"):
         if len(row) != width:
             raise LoadError(filename, number, f"la fila mide {len(row)}, se esperaba {width}")
         for ch in row:
-            if ch not in library.terrain_by_char and ch not in library.object_by_char:
+            if (ch not in library.terrain_by_char and ch not in library.object_by_char
+                    and ch not in TERRAIN_MODIFIERS):
                 raise LoadError(filename, number, f"char desconocido: {ch!r}")
     return MapDef(name, rows)
