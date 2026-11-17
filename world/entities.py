@@ -22,7 +22,8 @@ class Entity:
 class Terrain(Entity):
     walkable = True
 
-    def __init__(self, name, char, resource_max, regen, move_noise=1, conceals=False, infectable=True):
+    def __init__(self, name, char, resource_max, regen,
+                 move_noise=1, conceals=False, infectable=True, is_shelter=False):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
@@ -30,26 +31,46 @@ class Terrain(Entity):
         self.move_noise = move_noise      # multiplicador del ruido al moverse encima
         self.conceals = conceals          # oculta de la vista a quien está encima
         self.infectable = infectable      # si las esporas pueden prender en esta casilla
+        self.is_shelter = is_shelter      # refugio: suelo seguro, las esporas no prenden
+        self.spores = None                # contaminación por esporas, si la hay (modificador)
+
+    def damage(self, amount):
+        """Quita 'amount' a la superficie activa: a las esporas si la casilla está
+        contaminada (así se combaten), si no a la reserva del suelo."""
+        if self.spores is not None:
+            self.spores.damage(amount)
+        else:
+            super().damage(amount)
+
+    @property
+    def active_reserve(self):
+        """Reserva de lo que hay en la superficie: densidad de esporas si está
+        contaminada, reserva del suelo si no."""
+        return self.spores.density if self.spores is not None else self.reserve
+
+    @property
+    def display_char(self):
+        """Carácter para la vista de consola: el del modificador si lo hay."""
+        if self.spores is not None:
+            return "*"
+        if self.is_shelter:
+            return "_"
+        return self.char
 
     def regenerate(self):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
     def on_tick(self, world, x, y):
-        """Avanza un tick en esta casilla. Devuelve una lista de cambios de
-        terreno (x, y, nuevo_terreno) a aplicar tras recorrer toda la grilla, o
-        None si no cambia nada del tablero."""
+        """Avanza un tick en la casilla: regenera el suelo y, si está contaminada,
+        delega en las esporas (que devuelven ops diferidas), si no None."""
         self.regenerate()
-        return None
-
-    def on_placed(self, base_terrain):
-        """Gancho que se dispara al colocar este terreno en una casilla al
-        construir la grilla. El terreno base del mapa sirve de referencia a
-        quien lo necesite."""
+        if self.spores is not None:
+            return self.spores.on_tick(world, x, y)
         return None
 
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
-                       self.move_noise, self.conceals, self.infectable)
+                       self.move_noise, self.conceals, self.infectable, self.is_shelter)
 
 
 class Object(Entity):
@@ -121,36 +142,30 @@ class Creature(Entity):
         self.pending_species = None
 
 
-class Spores(Terrain):
-    """Terreno de esporas: daña a los humanos y cura a los infectados que lo
-    pisan, se expande a casillas vecinas y, combatido hasta agotarse, revierte
-    al terreno que tenía debajo."""
-    SPORE_DAMAGE = 3
-    SPORE_HEAL = 3
+class SporeContamination:
+    """Contaminación por esporas que un suelo puede tener (modificador, no terreno).
+    Daña a los humanos y cura a los infectados encima, se propaga a vecinas y, si se
+    la combate hasta agotar su densidad, se limpia (el suelo queda intacto)."""
+    DAMAGE = 3
+    HEAL = 3
     SPREAD_CHANCE = 0.15
+    MAX_DENSITY = 100
+    REGEN = 5
 
-    def __init__(self, name, char, resource_max, regen,
-                 move_noise=1, conceals=False, infectable=True, under=None):
-        super().__init__(name, char, resource_max, regen, move_noise, conceals, infectable=False)
-        self.under = under                 # terreno al que revierte al agotarse
+    def __init__(self, density=MAX_DENSITY):
+        self.density = density
 
-    def clone(self):
-        bajo = self.under.clone() if self.under is not None else None
-        return Spores(self.name, self.char, self.resource_max, self.regen,
-                      self.move_noise, self.conceals, under=bajo)
-
-    def on_placed(self, base_terrain):
-        if self.under is None:             # esporas pintadas en el mapa: su 'debajo' es la base
-            self.under = base_terrain.clone()
+    def damage(self, amount):
+        self.density -= amount
 
     def _affect_occupant(self, world, x, y):
         occupant = world.grid.occupant_at(x, y)
         if occupant is None or occupant not in world.creatures:
             return
         if occupant.infected:
-            occupant.health += self.SPORE_HEAL
+            occupant.health += self.HEAL
         else:
-            occupant.health -= self.SPORE_DAMAGE
+            occupant.health -= self.DAMAGE
             if occupant.reserve <= 0:
                 world.kill_creature(occupant)
 
@@ -163,29 +178,41 @@ class Spores(Terrain):
                 if dx == 0 and dy == 0:
                     continue
                 nx, ny = x + dx, y + dy
-                if world.grid.in_bounds(nx, ny) and world.grid.terrain_at(nx, ny).infectable:
+                if not world.grid.in_bounds(nx, ny):
+                    continue
+                vecina = world.grid.terrain_at(nx, ny)
+                if vecina.infectable and vecina.spores is None:
                     candidates.append((nx, ny))
         if not candidates:
             return None
         return world.rng.choice(candidates)
 
     def on_tick(self, world, x, y):
+        """Afecta al ocupante, regenera su densidad y pide (diferido) propagarse a
+        una vecina o limpiarse si la han combatido hasta agotarla."""
         self._affect_occupant(world, x, y)
-        self.regenerate()
-        if self.reserve <= 0:              # combatidas hasta agotarse: revierten al terreno de debajo
-            return [(x, y, self.under)]
+        self.density = min(self.density + self.REGEN, self.MAX_DENSITY)
+        if self.density <= 0:
+            return [("clean", x, y)]
         target = self._spread_target(world, x, y)
         if target is not None:
-            nx, ny = target
-            under = world.grid.terrain_at(nx, ny).clone()
-            child = Spores(self.name, self.char, self.resource_max, self.regen,
-                           self.move_noise, self.conceals, under=under)
-            return [(nx, ny, child)]
+            return [("contaminate", target[0], target[1])]
         return None
 
 
-# Registro Factory: un 'behavior' del .te -> la subclase de terreno que lo implementa.
-TERRAIN_BEHAVIORS = {"spores": Spores}
+def apply_spores(terrain):
+    """Contamina un suelo (le añade el componente de esporas)."""
+    terrain.spores = SporeContamination()
+
+
+def apply_shelter(terrain):
+    """Marca un suelo como refugio: seguro e inmune a las esporas."""
+    terrain.is_shelter = True
+    terrain.infectable = False
+
+
+# Un carácter de mapa que no es terreno ni objeto: aplica un modificador al suelo.
+TERRAIN_MODIFIERS = {"*": apply_spores, "_": apply_shelter}
 
 
 RAISE_TICKS = 8        # ticks que tarda un cadáver en reanimar

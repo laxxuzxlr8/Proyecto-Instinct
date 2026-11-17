@@ -110,7 +110,6 @@ def test_terrain_on_tick_base_regenera_y_no_cambia_layout():
     t.damage(10)                 # 90
     assert t.on_tick(world=None, x=0, y=0) is None
     assert t.reserve == 92
-    assert t.on_placed(Terrain("Asphalt", ",", 100, 2)) is None
 
 
 def test_creature_infected_se_siembra_de_la_especie_y_es_mutable():
