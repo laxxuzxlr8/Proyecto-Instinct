@@ -212,3 +212,31 @@ class Barricade(Object):
     muere por cull_dead_objects cuando lo derriban a reserve <= 0."""
     def __init__(self, reserve):
         super().__init__("Barricade", "=", resource_max=reserve)
+
+
+TRAP_DAMAGE = 30        # daño al detonar
+TRAP_SNARE_TICKS = 3    # ticks que la víctima queda inmóvil (asleep_turns)
+
+
+class Trap(Object):
+    """Cepo que un Trapper siembra con la acción trap. Detona cuando una
+    criatura de OTRA facción queda adyacente: le hace daño y la deja inmóvil
+    unos ticks, y se consume. No reacciona ante los suyos (misma facción)."""
+    def __init__(self, amount, faction):
+        super().__init__("Trap", "^", resource_max=amount)
+        self.faction = faction
+
+    def on_tick(self, world, x, y):
+        for ny in (y - 1, y, y + 1):
+            for nx in (x - 1, x, x + 1):
+                if nx == x and ny == y:
+                    continue
+                if not world.grid.in_bounds(nx, ny):
+                    continue
+                victim = world.grid.occupant_at(nx, ny)
+                if victim in world.creatures and victim.faction != self.faction:
+                    victim.damage(TRAP_DAMAGE)
+                    victim.asleep_turns = TRAP_SNARE_TICKS
+                    self.reserve = 0           # gastado: cull_dead_objects lo retira
+                    return None
+        return None
