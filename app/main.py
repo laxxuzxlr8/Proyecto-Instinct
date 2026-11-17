@@ -29,7 +29,7 @@ def _make_window(app):
 
 
 def _click_preparacion(app, layout, px, py, button):
-    cell = layout.cell_at_pixel(px, py)
+    cell = layout.unproject(px, py)
     if cell is not None:
         if button == 1:
             app.preparation.place_at(*cell)
