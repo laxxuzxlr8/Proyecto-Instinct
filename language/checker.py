@@ -25,13 +25,15 @@ def check(header: dict, instructions: list) -> CreatureSpecies:
     lifespan = _positive_int(header["lifespan"], "lifespan")
     hearing = _positive_int(header["hearing"], "hearing") if "hearing" in header else vision
     infected = _flag(header["infected"], "infected") if "infected" in header else 0
+    ammo = _nonneg_int(header["ammo"], "ammo") if "ammo" in header else 0
 
     labels = _build_labels(instructions)
     for instr in instructions:
         _check_instruction(instr, labels)
 
     return CreatureSpecies(name, faction, health, vision, lifespan,
-                           Program(instructions, labels), hearing=hearing, infected=infected)
+                           Program(instructions, labels), hearing=hearing,
+                           infected=infected, ammo=ammo)
 
 
 def _check_header_presence(header: dict):
@@ -51,6 +53,14 @@ def _flag(token, key: str) -> int:
     value = int(token.value)
     if value not in (0, 1):
         raise SemanticError(token.location, f"{key} must be 0 or 1, got {value}")
+    return value
+
+
+def _nonneg_int(token, key: str) -> int:
+    # como _positive_int pero admite 0: una criatura puede nacer sin municion
+    value = int(token.value)
+    if value < 0:
+        raise SemanticError(token.location, f"{key} must be >= 0, got {value}")
     return value
 
 

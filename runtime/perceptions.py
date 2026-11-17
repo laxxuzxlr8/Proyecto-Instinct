@@ -103,6 +103,7 @@ PERCEPTIONS_TABLE = {
     "health": lambda c, w: c.health,
     "age": lambda c, w: c.age,
     "infected": lambda c, w: c.infected,
+    "ammo": lambda c, w: c.ammo,
     "lifespan": lambda c, w: c.lifespan,
     "vision": lambda c, w: c.vision,
     "species": lambda c, w: c.species.name,

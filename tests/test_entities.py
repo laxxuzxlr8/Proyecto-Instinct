@@ -42,6 +42,17 @@ def test_creature_usa_los_datos_de_la_especie():
     assert c.walkable is False
 
 
+def test_creature_hereda_ammo_de_la_especie():
+    species = compile_creature(
+        "creature Marksman\nfaction hunters\nhealth 80\nvision 4\nlifespan 400\n"
+        "ammo 7\nstart:\nwait(1)\ngoto start\n")
+    assert Creature(species).ammo == 7
+
+
+def test_creature_sin_ammo_arranca_a_cero():
+    assert Creature(make_species()).ammo == 0
+
+
 def test_creature_health_es_la_reserva():
     c = Creature(make_species())
     c.damage(30)

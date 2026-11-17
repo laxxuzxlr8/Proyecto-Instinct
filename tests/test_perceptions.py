@@ -22,6 +22,13 @@ def make():
     return w, me
 
 
+def test_percepcion_ammo_lee_el_valor_actual():
+    w, me = make()
+    assert P["ammo"](me, w) == 0      # default
+    me.ammo = 3
+    assert P["ammo"](me, w) == 3
+
+
 def test_percepciones_propias():
     w, me = make()
     assert P["health"](me, w) == 80
