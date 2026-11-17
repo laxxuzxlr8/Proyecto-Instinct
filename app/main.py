@@ -28,13 +28,10 @@ def _make_window(app):
     return layout, screen
 
 
-def _click_preparacion(app, layout, px, py, button):
+def _click_preparacion(app, layout, px, py):
     cell = layout.unproject(px, py)
     if cell is not None:
-        if button == 1:
-            app.preparation.place_at(*cell)
-        elif button == 3:
-            app.preparation.remove_at(*cell)
+        app.preparation.place_at(*cell)
         return
     especies = len(app.preparation.library.species)
     mapas = len(app.preparation.library.maps)
@@ -62,6 +59,14 @@ def _click_simulacion(app, layout, px, py):
         app.set_speed(int(btn.split(":")[1]))
 
 
+PAN_KEY = {pygame.K_LEFT: (1, 0), pygame.K_RIGHT: (-1, 0),
+           pygame.K_UP: (0, 1), pygame.K_DOWN: (0, -1),
+           pygame.K_a: (1, 0), pygame.K_d: (-1, 0),
+           pygame.K_w: (0, 1), pygame.K_s: (0, -1)}
+PAN_STEP = 60
+DRAG_THRESHOLD = 6        # px: por debajo, un clic derecho es "quitar", no "pan"
+
+
 def main():
     pygame.init()
     library, errors = load_library()
@@ -70,22 +75,44 @@ def main():
     pygame.display.set_caption("Instinct — The Last of Us")
     renderer = Renderer(layout, theme)
     reloj = pygame.time.Clock()
+    arrastrando = False
+    arrastre_movido = 0
     corriendo = True
     while corriendo:
         dt = reloj.tick(60)
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 corriendo = False
-            elif evento.type == pygame.KEYDOWN and evento.key == pygame.K_ESCAPE:
-                corriendo = False
-            elif evento.type == pygame.MOUSEBUTTONDOWN:
+            elif evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_ESCAPE:
+                    corriendo = False
+                elif evento.key in PAN_KEY:
+                    dx, dy = PAN_KEY[evento.key]
+                    layout.camera.pan_by(dx * PAN_STEP, dy * PAN_STEP)
+            elif evento.type == pygame.MOUSEWHEEL:
+                mx, my = pygame.mouse.get_pos()
+                layout.camera.zoom_at(mx, my, evento.y)
+                renderer.on_zoom_changed()
+            elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 3:
+                arrastrando = True
+                arrastre_movido = 0
+            elif evento.type == pygame.MOUSEMOTION and arrastrando:
+                layout.camera.pan_by(evento.rel[0], evento.rel[1])
+                arrastre_movido += abs(evento.rel[0]) + abs(evento.rel[1])
+            elif evento.type == pygame.MOUSEBUTTONUP and evento.button == 3:
+                arrastrando = False
+                if arrastre_movido < DRAG_THRESHOLD and app.phase == "preparation":
+                    cell = layout.unproject(*evento.pos)
+                    if cell is not None:
+                        app.preparation.remove_at(*cell)
+            elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 px, py = evento.pos
                 mapa_antes = app.preparation.map_index
                 if app.phase == "preparation":
-                    _click_preparacion(app, layout, px, py, evento.button)
+                    _click_preparacion(app, layout, px, py)
                 else:
                     _click_simulacion(app, layout, px, py)
-                if app.preparation.map_index != mapa_antes:   # el mapa cambió de tamaño
+                if app.preparation.map_index != mapa_antes:   # nuevo mapa: reencuadrar
                     layout, screen = _make_window(app)
                     renderer = Renderer(layout, theme)
         app.update(dt)
