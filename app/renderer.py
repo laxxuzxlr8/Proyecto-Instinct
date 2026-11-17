@@ -6,51 +6,101 @@ especie encima.
 """
 import pygame
 
+from app.sprites import SpriteCache, terrain_sprite_key, COVER_OVERLAY
+
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
+FONT_SIZE = 22                 # texto del panel y del log (independiente del zoom del mundo)
 
 
 class Renderer:
-    def __init__(self, layout, theme):
+    def __init__(self, layout, theme, sprites=None):
         self.layout = layout
         self.theme = theme
+        self.sprites = sprites if sprites is not None else SpriteCache()
         self._font = None
+
+    def build_scene(self, world):
+        """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
+        Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
+        profundidad (y-sorting). Devuelve una lista de órdenes de dibujo."""
+        grid = world.grid
+        scene = []
+        celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
+        # 1) suelo, de atrás hacia delante
+        for x, y in sorted(celdas, key=lambda c: c[0] + c[1]):
+            terrain = grid.terrain_at(x, y)
+            key = terrain_sprite_key(terrain.name)
+            cx, cy = self.layout.project(x, y)
+            scene.append(("floor", key if self.sprites.get(key) else None,
+                          self.theme.terrain_color(terrain.name), cx, cy))
+        # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
+        for x, y in celdas:
+            scene.append(("grid", self.layout.cell_corners(x, y)))
+        # 3) ocupantes + hierba alta del Cover, por profundidad (x+y, y)
+        billboards = []
+        for x, y in celdas:
+            cx, cy = self.layout.project(x, y)
+            occ = grid.occupant_at(x, y)
+            if occ is not None:
+                if occ in world.creatures:
+                    billboards.append((x + y, y, 0, "billboard", None,
+                                       self.theme.faction_color(occ.faction), cx, cy, "creature"))
+                else:
+                    billboards.append((x + y, y, 0, "billboard", None,
+                                       self.theme.object_color(occ.name), cx, cy, "object"))
+            if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
+                billboards.append((x + y, y, 1, "billboard", COVER_OVERLAY, None, cx, cy, "cover"))
+        for item in sorted(billboards, key=lambda b: (b[0], b[1], b[2])):
+            scene.append(item[3:])
+        return scene
+
+    def paint(self, surface, scene):
+        """Fase 2 (pygame): recorre la lista y la dibuja."""
+        for cmd in scene:
+            if cmd[0] == "floor":
+                _tag, key, color, cx, cy = cmd
+                self._paint_floor(surface, key, color, cx, cy)
+            elif cmd[0] == "grid":
+                pygame.draw.lines(surface, self.theme.GRID_LINE, True, cmd[1], 1)
+            else:  # billboard
+                _tag, key, color, cx, cy, kind = cmd
+                self._paint_billboard(surface, key, color, cx, cy, kind)
+
+    def _paint_floor(self, surface, key, color, cx, cy):
+        sprite = self.sprites.get(key) if key else None
+        if sprite is not None:
+            rect = sprite.get_rect(midtop=(cx, cy - self.layout.half_h))
+            surface.blit(sprite, rect)
+        else:
+            pygame.draw.polygon(surface, color, self._diamond(cx, cy))
+
+    def _paint_billboard(self, surface, key, color, cx, cy, kind):
+        sprite = self.sprites.get(key) if key else None
+        if sprite is not None:
+            rect = sprite.get_rect(midbottom=(cx, cy + self.layout.half_h))
+            surface.blit(sprite, rect)
+        elif kind == "creature":
+            r = max(3, self.layout.half_h - 2)
+            pygame.draw.circle(surface, color, (cx, cy), r)
+        elif kind == "object":
+            pygame.draw.polygon(surface, color, self._diamond(cx, cy))
+        # kind == "cover" sin sprite: no se dibuja (fallback = solo el suelo)
+
+    def _diamond(self, cx, cy):
+        hw, hh = self.layout.half_w, self.layout.half_h
+        return [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
 
     def draw(self, surface, world):
         surface.fill(self.theme.BACKGROUND)
-        grid = world.grid
-        for y in range(grid.height):
-            for x in range(grid.width):
-                self._draw_cell(surface, world, x, y)
+        self.paint(surface, self.build_scene(world))
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
-
-    def _draw_cell(self, surface, world, x, y):
-        rect = self.layout.cell_rect(x, y)
-        terrain = world.grid.terrain_at(x, y)
-        pygame.draw.rect(surface, self.theme.terrain_color(terrain.name), rect)
-        occupant = world.grid.occupant_at(x, y)
-        if occupant is not None:
-            if occupant in world.creatures:
-                self._draw_creature(surface, rect, occupant)
-            else:
-                pygame.draw.rect(surface, self.theme.object_color(occupant.name), rect)
-        pygame.draw.rect(surface, self.theme.GRID_LINE, rect, width=1)
-
-    def _draw_creature(self, surface, rect, creature):
-        x, y, w, h = rect
-        center = (x + w // 2, y + h // 2)
-        pygame.draw.circle(surface, self.theme.faction_color(creature.faction), center, w // 2 - 2)
-        self._draw_initial(surface, center, creature.species.name[0])
-
-    def _draw_initial(self, surface, center, letra):
-        texto = self._get_font().render(letra, True, self.theme.TEXT)
-        surface.blit(texto, texto.get_rect(center=center))
 
     def _get_font(self):
         if self._font is None:
             if not pygame.font.get_init():
                 pygame.font.init()
-            self._font = pygame.font.SysFont(None, int(self.layout.cell * 0.8))
+            self._font = pygame.font.SysFont(None, FONT_SIZE)
         return self._font
 
     def draw_preparation(self, surface, prep, log_lines=()):

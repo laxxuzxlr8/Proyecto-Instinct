@@ -1,4 +1,4 @@
-from app.layout import Layout
+from app.layout import Layout, MIN_WINDOW_H
 
 
 def L(gw=5, gh=3, tile_w=64, panel=200):
@@ -39,8 +39,14 @@ def test_tamano_de_viewport_y_ventana():
     lay = L()
     assert lay.grid_pixels_width == (5 + 3) * 32        # 256
     assert lay.window_width == 256 + 200
-    # window_height = TOP_MARGIN + (gw+gh-1)*half_h + TILE_SKIRT = 32 + 7*16 + 16
-    assert lay.window_height == 32 + 7 * 16 + 16
+    # window_height = max(alto iso, MIN_WINDOW_H); el iso = 32 + 7*16 + 16 = 160
+    assert lay.window_height == max(32 + 7 * 16 + 16, MIN_WINDOW_H)
+
+
+def test_window_height_grande_usa_el_alto_iso():
+    lay = L(30, 30, tile_w=64)                           # mapa grande: el iso manda
+    iso = 32 + (30 + 30 - 1) * 16 + 16
+    assert iso > MIN_WINDOW_H and lay.window_height == iso
 
 
 def test_panel_rect_anclado_al_viewport():

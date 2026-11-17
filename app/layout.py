@@ -16,6 +16,7 @@ MIN_TILE_W = 24
 MAX_TILE_W = 128
 MAX_VIEW_W = 1100
 MAX_VIEW_H = 740
+MIN_WINDOW_H = 360     # suelo de alto: el panel (botones apilados) debe caber aunque el mapa sea bajo
 
 
 def _auto_tile_w(grid_width, grid_height):
@@ -92,7 +93,8 @@ class Layout:
     @property
     def window_height(self):
         span = self.grid_width + self.grid_height
-        return self.TOP_MARGIN + (span - 1) * self.half_h + self.TILE_SKIRT
+        iso = self.TOP_MARGIN + (span - 1) * self.half_h + self.TILE_SKIRT
+        return max(iso, MIN_WINDOW_H)      # la ventana cabe el mayor de mapa iso o panel
 
     def panel_rect(self):
         return (self.grid_pixels_width, 0, self.panel, self.window_height)
