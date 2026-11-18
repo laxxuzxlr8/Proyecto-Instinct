@@ -19,13 +19,15 @@ COVER_OVERLAY = "cover_tall"
 # Ancla medida en los PNG reales: centro del rombo (ecuador) en los suelos 256x192,
 # y base de la mata en cover_tall (256x384). ref_w = ancho del rombo en la imagen.
 FLOOR_ANCHOR = (128, 87)
+# Decals planos de 256x128 (rombo puro, sin falda): el ecuador cae a media altura.
+DECAL_ANCHOR = (128, 64)
 SPRITE_META = {
     "grass_tile":   {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "asphalt_tile": {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "cover_floor":  {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "cover_tall":   {"ref_w": 256, "anchor": (128, 318)},
-    "shelter":      {"ref_w": 256, "anchor": FLOOR_ANCHOR},
-    "spores":       {"ref_w": 256, "anchor": FLOOR_ANCHOR},
+    "shelter":      {"ref_w": 256, "anchor": DECAL_ANCHOR},
+    "spores":       {"ref_w": 256, "anchor": DECAL_ANCHOR},
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)
