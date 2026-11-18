@@ -28,12 +28,13 @@ CREATURE_SPRITE = {"Runner": "runner", "Clicker": "clicker",
 FLOOR_ANCHOR = (128, 87)
 # Decals planos de 256x128 (rombo puro, sin falda): el ecuador cae a media altura.
 DECAL_ANCHOR = (128, 64)
-# Billboard de criatura 256x192: de pie, con los pies centrados en la base.
-# CREATURE_REF_W < 256 hace que el lienzo cubra MÁS de una casilla -> la criatura
-# se ve más grande (perilla única de tamaño; no toca el arte, el ancla escala igual).
-CREATURE_ANCHOR = (128, 187)
-CREATURE_REF_W = 160
-_CRE = {"ref_w": CREATURE_REF_W, "anchor": CREATURE_ANCHOR, "folder": CREATURE_DIR}
+# Billboard de criatura: de pie, con los pies centrados en la base del lienzo.
+# El tamaño en pantalla NO depende de la resolución del PNG, sino de estas dos
+# proporciones; así se puede pedir el arte a más resolución (más nítido en zoom)
+# sin recalibrar: se verá igual de grande.
+CREATURE_SPAN = 1.6        # casillas de ancho que ocupa el billboard (tamaño en pantalla)
+FEET_FRAC = 187 / 192      # altura (fracción del lienzo) a la que están los pies
+_CRE = {"folder": CREATURE_DIR, "billboard_feet": True}
 SPRITE_META = {
     "grass_tile":   {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "asphalt_tile": {"ref_w": 256, "anchor": FLOOR_ANCHOR},
@@ -65,6 +66,15 @@ def scaled_anchor(ref_w, anchor, tile_w):
     return (scale, round(ax * scale), round(ay * scale))
 
 
+def creature_metrics(img_w, img_h, tile_w):
+    """Escala y ancla (pies, centrados abajo) de un billboard de criatura, derivadas
+    del TAMAÑO del PNG: el billboard ocupa CREATURE_SPAN casillas de ancho sea cual
+    sea la resolución del arte, así que se ve igual de grande (más resolución = más
+    nítido) sin recalibrar nada."""
+    ref_w = img_w / CREATURE_SPAN
+    return scaled_anchor(ref_w, (img_w / 2, img_h * FEET_FRAC), tile_w)
+
+
 class SpriteCache:
     def __init__(self, folder=TERRAIN_DIR, tile_w=64):
         self.folder = folder
@@ -83,7 +93,10 @@ class SpriteCache:
         sprite = None
         if os.path.exists(path):
             raw = pygame.image.load(path).convert_alpha()
-            scale, ax, ay = scaled_anchor(meta["ref_w"], meta["anchor"], self.tile_w)
+            if meta.get("billboard_feet"):   # criatura: tamaño derivado del PNG
+                scale, ax, ay = creature_metrics(raw.get_width(), raw.get_height(), self.tile_w)
+            else:
+                scale, ax, ay = scaled_anchor(meta["ref_w"], meta["anchor"], self.tile_w)
             w = max(1, round(raw.get_width() * scale))
             h = max(1, round(raw.get_height() * scale))
             sprite = Sprite(pygame.transform.smoothscale(raw, (w, h)), ax, ay)
