@@ -30,7 +30,7 @@ CREATURE_SPRITE = {
 # rombo de color (fallback).
 OBJECT_SPRITE = {"Rock": "rock", "Car": "car", "Supplies": "supplies",
                  "Corpse": "corpse", "Barricade": "barricade", "Trap": "trap",
-                 "Tree": "tree", "DeadTree": "deadtree"}
+                 "Tree": "tree", "DeadTree": "deadtree", "Refugio": "refugio"}
 
 # Ancla medida en los PNG reales: centro del rombo (ecuador) en los suelos 256x192,
 # y base de la mata en cover_tall (256x384). ref_w = ancho del rombo en la imagen.
@@ -79,6 +79,7 @@ SPRITE_META = {
     "trap":      _obj(0.60, drop=0.11),  # pequeño y plano en el suelo
     "tree":      _obj(1.15, drop=0.05),  # árbol frondoso: copa ancha, buena presencia
     "deadtree":  _obj(0.70, drop=0.05),  # tronco seco y estrecho: alto y espigado
+    "refugio":   _obj(1.00, drop=0.05),  # tienda/puesto firefly (provisional, se calibra con el PNG)
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)

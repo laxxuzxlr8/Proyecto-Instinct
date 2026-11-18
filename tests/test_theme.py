@@ -39,3 +39,7 @@ def test_colores_de_arboles():
     assert theme.object_color("Tree") != theme.FALLBACK
     assert theme.object_color("DeadTree") != theme.FALLBACK
     assert theme.object_color("Tree") != theme.object_color("DeadTree")
+
+
+def test_color_de_refugio():
+    assert theme.object_color("Refugio") != theme.FALLBACK

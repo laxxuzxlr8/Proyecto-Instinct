@@ -102,3 +102,10 @@ def test_stub_cache_siempre_devuelve_none():
     cache = StubSpriteCache()
     assert cache.get("grass_tile") is None
     assert cache.get("lo_que_sea") is None
+
+
+def test_mapa_refugio_a_sprite():
+    from app.sprites import object_sprite_key, SPRITE_META, OBJECT_DIR
+    assert object_sprite_key("Refugio") == "refugio"
+    assert SPRITE_META["refugio"]["folder"] == OBJECT_DIR
+    assert SPRITE_META["refugio"]["kind"] == "object"
