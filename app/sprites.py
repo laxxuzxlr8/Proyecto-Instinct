@@ -77,8 +77,8 @@ SPRITE_META = {
     "supplies":  _obj(0.70, drop=0.09),
     "corpse":    _obj(0.95, drop=0.10),  # tendido y plano: cruza la casilla y se asienta bajo
     "trap":      _obj(0.60, drop=0.11),  # pequeño y plano en el suelo
-    "tree":      _obj(0.90, drop=0.05),  # árbol alto y frondoso
-    "deadtree":  _obj(0.80, drop=0.05),  # tronco seco, más estrecho
+    "tree":      _obj(1.15, drop=0.05),  # árbol frondoso: copa ancha, buena presencia
+    "deadtree":  _obj(0.70, drop=0.05),  # tronco seco y estrecho: alto y espigado
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)
