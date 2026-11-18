@@ -38,6 +38,17 @@ def test_sprite_de_criatura_se_busca_en_su_carpeta():
     assert SPRITE_META["runner"]["folder"] == CREATURE_DIR
 
 
+def test_billboard_de_criatura_se_ve_igual_a_cualquier_resolucion():
+    # El tamaño en pantalla se deriva del PNG: un arte de 256 y otro de 512 (misma
+    # proporción) se ven IGUAL de grandes; el de más resolución solo es más nítido.
+    from app.sprites import creature_metrics, CREATURE_SPAN
+    tw = 100
+    s_lo, ax_lo, _ = creature_metrics(256, 192, tw)
+    s_hi, ax_hi, _ = creature_metrics(512, 384, tw)
+    assert round(256 * s_lo) == round(512 * s_hi) == round(tw * CREATURE_SPAN)  # mismo ancho
+    assert ax_lo == round(256 * s_lo / 2) and ax_hi == round(512 * s_hi / 2)    # centrado
+
+
 def test_overlay_del_cover_existe():
     assert COVER_OVERLAY == "cover_tall"
     assert "Cover" in TERRAIN_SPRITE
