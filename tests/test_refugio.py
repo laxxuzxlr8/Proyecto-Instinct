@@ -1,10 +1,39 @@
-from world.entities import Terrain, Object, Refugio
+from world.entities import Terrain, Object, Refugio, Creature, SHELTER_HEAL
 from world.grid import Grid
 from world.world import World
+from language.compiler import compile_creature
 
 
 def grass():
     return Terrain("Grass", ".", 100, 2)
+
+
+def _bicho(faction, health=40):
+    src = (f"creature C\nfaction {faction}\nhealth {health}\nvision 3\nlifespan 400\n"
+           "start:\nwait(1)\n")
+    c = Creature(compile_creature(src)); c.health = health - 10   # herido
+    return c
+
+
+def test_shelter_cura_firefly_hasta_su_maximo():
+    w = World(Grid(1, 1, grass))
+    w.grid.terrain_at(0, 0).is_shelter = True
+    ff = _bicho("fireflies", 40)          # vida 30 (herido)
+    w.add_creature(ff, 0, 0)
+    w.grid.terrain_at(0, 0).on_tick(w, 0, 0)
+    assert ff.health == 30 + SHELTER_HEAL
+    for _ in range(10):
+        w.grid.terrain_at(0, 0).on_tick(w, 0, 0)
+    assert ff.health == 40                # tope en species.health, no sobrecura
+
+
+def test_shelter_no_cura_a_otras_facciones():
+    w = World(Grid(1, 1, grass))
+    w.grid.terrain_at(0, 0).is_shelter = True
+    hunter = _bicho("hunters", 40)        # vida 30
+    w.add_creature(hunter, 0, 0)
+    w.grid.terrain_at(0, 0).on_tick(w, 0, 0)
+    assert hunter.health == 30            # sin cambios
 
 
 def test_refugio_es_objeto_con_char_y_radio():

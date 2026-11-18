@@ -74,12 +74,20 @@ class Terrain(Entity):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
     def on_tick(self, world, x, y):
-        """Avanza un tick en la casilla: regenera el suelo y, si está contaminada,
-        delega en las esporas (que devuelven ops diferidas), si no None."""
+        """Avanza un tick en la casilla: regenera el suelo, cura al firefly si es
+        refugio y, si está contaminada, delega en las esporas (ops diferidas)."""
         self.regenerate()
+        if self.is_sheltered:
+            self._heal_sheltered(world, x, y)
         if self.spores is not None:
             return self.spores.on_tick(world, x, y)
         return None
+
+    def _heal_sheltered(self, world, x, y):
+        """Un refugio cura a un ocupante firefly hasta su vida inicial (sin sobrecurar)."""
+        occ = world.grid.occupant_at(x, y)
+        if occ in world.creatures and occ.faction == "fireflies":
+            occ.health = min(occ.health + SHELTER_HEAL, occ.species.health)
 
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
@@ -216,6 +224,9 @@ class SporeContamination:
 def apply_spores(terrain):
     """Contamina un suelo (le añade el componente de esporas)."""
     terrain.spores = SporeContamination()
+
+
+SHELTER_HEAL = 3           # vida que un refugio regenera por tick a un firefly encima
 
 
 def apply_shelter(terrain):
