@@ -6,7 +6,7 @@ simulación se pueda repetir idéntica.
 """
 import random
 
-from world.entities import Creature, Corpse, Barricade, Trap, SporeContamination
+from world.entities import Creature, Corpse, Barricade, Trap, Refugio, SporeContamination
 from runtime.noise import ROAR_LOUDNESS, SHOOT_LOUDNESS
 
 BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
@@ -22,6 +22,7 @@ class World:
         self.sounds_prev = []        # [(x, y, loudness, value, kind)] que se oyen este turno
         self.sounds_current = []     # emitidos en este tick
         self.events = []             # [(kind, nombre, texto)] en orden; kind in {"say", "error"}
+        self.project_shelter()       # deja el campo de refugio listo para el primer turno
 
     def add_creature(self, creature, x, y):
         self.grid.place(creature, x, y)
@@ -134,6 +135,27 @@ class World:
             self.grid.remove(x, y)                     # retira el cadáver
             self.spawn(species, x, y, species.health)
 
+    def project_shelter(self):
+        """Recalcula el campo de refugio: borra el shelter proyectado de todas las
+        casillas y lo vuelve a estampar alrededor de cada Refugio vivo. Al hacerse
+        cada tick, un refugio destruido deja de proyectar y su zona se apaga sola;
+        dos refugios que se solapan se combinan de forma natural."""
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                self.grid.terrain_at(x, y).shelter_projected = False
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                occ = self.grid.occupant_at(x, y)
+                if isinstance(occ, Refugio):
+                    r = occ.SHELTER_RADIUS
+                    for dy in range(-r, r + 1):
+                        for dx in range(-r, r + 1):
+                            if dx == 0 and dy == 0:
+                                continue
+                            nx, ny = x + dx, y + dy
+                            if self.grid.in_bounds(nx, ny):
+                                self.grid.terrain_at(nx, ny).shelter_projected = True
+
     def cull_dead_objects(self):
         for y in range(self.grid.height):
             for x in range(self.grid.width):
@@ -148,6 +170,7 @@ class World:
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
         self.advance_infections()
+        self.project_shelter()
         self.tick_terrain()
         self.tick_objects()
         self.cull_dead_objects()

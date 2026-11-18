@@ -280,3 +280,13 @@ class Trap(Object):
                     self.reserve = 0           # gastado: cull_dead_objects lo retira
                     return None
         return None
+
+
+class Refugio(Object):
+    """Base firefly: no tiene comportamiento propio, pero mientras vive proyecta el
+    refugio (Shelter) en sus casillas adyacentes (lo hace World.project_shelter). Al
+    derribarlo (reserve<=0, lo retira cull_dead_objects) su zona deja de proyectarse."""
+    SHELTER_RADIUS = 1
+
+    def __init__(self, reserve=80):
+        super().__init__("Refugio", "R", resource_max=reserve)
