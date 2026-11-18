@@ -24,6 +24,20 @@ def test_escala_y_ancla_a_tamano_de_casilla():
     assert scale == 0.5 and ax == 64 and ay == round(87 * 0.5)
 
 
+def test_mapa_especie_a_sprite_de_criatura():
+    from app.sprites import creature_sprite_key
+    assert creature_sprite_key("Runner") == "runner"
+    assert creature_sprite_key("Clicker") == "clicker"
+    assert creature_sprite_key("Stalker") == "stalker"
+    assert creature_sprite_key("Bloater") == "bloater"
+    assert creature_sprite_key("Soldier") is None       # fireflies/hunters: sin sprite propio
+
+
+def test_sprite_de_criatura_se_busca_en_su_carpeta():
+    from app.sprites import SPRITE_META, CREATURE_DIR
+    assert SPRITE_META["runner"]["folder"] == CREATURE_DIR
+
+
 def test_overlay_del_cover_existe():
     assert COVER_OVERLAY == "cover_tall"
     assert "Cover" in TERRAIN_SPRITE

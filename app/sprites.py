@@ -13,19 +13,38 @@ en el borde del mapa queda visible como borde 3D.
 import os
 from collections import namedtuple
 
+TERRAIN_DIR = os.path.join("app", "assets", "terrain")
+CREATURE_DIR = os.path.join("app", "assets", "creatures")
+
 TERRAIN_SPRITE = {"Grass": "grass_tile", "Asphalt": "asphalt_tile", "Cover": "cover_floor"}
 COVER_OVERLAY = "cover_tall"
+# Especie -> clave de sprite (billboard). Solo los cordyceps tienen arte propio;
+# el resto (fireflies, hunters) cae al círculo de facción.
+CREATURE_SPRITE = {"Runner": "runner", "Clicker": "clicker",
+                   "Stalker": "stalker", "Bloater": "bloater"}
 
 # Ancla medida en los PNG reales: centro del rombo (ecuador) en los suelos 256x192,
 # y base de la mata en cover_tall (256x384). ref_w = ancho del rombo en la imagen.
 FLOOR_ANCHOR = (128, 87)
+# Decals planos de 256x128 (rombo puro, sin falda): el ecuador cae a media altura.
+DECAL_ANCHOR = (128, 64)
+# Billboard de criatura 256x192: de pie, con los pies centrados en la base.
+# CREATURE_REF_W < 256 hace que el lienzo cubra MÁS de una casilla -> la criatura
+# se ve más grande (perilla única de tamaño; no toca el arte, el ancla escala igual).
+CREATURE_ANCHOR = (128, 187)
+CREATURE_REF_W = 160
+_CRE = {"ref_w": CREATURE_REF_W, "anchor": CREATURE_ANCHOR, "folder": CREATURE_DIR}
 SPRITE_META = {
     "grass_tile":   {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "asphalt_tile": {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "cover_floor":  {"ref_w": 256, "anchor": FLOOR_ANCHOR},
     "cover_tall":   {"ref_w": 256, "anchor": (128, 318)},
-    "shelter":      {"ref_w": 256, "anchor": FLOOR_ANCHOR},
-    "spores":       {"ref_w": 256, "anchor": FLOOR_ANCHOR},
+    "shelter":      {"ref_w": 256, "anchor": DECAL_ANCHOR},
+    "spores":       {"ref_w": 256, "anchor": DECAL_ANCHOR},
+    "runner":       dict(_CRE),
+    "clicker":      dict(_CRE),
+    "stalker":      dict(_CRE),
+    "bloater":      dict(_CRE),
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)
@@ -33,6 +52,10 @@ Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en 
 
 def terrain_sprite_key(name):
     return TERRAIN_SPRITE.get(name)
+
+
+def creature_sprite_key(name):
+    return CREATURE_SPRITE.get(name)
 
 
 def scaled_anchor(ref_w, anchor, tile_w):
@@ -43,7 +66,7 @@ def scaled_anchor(ref_w, anchor, tile_w):
 
 
 class SpriteCache:
-    def __init__(self, folder=os.path.join("app", "assets", "terrain"), tile_w=64):
+    def __init__(self, folder=TERRAIN_DIR, tile_w=64):
         self.folder = folder
         self.tile_w = tile_w
         self._cache = {}
@@ -54,11 +77,12 @@ class SpriteCache:
         if key in self._cache:
             return self._cache[key]
         import pygame
-        path = os.path.join(self.folder, key + ".png")
+        meta = SPRITE_META[key]
+        folder = meta.get("folder", self.folder)   # cada sprite puede vivir en su carpeta
+        path = os.path.join(folder, key + ".png")
         sprite = None
         if os.path.exists(path):
             raw = pygame.image.load(path).convert_alpha()
-            meta = SPRITE_META[key]
             scale, ax, ay = scaled_anchor(meta["ref_w"], meta["anchor"], self.tile_w)
             w = max(1, round(raw.get_width() * scale))
             h = max(1, round(raw.get_height() * scale))

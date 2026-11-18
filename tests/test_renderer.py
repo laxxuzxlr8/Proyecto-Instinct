@@ -67,6 +67,25 @@ def test_build_scene_ocupante_anclado_a_su_casilla():
     assert (bb[3], bb[4]) == layout.project(2, 1)
 
 
+def test_build_scene_usa_el_sprite_de_la_criatura_cordyceps():
+    from app.sprites import Sprite
+
+    class FakeCache:
+        def get(self, key):
+            if key == "runner":
+                return Sprite(pygame.Surface((10, 10), pygame.SRCALPHA), 5, 9)
+            return None
+
+    src = ("creature Runner\nfaction cordyceps\nhealth 50\nvision 5\nlifespan 300\n"
+           "start:\nwait(1)\ngoto start\n")
+    world = World(Grid(1, 1, grass))
+    world.add_creature(Creature(compile_creature(src)), 0, 0)
+    layout = Layout(1, 1, panel=200)
+    r = Renderer(layout, theme, sprites=FakeCache())
+    bb = next(cmd for cmd in r.build_scene(world) if cmd[0] == "billboard")
+    assert bb[1] == "runner"                             # usa la clave del sprite, no None
+
+
 def test_paint_no_revienta_en_memoria():
     world = World(Grid(2, 2, grass))
     world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
@@ -86,15 +105,24 @@ def test_build_scene_decal_shelter_en_suelo_antes_de_ocupantes():
     assert tipos.index("shelter") < primer_billboard
 
 
-def test_build_scene_overlay_esporas_es_la_ultima_capa():
+def test_esporas_velan_al_ocupante_de_su_propia_casilla():
     from world.entities import apply_spores
     world = World(Grid(2, 2, grass))
     apply_spores(world.grid.terrain_at(1, 1))
-    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 1, 1)   # mismo sitio
     layout = Layout(2, 2, panel=200)
     tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
-    assert tipos[-1] == "spores"                         # por encima de todo, al final
-    assert tipos.index("spores") > tipos.index("billboard")
+    assert tipos.index("spores") > tipos.index("billboard")   # la nube se pinta sobre él
+
+
+def test_esporas_no_tapan_a_la_criatura_de_delante():
+    from world.entities import apply_spores
+    world = World(Grid(3, 3, grass))
+    apply_spores(world.grid.terrain_at(0, 0))                            # esporas atrás
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 2)   # criatura delante
+    layout = Layout(3, 3, panel=200)
+    tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
+    assert tipos.index("billboard") > tipos.index("spores")   # se pinta DESPUÉS (encima)
 
 
 def test_redibujo_tras_zoom_no_revienta():
