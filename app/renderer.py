@@ -6,7 +6,7 @@ especie encima.
 """
 import pygame
 
-from app.sprites import SpriteCache, terrain_sprite_key, COVER_OVERLAY
+from app.sprites import SpriteCache, terrain_sprite_key, creature_sprite_key, COVER_OVERLAY
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
@@ -47,28 +47,29 @@ class Renderer:
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
         for x, y in celdas:
             scene.append(("grid", self.layout.cell_corners(x, y)))
-        # 3) ocupantes + hierba alta del Cover, por profundidad (x+y, y)
-        billboards = []
+        # 3) ocupantes, hierba alta del Cover y nubes de esporas, ordenados por
+        # profundidad (x+y, y, capa). La esporas van en la capa más alta de SU
+        # casilla (velan a su ocupante), pero por debajo de lo que haya DELANTE:
+        # así una criatura de una casilla más cercana se pinta encima de la nube.
+        depth_items = []
         for x, y in celdas:
             cx, cy = self.layout.project(x, y)
             occ = grid.occupant_at(x, y)
             if occ is not None:
                 if occ in world.creatures:
-                    billboards.append((x + y, y, 0, "billboard", None,
-                                       self.theme.faction_color(occ.faction), cx, cy, "creature"))
+                    ckey = creature_sprite_key(occ.species.name)   # None si la especie no tiene arte
+                    depth_items.append((x + y, y, 0, ("billboard", ckey if self.sprites.get(ckey) else None,
+                                                      self.theme.faction_color(occ.faction), cx, cy, "creature")))
                 else:
-                    billboards.append((x + y, y, 0, "billboard", None,
-                                       self.theme.object_color(occ.name), cx, cy, "object"))
+                    depth_items.append((x + y, y, 0, ("billboard", None,
+                                                      self.theme.object_color(occ.name), cx, cy, "object")))
             if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
-                billboards.append((x + y, y, 1, "billboard", COVER_OVERLAY, None, cx, cy, "cover"))
-        for item in sorted(billboards, key=lambda b: (b[0], b[1], b[2])):
-            scene.append(item[3:])
-        # 4) esporas: capa de más arriba, por encima de todo (vela casilla y ocupante)
-        for x, y in celdas:
+                depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover")))
             if grid.terrain_at(x, y).spores is not None:
-                cx, cy = self.layout.project(x, y)
-                scene.append(("spores", "spores" if self.sprites.get("spores") else None,
-                              self.theme.terrain_color("Spores"), cx, cy))
+                depth_items.append((x + y, y, 2, ("spores", "spores" if self.sprites.get("spores") else None,
+                                                  self.theme.terrain_color("Spores"), cx, cy)))
+        for item in sorted(depth_items, key=lambda b: (b[0], b[1], b[2])):
+            scene.append(item[3])
         return scene
 
     def paint(self, surface, scene):
