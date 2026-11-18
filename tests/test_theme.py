@@ -33,3 +33,9 @@ def test_colores_de_supplies_y_barricade():
 def test_colores_de_hunters_y_trap():
     assert theme.faction_color("hunters") == (200, 110, 60)
     assert theme.object_color("Trap") == (140, 120, 95)
+
+
+def test_colores_de_arboles():
+    assert theme.object_color("Tree") != theme.FALLBACK
+    assert theme.object_color("DeadTree") != theme.FALLBACK
+    assert theme.object_color("Tree") != theme.object_color("DeadTree")

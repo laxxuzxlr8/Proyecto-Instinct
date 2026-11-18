@@ -1,0 +1,4 @@
+# deadtree.ob
+object DeadTree
+char t
+resource_max 25

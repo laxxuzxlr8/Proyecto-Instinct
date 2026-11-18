@@ -1,0 +1,4 @@
+# tree.ob
+object Tree
+char T
+resource_max 40

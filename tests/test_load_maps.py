@@ -64,3 +64,12 @@ def test_filas_de_distinto_largo():
 def test_char_desconocido():
     with pytest.raises(LoadError):
         load_map("P\n.x.\n", lib())
+
+
+def test_arbol_colocado_en_el_mapa_bloquea_el_paso():
+    library = FakeLibrary([Terrain("Grass", ".", 100, 2)],
+                          [Object("Tree", "T", 40)])
+    grid = load_map("Bosque\n.T.\n...", library).build_grid(library)
+    assert grid.occupant_at(1, 0).name == "Tree"     # 'T' coloca el árbol
+    assert grid.is_free(1, 0) is False               # ocupada: bloquea el paso
+    assert grid.is_free(0, 0) is True                # casilla libre contigua

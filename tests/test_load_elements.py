@@ -106,3 +106,11 @@ def test_load_supplies_valido():
     o = load_object("object Supplies\nchar $\nresource_max 30\n")
     assert isinstance(o, Object)
     assert (o.name, o.char, o.resource_max) == ("Supplies", "$", 30)
+
+
+def test_load_tree_y_deadtree_validos():
+    arbol = load_object("object Tree\nchar T\nresource_max 40\n")
+    assert isinstance(arbol, Object)
+    assert (arbol.name, arbol.char, arbol.resource_max) == ("Tree", "T", 40)
+    seco = load_object("object DeadTree\nchar t\nresource_max 25\n")
+    assert (seco.name, seco.char, seco.resource_max) == ("DeadTree", "t", 25)
