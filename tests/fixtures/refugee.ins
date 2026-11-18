@@ -1,0 +1,12 @@
+creature Refugee
+faction fireflies
+health 80
+vision 3
+lifespan 400
+start:
+    if in_shelter == 1 goto breed
+    wait(1)
+    goto start
+breed:
+    reproduce(1, 0, 10)
+    goto start

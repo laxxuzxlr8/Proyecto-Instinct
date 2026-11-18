@@ -1,7 +1,11 @@
+from pathlib import Path
+
 from world.entities import Terrain, Object, Refugio, Creature, SHELTER_HEAL
 from world.grid import Grid
 from world.world import World
 from language.compiler import compile_creature
+from runtime.interpreter import run_turn
+from runtime.turn_context import TurnContext
 
 
 def grass():
@@ -72,3 +76,32 @@ def test_dos_refugios_solapados():
     assert w.grid.terrain_at(2, 0).is_sheltered is True      # adyacente a los dos
     a.reserve = 0; w.cull_dead_objects(); w.project_shelter()
     assert w.grid.terrain_at(2, 0).is_sheltered is True      # b la sigue cubriendo
+
+
+def _run(w, c):
+    run_turn(c.species.program, c, TurnContext(c, w))
+
+
+def _refugee(w, x, y):
+    src = Path(__file__).parent.joinpath("fixtures", "refugee.ins").read_text(encoding="utf-8")
+    c = Creature(compile_creature(src))
+    w.add_creature(c, x, y)
+    return c
+
+
+def test_e2e_firefly_solo_cria_en_refugio():
+    # Fuera de refugio: no cría (in_shelter == 0 -> wait).
+    w = World(Grid(3, 3, grass))
+    fuera = _refugee(w, 0, 0)
+    _run(w, fuera)
+    assert len(w.creatures) == 1
+    # Dentro de refugio: el Refugio en (1,2) hace sheltered la (1,1); el firefly
+    # ahí cría hacia (2,1), que está libre (el Refugio ocupa (1,2)).
+    w2 = World(Grid(3, 3, grass))
+    w2.grid.cell_at(1, 2).occupant = Refugio()
+    w2.project_shelter()
+    dentro = _refugee(w2, 1, 1)             # (1,1) es adyacente a (1,2): sheltered
+    assert w2.grid.terrain_at(1, 1).is_sheltered is True
+    _run(w2, dentro)
+    assert len(w2.creatures) == 2           # nació una cría
+    assert w2.grid.occupant_at(2, 1) is not None   # la cría, en la casilla libre

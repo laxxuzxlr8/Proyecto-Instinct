@@ -38,6 +38,13 @@ def test_reserve_here_refleja_las_esporas_si_contaminada():
     assert P["reserve_here"](me, w) == 37
 
 
+def test_in_shelter_refleja_la_casilla():
+    w, me = make()
+    assert P["in_shelter"](me, w) == 0
+    w.grid.terrain_at(me.x, me.y).is_shelter = True
+    assert P["in_shelter"](me, w) == 1
+
+
 def test_percepciones_propias():
     w, me = make()
     assert P["health"](me, w) == 80
