@@ -18,10 +18,13 @@ CREATURE_DIR = os.path.join("app", "assets", "creatures")
 
 TERRAIN_SPRITE = {"Grass": "grass_tile", "Asphalt": "asphalt_tile", "Cover": "cover_floor"}
 COVER_OVERLAY = "cover_tall"
-# Especie -> clave de sprite (billboard). Solo los cordyceps tienen arte propio;
-# el resto (fireflies, hunters) cae al círculo de facción.
-CREATURE_SPRITE = {"Runner": "runner", "Clicker": "clicker",
-                   "Stalker": "stalker", "Bloater": "bloater"}
+# Especie -> clave de sprite (billboard). Las 12 criaturas tienen arte propio; una
+# especie sin entrada cae al círculo de facción (fallback).
+CREATURE_SPRITE = {
+    "Runner": "runner", "Clicker": "clicker", "Stalker": "stalker", "Bloater": "bloater",
+    "Soldier": "soldier", "Scavenger": "scavenger", "Scout": "scout", "Builder": "builder",
+    "Raider": "raider", "Ranger": "ranger", "Baiter": "baiter", "Trapper": "trapper",
+}
 
 # Ancla medida en los PNG reales: centro del rombo (ecuador) en los suelos 256x192,
 # y base de la mata en cover_tall (256x384). ref_w = ancho del rombo en la imagen.
@@ -46,6 +49,14 @@ SPRITE_META = {
     "clicker":      dict(_CRE),
     "stalker":      dict(_CRE),
     "bloater":      dict(_CRE),
+    "soldier":      dict(_CRE),
+    "scavenger":    dict(_CRE),
+    "scout":        dict(_CRE),
+    "builder":      dict(_CRE),
+    "raider":       dict(_CRE),
+    "ranger":       dict(_CRE),
+    "baiter":       dict(_CRE),
+    "trapper":      dict(_CRE),
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)

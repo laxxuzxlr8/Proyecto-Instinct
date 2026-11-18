@@ -26,11 +26,22 @@ def test_escala_y_ancla_a_tamano_de_casilla():
 
 def test_mapa_especie_a_sprite_de_criatura():
     from app.sprites import creature_sprite_key
+    # cordyceps
     assert creature_sprite_key("Runner") == "runner"
     assert creature_sprite_key("Clicker") == "clicker"
     assert creature_sprite_key("Stalker") == "stalker"
     assert creature_sprite_key("Bloater") == "bloater"
-    assert creature_sprite_key("Soldier") is None       # fireflies/hunters: sin sprite propio
+    # fireflies
+    assert creature_sprite_key("Soldier") == "soldier"
+    assert creature_sprite_key("Scavenger") == "scavenger"
+    assert creature_sprite_key("Scout") == "scout"
+    assert creature_sprite_key("Builder") == "builder"
+    # hunters
+    assert creature_sprite_key("Raider") == "raider"
+    assert creature_sprite_key("Ranger") == "ranger"
+    assert creature_sprite_key("Baiter") == "baiter"
+    assert creature_sprite_key("Trapper") == "trapper"
+    assert creature_sprite_key("Lo-que-sea") is None    # especie desconocida: sin sprite
 
 
 def test_sprite_de_criatura_se_busca_en_su_carpeta():
