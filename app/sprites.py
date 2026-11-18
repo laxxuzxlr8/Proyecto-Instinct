@@ -29,7 +29,8 @@ CREATURE_SPRITE = {
 # Objeto -> clave de sprite (billboard). Una especie/objeto sin entrada cae al
 # rombo de color (fallback).
 OBJECT_SPRITE = {"Rock": "rock", "Car": "car", "Supplies": "supplies",
-                 "Corpse": "corpse", "Barricade": "barricade", "Trap": "trap"}
+                 "Corpse": "corpse", "Barricade": "barricade", "Trap": "trap",
+                 "Tree": "tree", "DeadTree": "deadtree"}
 
 # Ancla medida en los PNG reales: centro del rombo (ecuador) en los suelos 256x192,
 # y base de la mata en cover_tall (256x384). ref_w = ancho del rombo en la imagen.
@@ -76,6 +77,8 @@ SPRITE_META = {
     "supplies":  _obj(0.70, drop=0.09),
     "corpse":    _obj(0.95, drop=0.10),  # tendido y plano: cruza la casilla y se asienta bajo
     "trap":      _obj(0.60, drop=0.11),  # pequeño y plano en el suelo
+    "tree":      _obj(0.90, drop=0.05),  # árbol alto y frondoso
+    "deadtree":  _obj(0.80, drop=0.05),  # tronco seco, más estrecho
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)

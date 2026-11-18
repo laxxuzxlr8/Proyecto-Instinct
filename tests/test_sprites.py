@@ -66,6 +66,22 @@ def test_sprite_de_objeto_declara_carpeta_y_span():
     assert SPRITE_META["car"]["span"] > SPRITE_META["rock"]["span"]   # el coche es más grande
 
 
+def test_mapa_arbol_a_sprite():
+    from app.sprites import object_sprite_key
+    assert object_sprite_key("Tree") == "tree"
+    assert object_sprite_key("DeadTree") == "deadtree"
+
+
+def test_sprite_de_arbol_declara_carpeta_y_posicion():
+    from app.sprites import SPRITE_META, OBJECT_DIR
+    for clave in ("tree", "deadtree"):
+        assert SPRITE_META[clave]["folder"] == OBJECT_DIR
+        assert SPRITE_META[clave]["kind"] == "object"
+        assert "span" in SPRITE_META[clave] and "drop" in SPRITE_META[clave]
+    # el árbol con hojas es un poco más ancho que el seco
+    assert SPRITE_META["tree"]["span"] > SPRITE_META["deadtree"]["span"]
+
+
 def test_billboard_de_criatura_se_ve_igual_a_cualquier_resolucion():
     # El tamaño en pantalla se deriva del PNG: un arte de 256 y otro de 512 (misma
     # proporción) se ven IGUAL de grandes; el de más resolución solo es más nítido.
