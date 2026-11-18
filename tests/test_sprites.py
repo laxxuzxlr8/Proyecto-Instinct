@@ -49,6 +49,23 @@ def test_sprite_de_criatura_se_busca_en_su_carpeta():
     assert SPRITE_META["runner"]["folder"] == CREATURE_DIR
 
 
+def test_mapa_objeto_a_sprite():
+    from app.sprites import object_sprite_key
+    assert object_sprite_key("Car") == "car"
+    assert object_sprite_key("Rock") == "rock"
+    assert object_sprite_key("Supplies") == "supplies"
+    assert object_sprite_key("Barricade") == "barricade"
+    assert object_sprite_key("Corpse") == "corpse"
+    assert object_sprite_key("Trap") == "trap"
+    assert object_sprite_key("Desconocido") is None
+
+
+def test_sprite_de_objeto_declara_carpeta_y_span():
+    from app.sprites import SPRITE_META, OBJECT_DIR
+    assert SPRITE_META["car"]["folder"] == OBJECT_DIR
+    assert SPRITE_META["car"]["span"] > SPRITE_META["rock"]["span"]   # el coche es más grande
+
+
 def test_billboard_de_criatura_se_ve_igual_a_cualquier_resolucion():
     # El tamaño en pantalla se deriva del PNG: un arte de 256 y otro de 512 (misma
     # proporción) se ven IGUAL de grandes; el de más resolución solo es más nítido.

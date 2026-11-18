@@ -86,6 +86,23 @@ def test_build_scene_usa_el_sprite_de_la_criatura_cordyceps():
     assert bb[1] == "runner"                             # usa la clave del sprite, no None
 
 
+def test_build_scene_usa_el_sprite_del_objeto():
+    from app.sprites import Sprite
+
+    class FakeCache:
+        def get(self, key):
+            if key == "car":
+                return Sprite(pygame.Surface((10, 10), pygame.SRCALPHA), 5, 9)
+            return None
+
+    world = World(Grid(1, 1, grass))
+    world.grid.cell_at(0, 0).occupant = Object("Car", "o", 60)
+    layout = Layout(1, 1, panel=200)
+    r = Renderer(layout, theme, sprites=FakeCache())
+    bb = next(cmd for cmd in r.build_scene(world) if cmd[0] == "billboard")
+    assert bb[1] == "car"                                # usa la clave del sprite, no None
+
+
 def test_paint_no_revienta_en_memoria():
     world = World(Grid(2, 2, grass))
     world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)

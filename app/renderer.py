@@ -6,7 +6,8 @@ especie encima.
 """
 import pygame
 
-from app.sprites import SpriteCache, terrain_sprite_key, creature_sprite_key, COVER_OVERLAY
+from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
+                         object_sprite_key, COVER_OVERLAY)
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
@@ -61,7 +62,8 @@ class Renderer:
                     depth_items.append((x + y, y, 0, ("billboard", ckey if self.sprites.get(ckey) else None,
                                                       self.theme.faction_color(occ.faction), cx, cy, "creature")))
                 else:
-                    depth_items.append((x + y, y, 0, ("billboard", None,
+                    okey = object_sprite_key(occ.name)   # None si el objeto no tiene arte
+                    depth_items.append((x + y, y, 0, ("billboard", okey if self.sprites.get(okey) else None,
                                                       self.theme.object_color(occ.name), cx, cy, "object")))
             if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
                 depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover")))
