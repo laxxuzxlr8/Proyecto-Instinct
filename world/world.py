@@ -118,7 +118,7 @@ class World:
                 self.grid.terrain_at(op[1], op[2]).spores = None
             elif op[0] == "contaminate":
                 destino = self.grid.terrain_at(op[1], op[2])
-                if destino.infectable and destino.spores is None:
+                if destino.infectable_now and destino.spores is None:
                     destino.spores = SporeContamination()
 
     def tick_objects(self):

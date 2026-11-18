@@ -33,6 +33,7 @@ class Terrain(Entity):
         self.infectable = infectable      # si las esporas pueden prender en esta casilla
         self.is_shelter = is_shelter      # refugio: suelo seguro, las esporas no prenden
         self.spores = None                # contaminación por esporas, si la hay (modificador)
+        self.shelter_projected = False    # refugio proyectado por un objeto Refugio este tick (transitorio)
 
     def damage(self, amount):
         """Quita 'amount' a la superficie activa: a las esporas si la casilla está
@@ -47,6 +48,18 @@ class Terrain(Entity):
         """Reserva de lo que hay en la superficie: densidad de esporas si está
         contaminada, reserva del suelo si no."""
         return self.spores.density if self.spores is not None else self.reserve
+
+    @property
+    def is_sheltered(self):
+        """Si la casilla es refugio AHORA: baqueada por el mapa ('_') o proyectada
+        por un objeto Refugio vecino este tick."""
+        return self.is_shelter or self.shelter_projected
+
+    @property
+    def infectable_now(self):
+        """Infectable de verdad este tick: el refugio (de mapa o proyectado) la hace
+        inmune a las esporas sin tener que baquear y luego revertir 'infectable'."""
+        return self.infectable and not self.is_sheltered
 
     @property
     def display_char(self):
@@ -181,7 +194,7 @@ class SporeContamination:
                 if not world.grid.in_bounds(nx, ny):
                     continue
                 vecina = world.grid.terrain_at(nx, ny)
-                if vecina.infectable and vecina.spores is None:
+                if vecina.infectable_now and vecina.spores is None:
                     candidates.append((nx, ny))
         if not candidates:
             return None
@@ -206,9 +219,9 @@ def apply_spores(terrain):
 
 
 def apply_shelter(terrain):
-    """Marca un suelo como refugio: seguro e inmune a las esporas."""
+    """Marca un suelo como refugio de mapa: seguro e inmune a las esporas (la
+    inmunidad la calcula Terrain.infectable_now a partir de is_sheltered)."""
     terrain.is_shelter = True
-    terrain.infectable = False
 
 
 # Un carácter de mapa que no es terreno ni objeto: aplica un modificador al suelo.

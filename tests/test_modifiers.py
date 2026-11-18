@@ -16,10 +16,12 @@ def _suelo():
     return Terrain("Asphalt", ",", 100, 0)
 
 
-def test_apply_shelter_marca_flag_y_no_infectable():
+def test_apply_shelter_marca_flag_e_inmuniza():
     t = _suelo()
     apply_shelter(t)
-    assert t.is_shelter is True and t.infectable is False
+    assert t.is_shelter is True
+    assert t.infectable is True          # 'infectable' crudo NO se toca
+    assert t.infectable_now is False     # la inmunidad se calcula vía is_sheltered
 
 
 def test_apply_spores_pone_componente():
@@ -66,7 +68,8 @@ def test_active_reserve_refleja_la_superficie_activa():
 def test_clone_arrastra_is_shelter_pero_no_spores():
     t = _suelo(); apply_shelter(t); apply_spores(t)
     g = t.clone()
-    assert g.is_shelter is True and g.infectable is False
+    assert g.is_shelter is True and g.infectable_now is False
+    assert g.shelter_projected is False  # el proyectado es transitorio, no se clona
     assert g.spores is None
 
 
@@ -142,3 +145,13 @@ def test_end_of_tick_propaga_y_limpia():
     tt = w2.grid.terrain_at(0, 0); apply_spores(tt); tt.spores.density = -10
     w2.tick_terrain()
     assert tt.spores is None                         # densidad agotada -> limpiada
+
+
+def test_is_sheltered_y_infectable_now():
+    t = _suelo()
+    assert t.is_sheltered is False and t.infectable_now is True
+    t.shelter_projected = True                     # proyectado por un refugio
+    assert t.is_sheltered is True and t.infectable_now is False
+    t.shelter_projected = False
+    t.is_shelter = True                            # o baqueado por el mapa ('_')
+    assert t.is_sheltered is True and t.infectable_now is False
