@@ -83,9 +83,11 @@ def load_terrain(text, filename="<terreno>"):
     move_noise = _take_optional_int(fields, "move_noise", 1, filename)
     conceals = bool(_take_optional_int(fields, "conceals", 0, filename))
     infectable = bool(_take_optional_int(fields, "infectable", 1, filename))
+    walkable = bool(_take_optional_int(fields, "walkable", 1, filename))
     _reject_unknown(fields, {"char", "resource_max", "regen", "move_noise",
-                             "conceals", "infectable"}, filename)
-    return Terrain(name, char, resource_max, regen, move_noise, conceals, infectable)
+                             "conceals", "infectable", "walkable"}, filename)
+    return Terrain(name, char, resource_max, regen, move_noise, conceals,
+                   infectable, walkable=walkable)
 
 
 def load_object(text, filename="<objeto>"):

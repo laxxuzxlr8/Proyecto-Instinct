@@ -102,6 +102,18 @@ def test_load_terrain_infectable_opcional():
     assert shelter.infectable is False
 
 
+def test_load_terrain_walkable_opcional():
+    pisable = load_terrain("terrain Grass\nchar .\nresource_max 100\nregen 2\n")
+    assert pisable.walkable is True                 # default
+    agua = load_terrain("terrain Water\nchar ~\nresource_max 100\nregen 2\nwalkable 0\n")
+    assert agua.walkable is False
+
+
+def test_load_terrain_walkable_no_entero_es_error():
+    with pytest.raises(LoadError):
+        load_terrain("terrain X\nchar x\nresource_max 1\nregen 0\nwalkable si\n")
+
+
 def test_load_supplies_valido():
     o = load_object("object Supplies\nchar $\nresource_max 30\n")
     assert isinstance(o, Object)
