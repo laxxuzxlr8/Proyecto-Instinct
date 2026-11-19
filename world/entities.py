@@ -20,10 +20,9 @@ class Entity:
 
 
 class Terrain(Entity):
-    walkable = True
-
     def __init__(self, name, char, resource_max, regen,
-                 move_noise=1, conceals=False, infectable=True, is_shelter=False):
+                 move_noise=1, conceals=False, infectable=True, is_shelter=False,
+                 walkable=True):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
@@ -32,6 +31,7 @@ class Terrain(Entity):
         self.conceals = conceals          # oculta de la vista a quien está encima
         self.infectable = infectable      # si las esporas pueden prender en esta casilla
         self.is_shelter = is_shelter      # refugio: suelo seguro, las esporas no prenden
+        self.walkable = walkable          # si una criatura puede pisar esta casilla
         self.spores = None                # contaminación por esporas, si la hay (modificador)
         self.shelter_projected = False    # refugio proyectado por un objeto Refugio este tick (transitorio)
 
@@ -91,7 +91,8 @@ class Terrain(Entity):
 
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
-                       self.move_noise, self.conceals, self.infectable, self.is_shelter)
+                       self.move_noise, self.conceals, self.infectable,
+                       self.is_shelter, self.walkable)
 
 
 class Object(Entity):

@@ -42,6 +42,17 @@ def test_creature_usa_los_datos_de_la_especie():
     assert c.walkable is False
 
 
+def test_terrain_walkable_por_defecto_y_configurable():
+    assert Terrain("Grass", ".", 100, 2).walkable is True
+    agua = Terrain("Water", "~", 100, 2, walkable=False)
+    assert agua.walkable is False
+
+
+def test_clone_de_terrain_conserva_walkable():
+    agua = Terrain("Water", "~", 100, 2, walkable=False)
+    assert agua.clone().walkable is False
+
+
 def test_creature_hereda_ammo_de_la_especie():
     species = compile_creature(
         "creature Marksman\nfaction hunters\nhealth 80\nvision 4\nlifespan 400\n"
