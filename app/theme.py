@@ -14,7 +14,7 @@ TERRAIN_COLORS = {"Grass": (60, 140, 70), "Asphalt": (55, 55, 62), "Cover": (70,
 OBJECT_COLORS = {"Rock": (70, 70, 75), "Car": (110, 80, 70), "Corpse": (120, 60, 70),
                  "Supplies": (200, 160, 60), "Barricade": (120, 90, 55), "Trap": (140, 120, 95),
                  "Tree": (55, 95, 55), "DeadTree": (95, 80, 60),
-                 "Refugio": (70, 150, 140)}
+                 "Refugio": (70, 150, 140), "Hive": (90, 120, 50)}
 FACTION_COLORS = {"cordyceps": (130, 150, 70), "fireflies": (90, 210, 190),
                   "hunters": (200, 110, 60)}
 

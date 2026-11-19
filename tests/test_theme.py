@@ -43,3 +43,7 @@ def test_colores_de_arboles():
 
 def test_color_de_refugio():
     assert theme.object_color("Refugio") != theme.FALLBACK
+
+
+def test_color_de_hive():
+    assert theme.object_color("Hive") != theme.FALLBACK
