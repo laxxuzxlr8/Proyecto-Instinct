@@ -33,8 +33,10 @@ def test_cuarentena_carga_con_esporas_y_refugio():
                for y in range(grid.height) for x in range(grid.width))
     assert any(grid.terrain_at(x, y).is_shelter
                for y in range(grid.height) for x in range(grid.width))
-    from world.entities import Refugio
+    from world.entities import Refugio, Hive
     assert any(isinstance(grid.cell_at(x, y).occupant, Refugio)
+               for y in range(grid.height) for x in range(grid.width))
+    assert any(isinstance(grid.cell_at(x, y).occupant, Hive)
                for y in range(grid.height) for x in range(grid.width))
 
 

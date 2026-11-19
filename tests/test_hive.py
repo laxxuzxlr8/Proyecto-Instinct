@@ -37,3 +37,14 @@ def test_hive_no_pisa_esporas_existentes():
     Hive().project_field(w, 1, 1)
     assert w.grid.terrain_at(0, 1).spores is previas     # mismo componente
     assert w.grid.terrain_at(0, 1).spores.density == 20  # no la reinicia
+
+
+def test_hive_deja_de_sembrar_al_morir():
+    w = World(Grid(3, 3, grass))
+    hive = Hive(); w.grid.cell_at(1, 1).occupant = hive
+    w.project_object_fields()
+    assert w.grid.terrain_at(0, 1).spores is not None     # sembrada
+    w.grid.terrain_at(0, 1).spores = None                 # la limpian
+    hive.reserve = 0; w.cull_dead_objects()               # derriban el nido
+    w.project_object_fields()                             # recalcula sin él
+    assert w.grid.terrain_at(0, 1).spores is None         # ya no la re-siembra
