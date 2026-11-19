@@ -17,7 +17,8 @@ TERRAIN_DIR = os.path.join("app", "assets", "terrain")
 CREATURE_DIR = os.path.join("app", "assets", "creatures")
 OBJECT_DIR = os.path.join("app", "assets", "objects")
 
-TERRAIN_SPRITE = {"Grass": "grass_tile", "Asphalt": "asphalt_tile", "Cover": "cover_floor"}
+TERRAIN_SPRITE = {"Grass": "grass_tile", "Asphalt": "asphalt_tile", "Cover": "cover_floor",
+                  "Water": "water_tile"}
 COVER_OVERLAY = "cover_tall"
 # Especie -> clave de sprite (billboard). Las 12 criaturas tienen arte propio; una
 # especie sin entrada cae al círculo de facción (fallback).
@@ -33,9 +34,10 @@ OBJECT_SPRITE = {"Rock": "rock", "Car": "car", "Supplies": "supplies",
                  "Tree": "tree", "DeadTree": "deadtree", "Refugio": "refugio",
                  "Hive": "hive"}
 
-# Ancla medida en los PNG reales: centro del rombo (ecuador) en los suelos 256x192,
-# y base de la mata en cover_tall (256x384). ref_w = ancho del rombo en la imagen.
-FLOOR_ANCHOR = (128, 87)
+# Ancla de un suelo = ecuador (centro) de su rombo principal, medido en el PNG real.
+# Los tiles son 512x384 (rombo de 512 de ancho + falda colgando debajo); su rombo
+# llena el ancho (ref_w=512) y se sitúa a distinta altura en cada arte, así que cada
+# uno lleva su propia 'y' de ecuador (las matas que sobresalen no cuentan). ref_w = ancho del rombo.
 # Decals planos de 256x128 (rombo puro, sin falda): el ecuador cae a media altura.
 DECAL_ANCHOR = (128, 64)
 # Billboard de criatura: de pie, con los pies centrados en la base del lienzo.
@@ -62,9 +64,10 @@ def _obj(span, drop=0.0):
 
 
 SPRITE_META = {
-    "grass_tile":   {"ref_w": 256, "anchor": FLOOR_ANCHOR},
-    "asphalt_tile": {"ref_w": 256, "anchor": FLOOR_ANCHOR},
-    "cover_floor":  {"ref_w": 256, "anchor": FLOOR_ANCHOR},
+    "grass_tile":   {"ref_w": 512, "anchor": (256, 177)},
+    "asphalt_tile": {"ref_w": 512, "anchor": (256, 201)},
+    "cover_floor":  {"ref_w": 512, "anchor": (256, 178)},
+    "water_tile":   {"ref_w": 512, "anchor": (256, 198)},
     "cover_tall":   {"ref_w": 310, "anchor": (128, 318)},
     "shelter":      {"ref_w": 256, "anchor": DECAL_ANCHOR},
     "spores":       {"ref_w": 256, "anchor": DECAL_ANCHOR},
