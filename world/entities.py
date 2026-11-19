@@ -321,3 +321,31 @@ class Refugio(Object):
                 nx, ny = x + dx, y + dy
                 if world.grid.in_bounds(nx, ny):
                     world.grid.terrain_at(nx, ny).shelter_projected = True
+
+
+class Hive(Object):
+    """Nido de esporas cordyceps: mientras vive mantiene contaminado su entorno
+    sembrando esporas en las casillas adyacentes (lo hace World.project_object_fields).
+    Al derribarlo (reserve<=0, lo retira cull_dead_objects) deja de sembrar."""
+    SPREAD_RADIUS = 1
+
+    def __init__(self, name="Hive", char="H", resource_max=60):
+        super().__init__(name, char, resource_max)
+
+    def clone(self):
+        return Hive(self.name, self.char, self.resource_max)
+
+    def project_field(self, world, x, y):
+        """Siembra esporas en las casillas adyacentes (radio SPREAD_RADIUS) que sean
+        infectables y no tengan ya esporas; el mundo lo recalcula cada tick, así que
+        mientras el nido viva su entorno se mantiene contaminado."""
+        r = self.SPREAD_RADIUS
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if world.grid.in_bounds(nx, ny):
+                    vecina = world.grid.terrain_at(nx, ny)
+                    if vecina.infectable_now and vecina.spores is None:
+                        apply_spores(vecina)
