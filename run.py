@@ -51,11 +51,11 @@ def main():
     clicker = especie(library, "Clicker")
     soldier = especie(library, "Soldier")
     scavenger = especie(library, "Scavenger")
-    world.add_creature(Creature(runner), 2, 3)
-    world.add_creature(Creature(runner), 2, 6)
-    world.add_creature(Creature(clicker), 1, 9)
-    world.add_creature(Creature(soldier), 17, 3)
-    world.add_creature(Creature(scavenger), 17, 9)
+    world.add_creature(Creature(runner), 5, 30)      # zona Cordyceps (vertice izquierdo)
+    world.add_creature(Creature(runner), 7, 29)
+    world.add_creature(Creature(clicker), 4, 31)
+    world.add_creature(Creature(soldier), 34, 31)    # zona Fireflies (vertice inferior)
+    world.add_creature(Creature(scavenger), 30, 6)   # zona Hunters (vertice derecho)
 
     sim = Simulation(world)
     ticks = int(sys.argv[1]) if len(sys.argv) > 1 else 10
