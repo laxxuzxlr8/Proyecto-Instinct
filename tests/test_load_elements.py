@@ -129,3 +129,18 @@ def test_clone_de_refugio_conserva_el_tipo():
     g = o.clone()
     assert isinstance(g, Refugio)
     assert (g.name, g.char, g.resource_max) == ("Refugio", "R", 80)
+
+
+def test_load_hive_es_instancia_de_hive():
+    from world.entities import Hive
+    o = load_object("object Hive\nchar H\nresource_max 60\n")
+    assert isinstance(o, Hive)
+    assert (o.name, o.char, o.resource_max) == ("Hive", "H", 60)
+
+
+def test_clone_de_hive_conserva_el_tipo():
+    from world.entities import Hive
+    o = load_object("object Hive\nchar H\nresource_max 60\n")
+    g = o.clone()
+    assert isinstance(g, Hive)
+    assert (g.name, g.char, g.resource_max) == ("Hive", "H", 60)

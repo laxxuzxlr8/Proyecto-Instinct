@@ -1,0 +1,4 @@
+# hive.ob
+object Hive
+char H
+resource_max 60

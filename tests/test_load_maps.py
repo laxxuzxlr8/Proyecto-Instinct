@@ -85,3 +85,15 @@ def test_mapa_con_refugio_proyecta_shelter():
     w = World(grid)                              # __init__ ya proyecta una vez
     assert w.grid.terrain_at(0, 1).shelter_projected is True   # vecina del refugio
     assert w.grid.terrain_at(1, 1).shelter_projected is False  # la del propio refugio
+
+
+def test_mapa_con_hive_siembra_esporas():
+    from world.entities import Hive
+    from world.world import World
+    library = FakeLibrary([Terrain("Grass", ".", 100, 2)], [Hive()])
+    mapdef = load_map("Base\n...\n.H.\n...\n", library)
+    grid = mapdef.build_grid(library)
+    assert isinstance(grid.cell_at(1, 1).occupant, Hive)
+    w = World(grid)                              # __init__ ya proyecta una vez
+    assert w.grid.terrain_at(0, 1).spores is not None   # vecina sembrada
+    assert w.grid.terrain_at(1, 1).spores is None       # la del propio nido, no
