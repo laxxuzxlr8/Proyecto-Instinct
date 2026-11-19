@@ -9,6 +9,10 @@ from world.entities import TERRAIN_MODIFIERS
 from loading.errors import LoadError
 
 
+EMPTY_CELL = "-"                                   # "aquí no hay nada" en las capas de objetos/modificadores
+SECTION_MARKERS = ("[terrain]", "[objects]", "[modifiers]")
+
+
 class MapDef:
     def __init__(self, name, rows):
         self.name = name
