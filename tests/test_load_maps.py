@@ -73,3 +73,15 @@ def test_arbol_colocado_en_el_mapa_bloquea_el_paso():
     assert grid.occupant_at(1, 0).name == "Tree"     # 'T' coloca el árbol
     assert grid.is_free(1, 0) is False               # ocupada: bloquea el paso
     assert grid.is_free(0, 0) is True                # casilla libre contigua
+
+
+def test_mapa_con_refugio_proyecta_shelter():
+    from world.entities import Refugio
+    from world.world import World
+    library = FakeLibrary([Terrain("Grass", ".", 100, 2)], [Refugio()])
+    mapdef = load_map("Base\n...\n.R.\n...\n", library)
+    grid = mapdef.build_grid(library)
+    assert isinstance(grid.cell_at(1, 1).occupant, Refugio)
+    w = World(grid)                              # __init__ ya proyecta una vez
+    assert w.grid.terrain_at(0, 1).shelter_projected is True   # vecina del refugio
+    assert w.grid.terrain_at(1, 1).shelter_projected is False  # la del propio refugio

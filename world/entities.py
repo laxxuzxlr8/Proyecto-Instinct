@@ -304,8 +304,11 @@ class Refugio(Object):
     derribarlo (reserve<=0, lo retira cull_dead_objects) su zona deja de proyectarse."""
     SHELTER_RADIUS = 1
 
-    def __init__(self, reserve=80):
-        super().__init__("Refugio", "R", resource_max=reserve)
+    def __init__(self, name="Refugio", char="R", resource_max=80):
+        super().__init__(name, char, resource_max)
+
+    def clone(self):
+        return Refugio(self.name, self.char, self.resource_max)
 
     def project_field(self, world, x, y):
         """Marca como refugio las casillas adyacentes (radio SHELTER_RADIUS)

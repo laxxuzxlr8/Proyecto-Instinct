@@ -4,8 +4,11 @@ La primera línea útil declara el tipo y el nombre (terrain Grass / object Rock
 las siguientes son pares 'clave valor'. Los comentarios empiezan con # y las
 líneas en blanco se ignoran.
 """
-from world.entities import Terrain, Object
+from world.entities import Terrain, Object, Refugio
 from loading.errors import LoadError
+
+
+OBJECT_CLASSES = {"Refugio": Refugio}    # objetos con clase propia; el resto son Object genérico
 
 
 def _parse_header(text, filename):
@@ -91,4 +94,5 @@ def load_object(text, filename="<objeto>"):
     char = _take_char(fields, "char", filename)
     resource_max = _take_int(fields, "resource_max", filename)
     _reject_unknown(fields, {"char", "resource_max"}, filename)
-    return Object(name, char, resource_max)
+    cls = OBJECT_CLASSES.get(name, Object)
+    return cls(name, char, resource_max)

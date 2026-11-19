@@ -114,3 +114,18 @@ def test_load_tree_y_deadtree_validos():
     assert (arbol.name, arbol.char, arbol.resource_max) == ("Tree", "T", 40)
     seco = load_object("object DeadTree\nchar t\nresource_max 25\n")
     assert (seco.name, seco.char, seco.resource_max) == ("DeadTree", "t", 25)
+
+
+def test_load_refugio_es_instancia_de_refugio():
+    from world.entities import Refugio
+    o = load_object("object Refugio\nchar R\nresource_max 80\n")
+    assert isinstance(o, Refugio)
+    assert (o.name, o.char, o.resource_max) == ("Refugio", "R", 80)
+
+
+def test_clone_de_refugio_conserva_el_tipo():
+    from world.entities import Refugio
+    o = load_object("object Refugio\nchar R\nresource_max 80\n")
+    g = o.clone()
+    assert isinstance(g, Refugio)
+    assert (g.name, g.char, g.resource_max) == ("Refugio", "R", 80)
