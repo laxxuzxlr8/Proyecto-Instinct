@@ -44,7 +44,7 @@ DECAL_ANCHOR = (128, 64)
 # El tamaño en pantalla NO depende de la resolución del PNG, sino de estas dos
 # proporciones; así se puede pedir el arte a más resolución (más nítido en zoom)
 # sin recalibrar: se verá igual de grande.
-CREATURE_SPAN = 1.6        # casillas de ancho que ocupa un billboard de criatura por defecto
+CREATURE_SPAN = 1.2        # casillas de ancho que ocupa un billboard de criatura por defecto
 FEET_FRAC = 187 / 192      # altura (fracción del lienzo) a la que están los pies de la criatura
 
 
@@ -71,19 +71,19 @@ SPRITE_META = {
     "cover_tall":   {"ref_w": 310, "anchor": (128, 318)},
     "shelter":      {"ref_w": 256, "anchor": DECAL_ANCHOR},
     "spores":       {"ref_w": 256, "anchor": DECAL_ANCHOR},
-    "runner":    _cre(), "clicker":   _cre(), "stalker": _cre(), "bloater": _cre(),
+    "runner":    _cre(), "clicker":   _cre(), "stalker": _cre(), "bloater": _cre(1.25),
     "soldier":   _cre(), "scavenger": _cre(), "scout":   _cre(), "builder": _cre(),
     "raider":    _cre(), "ranger":    _cre(), "baiter":  _cre(),
-    "trapper":   _cre(1.25),            # arte más corpulento: se encoge solo él
-    "car":       _obj(1.00, drop=0.06),
-    "rock":      _obj(0.80, drop=0.09),
+    "trapper":   _cre(0.90),            # arte más corpulento: se encoge solo él
+    "car":       _obj(1.10, drop=0.35),
+    "rock":      _obj(0.65, drop=0.16),
     "barricade": _obj(0.95, drop=0.05),  # muro
-    "supplies":  _obj(0.70, drop=0.09),
+    "supplies":  _obj(0.70, drop=0.20),
     "corpse":    _obj(0.95, drop=0.10),  # tendido y plano: cruza la casilla y se asienta bajo
     "trap":      _obj(0.60, drop=0.11),  # pequeño y plano en el suelo
-    "tree":      _obj(1.15, drop=0.05),  # árbol frondoso: copa ancha, buena presencia
-    "deadtree":  _obj(0.70, drop=0.05),  # tronco seco y estrecho: alto y espigado
-    "refugio":   _obj(1.00, drop=0.14),  # puesto firefly: ancho y bajo, asentado en la casilla
+    "tree":      _obj(1.60, drop=0.08),  # árbol frondoso: copa ancha, buena presencia
+    "deadtree":  _obj(1.15, drop=0.08),  # tronco seco y estrecho: alto y espigado
+    "refugio":   _obj(1.75, drop=0.35),  # puesto firefly: ancho y bajo, asentado en la casilla
     "hive":      _obj(1.00, drop=0.22),  # nido de esporas cordyceps: plano, hundido en la casilla
 }
 
