@@ -62,6 +62,21 @@ def test_is_free():
     assert not g.is_free(99, 99)
 
 
+def water():
+    return Terrain("Water", "~", 100, 2, walkable=False)
+
+
+def test_is_free_falso_sobre_terreno_no_pisable():
+    g = Grid(3, 3, water)
+    assert g.is_free(0, 0) is False      # libre de ocupante pero no pisable
+
+
+def test_place_sobre_terreno_no_pisable_falla():
+    g = Grid(3, 3, water)
+    with pytest.raises(ValueError):
+        g.place(Creature(compile_creature(SPECIES_SRC)), 0, 0)
+
+
 def test_remove_libera_la_casilla():
     g = make_grid()
     c = Creature(compile_creature(SPECIES_SRC))
