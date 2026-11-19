@@ -300,7 +300,7 @@ class Trap(Object):
 
 class Refugio(Object):
     """Base firefly: no tiene comportamiento propio, pero mientras vive proyecta el
-    refugio (Shelter) en sus casillas adyacentes (lo hace World.project_shelter). Al
+    refugio (Shelter) en sus casillas adyacentes (lo hace World.project_object_fields). Al
     derribarlo (reserve<=0, lo retira cull_dead_objects) su zona deja de proyectarse."""
     SHELTER_RADIUS = 1
 

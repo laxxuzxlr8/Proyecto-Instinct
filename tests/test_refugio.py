@@ -65,7 +65,7 @@ def test_refugio_es_objeto_con_char_y_radio():
 def test_proyecta_shelter_en_las_adyacentes_no_en_la_suya():
     w = World(Grid(5, 5, grass))
     w.grid.cell_at(2, 2).occupant = Refugio()
-    w.project_shelter()
+    w.project_object_fields()
     assert w.grid.terrain_at(2, 1).is_sheltered is True      # vecina
     assert w.grid.terrain_at(1, 1).is_sheltered is True      # diagonal
     assert w.grid.terrain_at(2, 2).is_sheltered is False     # la del refugio (la ocupa él)
@@ -75,10 +75,10 @@ def test_proyecta_shelter_en_las_adyacentes_no_en_la_suya():
 def test_destruir_el_refugio_apaga_su_zona():
     w = World(Grid(3, 3, grass))
     refu = Refugio(); w.grid.cell_at(1, 1).occupant = refu
-    w.project_shelter()
+    w.project_object_fields()
     assert w.grid.terrain_at(0, 1).is_sheltered is True
     refu.reserve = 0; w.cull_dead_objects()                  # lo retiran
-    w.project_shelter()                                      # recalcula sin él
+    w.project_object_fields()                                      # recalcula sin él
     assert w.grid.terrain_at(0, 1).is_sheltered is False
 
 
@@ -87,9 +87,9 @@ def test_dos_refugios_solapados():
     a = Refugio(); b = Refugio()
     w.grid.cell_at(1, 0).occupant = a
     w.grid.cell_at(3, 0).occupant = b
-    w.project_shelter()
+    w.project_object_fields()
     assert w.grid.terrain_at(2, 0).is_sheltered is True      # adyacente a los dos
-    a.reserve = 0; w.cull_dead_objects(); w.project_shelter()
+    a.reserve = 0; w.cull_dead_objects(); w.project_object_fields()
     assert w.grid.terrain_at(2, 0).is_sheltered is True      # b la sigue cubriendo
 
 
@@ -114,7 +114,7 @@ def test_e2e_firefly_solo_cria_en_refugio():
     # ahí cría hacia (2,1), que está libre (el Refugio ocupa (1,2)).
     w2 = World(Grid(3, 3, grass))
     w2.grid.cell_at(1, 2).occupant = Refugio()
-    w2.project_shelter()
+    w2.project_object_fields()
     dentro = _refugee(w2, 1, 1)             # (1,1) es adyacente a (1,2): sheltered
     assert w2.grid.terrain_at(1, 1).is_sheltered is True
     _run(w2, dentro)
