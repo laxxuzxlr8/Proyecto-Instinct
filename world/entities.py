@@ -110,6 +110,11 @@ class Object(Entity):
         pasada (x, y, ...), o None si no pasa nada."""
         return None
 
+    def project_field(self, world, x, y):
+        """Los objetos de efecto de área reescriben esto para marcar las casillas
+        de alrededor cada tick. Por defecto un objeto no proyecta nada."""
+        return
+
 
 class Creature(Entity):
     walkable = False
@@ -301,3 +306,15 @@ class Refugio(Object):
 
     def __init__(self, reserve=80):
         super().__init__("Refugio", "R", resource_max=reserve)
+
+    def project_field(self, world, x, y):
+        """Marca como refugio las casillas adyacentes (radio SHELTER_RADIUS)
+        poniéndoles shelter_projected; el mundo recalcula este campo cada tick."""
+        r = self.SHELTER_RADIUS
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if world.grid.in_bounds(nx, ny):
+                    world.grid.terrain_at(nx, ny).shelter_projected = True

@@ -12,6 +12,21 @@ def grass():
     return Terrain("Grass", ".", 100, 2)
 
 
+def test_object_base_no_proyecta_campo():
+    w = World(Grid(3, 3, grass))
+    Object("Rock", "#", 100).project_field(w, 1, 1)
+    assert w.grid.terrain_at(0, 1).shelter_projected is False
+    assert w.grid.terrain_at(1, 1).shelter_projected is False
+
+
+def test_refugio_project_field_marca_las_adyacentes_no_la_suya():
+    w = World(Grid(3, 3, grass))
+    Refugio().project_field(w, 1, 1)
+    assert w.grid.terrain_at(0, 0).shelter_projected is True   # diagonal
+    assert w.grid.terrain_at(1, 0).shelter_projected is True   # vecina ortogonal
+    assert w.grid.terrain_at(1, 1).shelter_projected is False  # la del propio refugio, no
+
+
 def _bicho(faction, health=40):
     src = (f"creature C\nfaction {faction}\nhealth {health}\nvision 3\nlifespan 400\n"
            "start:\nwait(1)\n")
