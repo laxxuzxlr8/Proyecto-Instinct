@@ -13,4 +13,4 @@ def test_carga_sin_errores_el_mundo_tlou():
 
 def test_hay_mapa_de_cuarentena():
     library, _errors = load_library()
-    assert any(m.name == "Zona de Cuarentena" for m in library.maps)
+    assert any(m.name == "Cuarentena urbana" for m in library.maps)
