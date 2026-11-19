@@ -79,7 +79,7 @@ SPRITE_META = {
     "trap":      _obj(0.60, drop=0.11),  # pequeño y plano en el suelo
     "tree":      _obj(1.15, drop=0.05),  # árbol frondoso: copa ancha, buena presencia
     "deadtree":  _obj(0.70, drop=0.05),  # tronco seco y estrecho: alto y espigado
-    "refugio":   _obj(1.00, drop=0.05),  # tienda/puesto firefly (provisional, se calibra con el PNG)
+    "refugio":   _obj(1.00, drop=0.14),  # puesto firefly: ancho y bajo, asentado en la casilla
 }
 
 Sprite = namedtuple("Sprite", "surface ax ay")   # surface escalada + ancla (en px escalados)
