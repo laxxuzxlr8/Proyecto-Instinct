@@ -1,0 +1,6 @@
+terrain Water
+char ~
+resource_max 100
+regen 2
+walkable 0
+infectable 0

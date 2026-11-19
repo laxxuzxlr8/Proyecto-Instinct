@@ -114,6 +114,15 @@ def test_load_terrain_walkable_no_entero_es_error():
         load_terrain("terrain X\nchar x\nresource_max 1\nregen 0\nwalkable si\n")
 
 
+def test_load_water_no_pisable_y_no_infectable():
+    from pathlib import Path
+    text = Path("terrains/water.te").read_text(encoding="utf-8")
+    t = load_terrain(text, "water.te")
+    assert t.name == "Water" and t.char == "~"
+    assert t.walkable is False        # no se pisa
+    assert t.infectable is False      # barrera: las esporas no prenden ni cruzan
+
+
 def test_load_supplies_valido():
     o = load_object("object Supplies\nchar $\nresource_max 30\n")
     assert isinstance(o, Object)

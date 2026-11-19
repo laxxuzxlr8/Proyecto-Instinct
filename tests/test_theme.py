@@ -47,3 +47,7 @@ def test_color_de_refugio():
 
 def test_color_de_hive():
     assert theme.object_color("Hive") != theme.FALLBACK
+
+
+def test_color_de_water():
+    assert theme.terrain_color("Water") != theme.FALLBACK
