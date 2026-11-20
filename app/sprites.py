@@ -68,7 +68,7 @@ SPRITE_META = {
     "asphalt_tile": {"ref_w": 512, "anchor": (256, 201)},
     "cover_floor":  {"ref_w": 512, "anchor": (256, 178)},
     "water_tile":   {"ref_w": 512, "anchor": (256, 198)},
-    "cover_tall":   {"ref_w": 310, "anchor": (128, 318)},
+    "cover_tall":   {"ref_w": 310, "anchor": (128, 280)},   # ancla baja = hierba hundida en la casilla, no flotando
     "shelter":      {"ref_w": 256, "anchor": DECAL_ANCHOR},
     "spores":       {"ref_w": 256, "anchor": DECAL_ANCHOR},
     "runner":    _cre(), "clicker":   _cre(), "stalker": _cre(), "bloater": _cre(1.25),

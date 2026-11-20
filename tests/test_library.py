@@ -31,6 +31,11 @@ def test_cuarentena_es_40x40_con_emisores_que_proyectan_su_zona():
     grid = cuarentena.build_grid(library)
     assert (grid.width, grid.height) == (40, 40)
 
+    # formato por capas: hay objetos sobre un terreno distinto del first_terrain
+    primero = library.first_terrain.name
+    assert any(grid.cell_at(x, y).occupant is not None and grid.terrain_at(x, y).name != primero
+               for x, y in [(x, y) for y in range(grid.height) for x in range(grid.width)])
+
     from world.entities import Refugio, Hive
     celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
     # El mapa NO pinta modificadores a mano: el refugio y el nido los emiten.

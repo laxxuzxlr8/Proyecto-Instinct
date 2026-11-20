@@ -97,3 +97,134 @@ def test_mapa_con_hive_siembra_esporas():
     w = World(grid)                              # __init__ ya proyecta una vez
     assert w.grid.terrain_at(0, 1).spores is not None   # vecina sembrada
     assert w.grid.terrain_at(1, 1).spores is None       # la del propio nido, no
+
+
+# --- Formato de mapas por capas ---------------------------------------------
+
+def lib_capas():
+    return FakeLibrary(
+        [Terrain("Asphalt", ",", 100, 0), Terrain("Grass", ".", 100, 2)],
+        [Object("Tree", "T", 40), Object("Car", "o", 100)],
+    )
+
+
+def test_detecta_y_parsea_formato_por_capas():
+    texto = ("Ciudad\n"
+             "[terrain]\n"
+             ".,\n"
+             ".,\n"
+             "[objects]\n"
+             "T-\n"
+             "-o\n")
+    m = load_map(texto, lib_capas())
+    assert isinstance(m, MapDef)
+    assert m.name == "Ciudad"
+    assert m.width == 2 and m.height == 2
+    assert m.layers["terrain"] == [".,", ".,"]
+    assert m.layers["objects"] == ["T-", "-o"]
+    assert "modifiers" not in m.layers        # sección omitida = ausente
+
+
+def test_lineas_en_blanco_se_ignoran_en_capas():
+    texto = "Ciudad\n[terrain]\n.,\n\n.,\n\n[objects]\nT-\n-o\n"
+    m = load_map(texto, lib_capas())
+    assert m.layers["terrain"] == [".,", ".,"]
+
+
+def test_capa_terrain_es_obligatoria():
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[objects]\nT-\n-o\n", lib_capas())
+
+
+def test_guion_en_capa_terrain_es_error():
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[terrain]\n-,\n.,\n", lib_capas())
+
+
+def test_char_desconocido_por_capa_con_linea():
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[terrain]\n.,\n.,\n[objects]\nx-\n-o\n", lib_capas())
+
+
+def test_dimensiones_dispares_entre_capas():
+    # la capa de objetos tiene 1 fila, la de terreno 2
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[terrain]\n.,\n.,\n[objects]\nT-\n", lib_capas())
+
+
+def test_marcador_de_seccion_desconocido():
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[terrain]\n.,\n[weird]\nT-\n", lib_capas())
+
+
+def test_seccion_repetida():
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[terrain]\n.,\n[terrain]\n.,\n", lib_capas())
+
+
+def test_el_formato_clasico_sigue_igual():
+    # sin marcadores: ruta clásica intacta (objeto sobre first_terrain)
+    g = load_map(MAP, lib()).build_grid(lib())
+    assert g.occupant_at(1, 1).name == "Rock"
+    assert g.terrain_at(1, 1).name == "Grass"
+
+
+def test_capas_objeto_sobre_su_terreno_real():
+    from world.entities import SporeContamination
+    texto = ("Ciudad\n"
+             "[terrain]\n"
+             ".,\n"
+             ".,\n"
+             "[objects]\n"
+             "T-\n"
+             "-o\n"
+             "[modifiers]\n"
+             "-*\n"
+             "--\n")
+    grid = load_map(texto, lib_capas()).build_grid(lib_capas())
+    # el árbol (0,0) se posa sobre Grass, no sobre first_terrain (Asphalt)
+    assert grid.occupant_at(0, 0).name == "Tree"
+    assert grid.terrain_at(0, 0).name == "Grass"
+    # el coche (1,1) sobre Asphalt
+    assert grid.occupant_at(1, 1).name == "Car"
+    assert grid.terrain_at(1, 1).name == "Asphalt"
+    # modificador '*' en (1,0): esporas sobre el terreno real (Asphalt), no sobre first_terrain genérico
+    assert isinstance(grid.terrain_at(1, 0).spores, SporeContamination)
+    assert grid.terrain_at(1, 0).name == "Asphalt"
+
+
+def test_capas_solape_objeto_y_modificador_en_la_misma_celda():
+    from world.entities import SporeContamination
+    texto = ("Ciudad\n"
+             "[terrain]\n"
+             "..\n"
+             "..\n"
+             "[objects]\n"
+             "o-\n"
+             "--\n"
+             "[modifiers]\n"
+             "*-\n"
+             "--\n")
+    grid = load_map(texto, lib_capas()).build_grid(lib_capas())
+    assert grid.occupant_at(0, 0).name == "Car"                       # objeto
+    assert isinstance(grid.terrain_at(0, 0).spores, SporeContamination)  # y modificador, a la vez
+
+
+def test_capas_sin_objetos_ni_modificadores():
+    grid = load_map("Ciudad\n[terrain]\n..\n,,\n", lib_capas()).build_grid(lib_capas())
+    assert grid.occupant_at(0, 0) is None
+    assert grid.terrain_at(0, 0).name == "Grass"
+    assert grid.terrain_at(0, 1).name == "Asphalt"
+
+
+def test_capas_objeto_sobre_terreno_no_pisable_se_descarta():
+    # red de seguridad: un objeto autorado sobre agua (no pisable) no se coloca;
+    # el mapa sigue cargando (no revienta, el resto de celdas intactas)
+    library = FakeLibrary(
+        [Terrain("Water", "~", 100, 0, walkable=False), Terrain("Grass", ".", 100, 2)],
+        [Object("Tree", "T", 40)],
+    )
+    grid = load_map("Lago\n[terrain]\n~.\n[objects]\nTT\n", library).build_grid(library)
+    assert grid.occupant_at(0, 0) is None             # sobre agua: descartado
+    assert grid.terrain_at(0, 0).name == "Water"      # el terreno no pisable sigue ahí
+    assert grid.occupant_at(1, 0).name == "Tree"      # sobre hierba: colocado normal

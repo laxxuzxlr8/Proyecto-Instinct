@@ -222,3 +222,23 @@ def test_draw_running_resalta_la_velocidad_activa():
     otro = botones["speed:30"]
     assert _rgb(surface, (activo[0] + 2, activo[1] + activo[3] // 2)) == rmod.SELECTED
     assert _rgb(surface, (otro[0] + 2, otro[1] + otro[3] // 2)) == rmod.ROW_BG
+
+
+def test_render_objeto_con_shelter_y_objeto_con_esporas():
+    from world.entities import TERRAIN_MODIFIERS
+    world = World(Grid(2, 1, grass))
+    # casilla (0,0): objeto + shelter ; casilla (1,0): objeto + esporas
+    world.grid.cell_at(0, 0).occupant = Object("Rock", "#", 100)
+    TERRAIN_MODIFIERS["_"](world.grid.terrain_at(0, 0))
+    world.grid.cell_at(1, 0).occupant = Object("Car", "o", 100)
+    TERRAIN_MODIFIERS["*"](world.grid.terrain_at(1, 0))
+
+    layout = Layout(2, 1, panel=200)
+    renderer = _renderer(layout)
+    scene = renderer.build_scene(world)
+    tags = [cmd[0] for cmd in scene]
+    assert "shelter" in tags          # decal de refugio en el suelo
+    assert "spores" in tags           # nube de esporas en la capa alta
+    assert tags.count("billboard") >= 2   # los dos objetos
+    # y pinta sin reventar
+    renderer.paint(_surface(layout), scene)

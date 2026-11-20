@@ -6,6 +6,7 @@ líneas en blanco se ignoran.
 """
 from world.entities import Terrain, Object, Refugio, Hive
 from loading.errors import LoadError
+from loading.maps import EMPTY_CELL
 
 
 OBJECT_CLASSES = {"Refugio": Refugio, "Hive": Hive}    # objetos con clase propia; el resto son Object genérico
@@ -45,6 +46,9 @@ def _take_char(fields, key, filename):
     value, line = fields[key]
     if len(value) != 1:
         raise LoadError(filename, line, f"{key} debe ser un solo carácter, no {value!r}")
+    if value == EMPTY_CELL:
+        raise LoadError(filename, line,
+                        f"el char {EMPTY_CELL!r} está reservado para casillas vacías en los mapas por capas")
     return value
 
 

@@ -165,3 +165,13 @@ def test_clone_de_hive_conserva_el_tipo():
     g = o.clone()
     assert isinstance(g, Hive)
     assert (g.name, g.char, g.resource_max) == ("Hive", "H", 60)
+
+
+def test_un_terreno_no_puede_declarar_el_char_reservado():
+    with pytest.raises(LoadError):
+        load_terrain("terrain Hueco\nchar -\nresource_max 100\nregen 2\n")
+
+
+def test_un_objeto_no_puede_declarar_el_char_reservado():
+    with pytest.raises(LoadError):
+        load_object("object Hueco\nchar -\nresource_max 30\n")
