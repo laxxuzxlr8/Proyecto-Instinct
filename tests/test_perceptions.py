@@ -143,6 +143,25 @@ def test_spore_sin_esporas_devuelve_vacio():
     assert P["spore_dx"](me, w) == 0 and P["spore_dy"](me, w) == 0
 
 
+def test_home_y_threat_distinguen_estructura_propia_de_enemiga():
+    from world.entities import Refugio, Hive
+    w, me = make()                               # me es facción "isengard"
+    propia = Refugio(); propia.owner = "isengard"
+    w.grid.cell_at(5, 3).occupant = propia       # 2 al este = home
+    w.grid.cell_at(3, 1).occupant = Hive()       # owner cordyceps, 2 al norte = threat
+    assert P["home_dist"](me, w) == 2
+    assert P["home_dx"](me, w) == 1 and P["home_dy"](me, w) == 0
+    assert P["threat_dist"](me, w) == 2
+    assert P["threat_dx"](me, w) == 0 and P["threat_dy"](me, w) == -1
+
+
+def test_home_y_threat_vacios_sin_estructuras():
+    w, me = make()
+    w.grid.cell_at(5, 3).occupant = Object("Rock", "#", 100)   # owner None: invisible
+    assert P["home_dist"](me, w) == -1
+    assert P["threat_dist"](me, w) == -1
+
+
 def test_roars_near_y_last_roar():
     w, me = make()                                # vision 3, centro (3,3)
     w.sounds_prev = [(4, 3, 8, "hom", "roar"), (6, 3, 8, "khazad", "roar")]  # dist 1 y 3, dentro de oído

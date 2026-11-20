@@ -78,6 +78,22 @@ def _spore_positions(creature, world):
             if world.grid.terrain_at(x, y).spores is not None]
 
 
+def _structures(creature, world, mine):
+    """Posiciones de estructuras (objetos con owner) en visión. mine=True ->
+    owner == mi facción; mine=False -> owner ajeno (ni None ni el mío)."""
+    out = []
+    for x, y in _cells_in_vision(creature, world):
+        occ = world.grid.occupant_at(x, y)
+        if occ is None or occ in world.creatures:
+            continue
+        owner = getattr(occ, "owner", None)
+        if owner is None:
+            continue
+        if (owner == creature.faction) == mine:
+            out.append((x, y))
+    return out
+
+
 def _totals(creature, world):
     allies = enemies = 0
     for other in world.creatures:
@@ -162,6 +178,12 @@ PERCEPTIONS_TABLE = {
     "spore_dist": lambda c, w: _nearest(c, _spore_positions(c, w))[0],
     "spore_dx": lambda c, w: _nearest(c, _spore_positions(c, w))[1],
     "spore_dy": lambda c, w: _nearest(c, _spore_positions(c, w))[2],
+    "home_dist": lambda c, w: _nearest(c, _structures(c, w, True))[0],
+    "home_dx": lambda c, w: _nearest(c, _structures(c, w, True))[1],
+    "home_dy": lambda c, w: _nearest(c, _structures(c, w, True))[2],
+    "threat_dist": lambda c, w: _nearest(c, _structures(c, w, False))[0],
+    "threat_dx": lambda c, w: _nearest(c, _structures(c, w, False))[1],
+    "threat_dy": lambda c, w: _nearest(c, _structures(c, w, False))[2],
     "roars_near": lambda c, w: _roars_heard(c, w)[0],
     "last_roar": lambda c, w: _roars_heard(c, w)[1],
     # sonido dominante (por intensidad percibida): hacia dónde y cómo de fuerte
