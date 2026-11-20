@@ -108,6 +108,26 @@ def test_empate_es_determinista():
     assert d1 == d2
 
 
+def test_enemy_infected_mira_al_enemigo_mas_cercano():
+    w, me = make()
+    enemigo = Creature(spec(name="Bicho", faction="cordyceps"))
+    enemigo.infected = 1
+    w.add_creature(enemigo, 4, 3)               # adyacente, otra facción
+    assert P["enemy_infected"](me, w) == 1
+
+
+def test_enemy_infected_cero_si_el_enemigo_no_esta_infectado():
+    w, me = make()
+    enemigo = Creature(spec(name="Humano", faction="fireflies"))
+    w.add_creature(enemigo, 4, 3)
+    assert P["enemy_infected"](me, w) == 0
+
+
+def test_enemy_infected_cero_sin_enemigos():
+    w, me = make()
+    assert P["enemy_infected"](me, w) == 0
+
+
 def test_roars_near_y_last_roar():
     w, me = make()                                # vision 3, centro (3,3)
     w.sounds_prev = [(4, 3, 8, "hom", "roar"), (6, 3, 8, "khazad", "roar")]  # dist 1 y 3, dentro de oído

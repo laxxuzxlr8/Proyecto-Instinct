@@ -54,6 +54,24 @@ def _nearest(creature, positions):
     return best if best is not None else (-1, 0, 0)
 
 
+def _nearest_pos(creature, positions):
+    """(px, py) del más cercano con el mismo desempate que _nearest; None si no hay."""
+    best, best_key = None, None
+    for px, py in positions:
+        dist = max(abs(px - creature.x), abs(py - creature.y))
+        key = (dist, py, px)
+        if best_key is None or key < best_key:
+            best_key, best = key, (px, py)
+    return best
+
+
+def _enemy_infected(creature, world):
+    """1 si el enemigo más cercano (el mismo que elige enemy_dx/dy) está
+    infectado; 0 si no lo está o no hay enemigo visible."""
+    pos = _nearest_pos(creature, _scan(creature, world)[1])
+    return world.grid.occupant_at(*pos).infected if pos is not None else 0
+
+
 def _totals(creature, world):
     allies = enemies = 0
     for other in world.creatures:
@@ -131,6 +149,7 @@ PERCEPTIONS_TABLE = {
     "enemy_dist": lambda c, w: _nearest(c, _scan(c, w)[1])[0],
     "enemy_dx": lambda c, w: _nearest(c, _scan(c, w)[1])[1],
     "enemy_dy": lambda c, w: _nearest(c, _scan(c, w)[1])[2],
+    "enemy_infected": lambda c, w: _enemy_infected(c, w),
     "object_dist": lambda c, w: _nearest(c, _scan(c, w)[2])[0],
     "object_dx": lambda c, w: _nearest(c, _scan(c, w)[2])[1],
     "object_dy": lambda c, w: _nearest(c, _scan(c, w)[2])[2],

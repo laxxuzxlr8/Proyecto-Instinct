@@ -8,7 +8,7 @@ PERCEPTIONS = {
     "total_creatures", "total_allies", "total_enemies", "random",
     # sobre lo cercano
     "allies_near", "enemies_near", "objects_near",
-    "enemy_dist", "enemy_dx", "enemy_dy",
+    "enemy_dist", "enemy_dx", "enemy_dy", "enemy_infected",
     "ally_dist", "ally_dx", "ally_dy",
     "object_dist", "object_dx", "object_dy",
     "roars_near", "last_roar",
