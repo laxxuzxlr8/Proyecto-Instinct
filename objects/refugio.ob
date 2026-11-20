@@ -1,4 +1,4 @@
 # refugio.ob
 object Refugio
 char R
-resource_max 80
+resource_max 300
