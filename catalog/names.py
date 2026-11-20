@@ -11,6 +11,7 @@ PERCEPTIONS = {
     "enemy_dist", "enemy_dx", "enemy_dy", "enemy_infected",
     "ally_dist", "ally_dx", "ally_dy",
     "object_dist", "object_dx", "object_dy",
+    "spore_dist", "spore_dx", "spore_dy",
     "roars_near", "last_roar",
     "sound_dx", "sound_dy", "sound_dist", "sound_level",
 }

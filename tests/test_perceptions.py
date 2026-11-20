@@ -128,6 +128,21 @@ def test_enemy_infected_cero_sin_enemigos():
     assert P["enemy_infected"](me, w) == 0
 
 
+def test_spore_apunta_a_la_casilla_con_esporas_mas_cercana():
+    from world.entities import apply_spores
+    w, me = make()
+    apply_spores(w.grid.terrain_at(5, 3))       # esporas 2 al este
+    assert P["spore_dist"](me, w) == 2
+    assert P["spore_dx"](me, w) == 1
+    assert P["spore_dy"](me, w) == 0
+
+
+def test_spore_sin_esporas_devuelve_vacio():
+    w, me = make()
+    assert P["spore_dist"](me, w) == -1
+    assert P["spore_dx"](me, w) == 0 and P["spore_dy"](me, w) == 0
+
+
 def test_roars_near_y_last_roar():
     w, me = make()                                # vision 3, centro (3,3)
     w.sounds_prev = [(4, 3, 8, "hom", "roar"), (6, 3, 8, "khazad", "roar")]  # dist 1 y 3, dentro de oído

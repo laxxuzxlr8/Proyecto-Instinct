@@ -72,6 +72,12 @@ def _enemy_infected(creature, world):
     return world.grid.occupant_at(*pos).infected if pos is not None else 0
 
 
+def _spore_positions(creature, world):
+    """Casillas en visión cuyo terreno tiene esporas."""
+    return [(x, y) for x, y in _cells_in_vision(creature, world)
+            if world.grid.terrain_at(x, y).spores is not None]
+
+
 def _totals(creature, world):
     allies = enemies = 0
     for other in world.creatures:
@@ -153,6 +159,9 @@ PERCEPTIONS_TABLE = {
     "object_dist": lambda c, w: _nearest(c, _scan(c, w)[2])[0],
     "object_dx": lambda c, w: _nearest(c, _scan(c, w)[2])[1],
     "object_dy": lambda c, w: _nearest(c, _scan(c, w)[2])[2],
+    "spore_dist": lambda c, w: _nearest(c, _spore_positions(c, w))[0],
+    "spore_dx": lambda c, w: _nearest(c, _spore_positions(c, w))[1],
+    "spore_dy": lambda c, w: _nearest(c, _spore_positions(c, w))[2],
     "roars_near": lambda c, w: _roars_heard(c, w)[0],
     "last_roar": lambda c, w: _roars_heard(c, w)[1],
     # sonido dominante (por intensidad percibida): hacia dónde y cómo de fuerte
