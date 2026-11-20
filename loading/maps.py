@@ -33,6 +33,11 @@ class MapDef:
         return len(self.rows)
 
     def build_grid(self, library):
+        if self.layers is not None:
+            return self._build_grid_layered(library)
+        return self._build_grid_classic(library)
+
+    def _build_grid_classic(self, library):
         base = library.first_terrain                        # primer terreno declarado
         grid = Grid(self.width, self.height, base.clone)    # cada celda nace con terreno fresco
         for y, row in enumerate(self.rows):
@@ -45,6 +50,21 @@ class MapDef:
                     TERRAIN_MODIFIERS[ch](suelo)
                     grid.set_terrain(x, y, suelo)
                 else:
+                    grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
+        return grid
+
+    def _build_grid_layered(self, library):
+        grid = Grid(self.width, self.height, library.first_terrain.clone)
+        for y, row in enumerate(self.layers["terrain"]):           # 1) terreno real por celda
+            for x, ch in enumerate(row):
+                grid.set_terrain(x, y, library.terrain_by_char[ch].clone())
+        for y, row in enumerate(self.layers.get("modifiers", [])): # 2) modificador sobre su terreno real
+            for x, ch in enumerate(row):
+                if ch != EMPTY_CELL:
+                    TERRAIN_MODIFIERS[ch](grid.terrain_at(x, y))
+        for y, row in enumerate(self.layers.get("objects", [])):   # 3) objeto sobre su terreno real
+            for x, ch in enumerate(row):
+                if ch != EMPTY_CELL:
                     grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
         return grid
 

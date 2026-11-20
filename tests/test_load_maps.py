@@ -167,3 +167,51 @@ def test_el_formato_clasico_sigue_igual():
     g = load_map(MAP, lib()).build_grid(lib())
     assert g.occupant_at(1, 1).name == "Rock"
     assert g.terrain_at(1, 1).name == "Grass"
+
+
+def test_capas_objeto_sobre_su_terreno_real():
+    from world.entities import SporeContamination
+    texto = ("Ciudad\n"
+             "[terrain]\n"
+             ".,\n"
+             ".,\n"
+             "[objects]\n"
+             "T-\n"
+             "-o\n"
+             "[modifiers]\n"
+             "-*\n"
+             "--\n")
+    grid = load_map(texto, lib_capas()).build_grid(lib_capas())
+    # el árbol (0,0) se posa sobre Grass, no sobre first_terrain (Asphalt)
+    assert grid.occupant_at(0, 0).name == "Tree"
+    assert grid.terrain_at(0, 0).name == "Grass"
+    # el coche (1,1) sobre Asphalt
+    assert grid.occupant_at(1, 1).name == "Car"
+    assert grid.terrain_at(1, 1).name == "Asphalt"
+    # modificador '*' en (1,0): esporas sobre el terreno real (Asphalt), no sobre first_terrain genérico
+    assert isinstance(grid.terrain_at(1, 0).spores, SporeContamination)
+    assert grid.terrain_at(1, 0).name == "Asphalt"
+
+
+def test_capas_solape_objeto_y_modificador_en_la_misma_celda():
+    from world.entities import SporeContamination
+    texto = ("Ciudad\n"
+             "[terrain]\n"
+             "..\n"
+             "..\n"
+             "[objects]\n"
+             "o-\n"
+             "--\n"
+             "[modifiers]\n"
+             "*-\n"
+             "--\n")
+    grid = load_map(texto, lib_capas()).build_grid(lib_capas())
+    assert grid.occupant_at(0, 0).name == "Car"                       # objeto
+    assert isinstance(grid.terrain_at(0, 0).spores, SporeContamination)  # y modificador, a la vez
+
+
+def test_capas_sin_objetos_ni_modificadores():
+    grid = load_map("Ciudad\n[terrain]\n..\n,,\n", lib_capas()).build_grid(lib_capas())
+    assert grid.occupant_at(0, 0) is None
+    assert grid.terrain_at(0, 0).name == "Grass"
+    assert grid.terrain_at(0, 1).name == "Asphalt"
