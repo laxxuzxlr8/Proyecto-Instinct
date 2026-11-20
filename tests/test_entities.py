@@ -1,5 +1,5 @@
 from language.compiler import compile_creature
-from world.entities import Entity, Terrain, Object, Creature, Barricade
+from world.entities import Entity, Terrain, Object, Creature, Barricade, Refugio, Hive
 
 SPECIES_SRC = (
     "creature Uruk\nfaction isengard\nhealth 80\nvision 6\nlifespan 400\n"
@@ -175,3 +175,17 @@ def test_barricade_tiene_nombre_char_y_reserva():
     assert b.reserve == 20 and b.resource_max == 20
     assert b.walkable is False          # bloquea el paso como cualquier Object
     assert b.on_tick(None, 0, 0) is None  # muro inerte: sin comportamiento por tick
+
+
+def test_object_owner_por_defecto_none():
+    assert Object("Rock", "#", 100).owner is None
+
+
+def test_refugio_y_hive_tienen_dueno_de_faccion():
+    assert Refugio().owner == "fireflies"
+    assert Hive().owner == "cordyceps"
+
+
+def test_el_clon_conserva_el_dueno():
+    assert Refugio().clone().owner == "fireflies"
+    assert Hive().clone().owner == "cordyceps"
