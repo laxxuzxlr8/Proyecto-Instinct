@@ -215,3 +215,16 @@ def test_capas_sin_objetos_ni_modificadores():
     assert grid.occupant_at(0, 0) is None
     assert grid.terrain_at(0, 0).name == "Grass"
     assert grid.terrain_at(0, 1).name == "Asphalt"
+
+
+def test_capas_objeto_sobre_terreno_no_pisable_se_descarta():
+    # red de seguridad: un objeto autorado sobre agua (no pisable) no se coloca;
+    # el mapa sigue cargando (no revienta, el resto de celdas intactas)
+    library = FakeLibrary(
+        [Terrain("Water", "~", 100, 0, walkable=False), Terrain("Grass", ".", 100, 2)],
+        [Object("Tree", "T", 40)],
+    )
+    grid = load_map("Lago\n[terrain]\n~.\n[objects]\nTT\n", library).build_grid(library)
+    assert grid.occupant_at(0, 0) is None             # sobre agua: descartado
+    assert grid.terrain_at(0, 0).name == "Water"      # el terreno no pisable sigue ahí
+    assert grid.occupant_at(1, 0).name == "Tree"      # sobre hierba: colocado normal

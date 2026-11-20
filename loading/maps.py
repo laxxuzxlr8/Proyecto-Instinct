@@ -64,7 +64,7 @@ class MapDef:
                     TERRAIN_MODIFIERS[ch](grid.terrain_at(x, y))
         for y, row in enumerate(self.layers.get("objects", [])):   # 3) objeto sobre su terreno real
             for x, ch in enumerate(row):
-                if ch != EMPTY_CELL:
+                if ch != EMPTY_CELL and grid.terrain_at(x, y).walkable:   # nada de objetos sobre agua u otro suelo no pisable
                     grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
         return grid
 
