@@ -142,6 +142,19 @@ class Trap(Action):
         return True                         # consume el turno aunque aborte
 
 
+class Stock(Action):
+    name = "stock"
+    arity = 3
+
+    def apply(self, creature, world, args, location):
+        dx, dy, amount = args
+        _require_int(dx, location); _require_int(dy, location); _require_int(amount, location)
+        _require_direction(dx, dy, location)
+        if amount > 0 and creature.health > amount:     # amount>0: no drena la estructura
+            world.stock_into(creature, creature.x + dx, creature.y + dy, amount)
+        return True                                     # consume el turno aunque aborte
+
+
 class Shoot(Action):
     name = "shoot"
     arity = 3
@@ -196,4 +209,4 @@ class Wait(Action):
         return True
 
 
-BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot, Trap]
+BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot, Trap, Stock]

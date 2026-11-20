@@ -2,10 +2,10 @@ from catalog import registry
 from catalog.names import PERCEPTIONS, CONSTANTS, READONLY_NAMES
 
 
-def test_las_diez_acciones_base_con_su_aridad():
+def test_las_once_acciones_base_con_su_aridad():
     esperado = {
         "move": 3, "attack": 3, "consume": 4, "reproduce": 3,
-        "roar": 1, "say": 1, "wait": 1, "build": 3, "shoot": 3, "trap": 3,
+        "roar": 1, "say": 1, "wait": 1, "build": 3, "shoot": 3, "trap": 3, "stock": 3,
     }
     reales = {name: a.arity for name, a in registry.ACTIONS.items()}
     assert reales == esperado
