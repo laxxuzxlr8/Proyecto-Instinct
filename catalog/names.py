@@ -2,7 +2,7 @@
 PERCEPTIONS = {
     # sobre sí misma
     "health", "age", "lifespan", "vision", "species", "faction",
-    "x", "y", "terrain_here", "reserve_here", "infected", "ammo", "in_shelter",
+    "x", "y", "terrain_here", "reserve_here", "infected", "bitten", "ammo", "in_shelter",
     # sobre el mundo
     "width", "height", "tick",
     "total_creatures", "total_allies", "total_enemies", "random",

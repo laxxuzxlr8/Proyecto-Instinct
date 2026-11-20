@@ -162,6 +162,13 @@ def test_home_y_threat_vacios_sin_estructuras():
     assert P["threat_dist"](me, w) == -1
 
 
+def test_bitten_refleja_el_contador_de_mordida():
+    w, me = make()
+    assert P["bitten"](me, w) == 0
+    me.bite_timer = 5
+    assert P["bitten"](me, w) == 1
+
+
 def test_roars_near_y_last_roar():
     w, me = make()                                # vision 3, centro (3,3)
     w.sounds_prev = [(4, 3, 8, "hom", "roar"), (6, 3, 8, "khazad", "roar")]  # dist 1 y 3, dentro de oído
