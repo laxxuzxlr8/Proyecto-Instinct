@@ -102,6 +102,7 @@ class Object(Entity):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
+        self.owner = None                 # facción dueña (estructuras); None = sin dueño
 
     def clone(self):
         return Object(self.name, self.char, self.resource_max)
@@ -307,6 +308,7 @@ class Refugio(Object):
 
     def __init__(self, name="Refugio", char="R", resource_max=80):
         super().__init__(name, char, resource_max)
+        self.owner = "fireflies"
 
     def clone(self):
         return Refugio(self.name, self.char, self.resource_max)
@@ -332,6 +334,7 @@ class Hive(Object):
 
     def __init__(self, name="Hive", char="H", resource_max=60):
         super().__init__(name, char, resource_max)
+        self.owner = "cordyceps"
 
     def clone(self):
         return Hive(self.name, self.char, self.resource_max)

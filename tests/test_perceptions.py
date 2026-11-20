@@ -108,6 +108,67 @@ def test_empate_es_determinista():
     assert d1 == d2
 
 
+def test_enemy_infected_mira_al_enemigo_mas_cercano():
+    w, me = make()
+    enemigo = Creature(spec(name="Bicho", faction="cordyceps"))
+    enemigo.infected = 1
+    w.add_creature(enemigo, 4, 3)               # adyacente, otra facción
+    assert P["enemy_infected"](me, w) == 1
+
+
+def test_enemy_infected_cero_si_el_enemigo_no_esta_infectado():
+    w, me = make()
+    enemigo = Creature(spec(name="Humano", faction="fireflies"))
+    w.add_creature(enemigo, 4, 3)
+    assert P["enemy_infected"](me, w) == 0
+
+
+def test_enemy_infected_cero_sin_enemigos():
+    w, me = make()
+    assert P["enemy_infected"](me, w) == 0
+
+
+def test_spore_apunta_a_la_casilla_con_esporas_mas_cercana():
+    from world.entities import apply_spores
+    w, me = make()
+    apply_spores(w.grid.terrain_at(5, 3))       # esporas 2 al este
+    assert P["spore_dist"](me, w) == 2
+    assert P["spore_dx"](me, w) == 1
+    assert P["spore_dy"](me, w) == 0
+
+
+def test_spore_sin_esporas_devuelve_vacio():
+    w, me = make()
+    assert P["spore_dist"](me, w) == -1
+    assert P["spore_dx"](me, w) == 0 and P["spore_dy"](me, w) == 0
+
+
+def test_home_y_threat_distinguen_estructura_propia_de_enemiga():
+    from world.entities import Refugio, Hive
+    w, me = make()                               # me es facción "isengard"
+    propia = Refugio(); propia.owner = "isengard"
+    w.grid.cell_at(5, 3).occupant = propia       # 2 al este = home
+    w.grid.cell_at(3, 1).occupant = Hive()       # owner cordyceps, 2 al norte = threat
+    assert P["home_dist"](me, w) == 2
+    assert P["home_dx"](me, w) == 1 and P["home_dy"](me, w) == 0
+    assert P["threat_dist"](me, w) == 2
+    assert P["threat_dx"](me, w) == 0 and P["threat_dy"](me, w) == -1
+
+
+def test_home_y_threat_vacios_sin_estructuras():
+    w, me = make()
+    w.grid.cell_at(5, 3).occupant = Object("Rock", "#", 100)   # owner None: invisible
+    assert P["home_dist"](me, w) == -1
+    assert P["threat_dist"](me, w) == -1
+
+
+def test_bitten_refleja_el_contador_de_mordida():
+    w, me = make()
+    assert P["bitten"](me, w) == 0
+    me.bite_timer = 5
+    assert P["bitten"](me, w) == 1
+
+
 def test_roars_near_y_last_roar():
     w, me = make()                                # vision 3, centro (3,3)
     w.sounds_prev = [(4, 3, 8, "hom", "roar"), (6, 3, 8, "khazad", "roar")]  # dist 1 y 3, dentro de oído

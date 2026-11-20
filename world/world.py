@@ -50,6 +50,20 @@ class World:
         libre y descontó la vida del trampero."""
         self.grid.cell_at(x, y).occupant = Trap(amount, faction)
 
+    def stock_into(self, creature, x, y, amount):
+        """Deposita 'amount' de vida del actor en la reserva de una estructura
+        aliada adyacente, con conversión 1:2 (1 de vida = 2 a la estructura).
+        No hace nada si no hay estructura propia en la casilla."""
+        if not self.grid.in_bounds(x, y):
+            return
+        occ = self.grid.occupant_at(x, y)
+        if occ is None or occ in self.creatures:
+            return
+        if getattr(occ, "owner", None) != creature.faction:
+            return
+        creature.health -= amount
+        occ.reserve += amount * 2
+
     def try_bite(self, attacker, victim):
         if victim.bite_timer > 0:                      # ya sentenciada: no se reinicia
             return

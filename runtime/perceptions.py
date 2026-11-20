@@ -54,6 +54,46 @@ def _nearest(creature, positions):
     return best if best is not None else (-1, 0, 0)
 
 
+def _nearest_pos(creature, positions):
+    """(px, py) del más cercano con el mismo desempate que _nearest; None si no hay."""
+    best, best_key = None, None
+    for px, py in positions:
+        dist = max(abs(px - creature.x), abs(py - creature.y))
+        key = (dist, py, px)
+        if best_key is None or key < best_key:
+            best_key, best = key, (px, py)
+    return best
+
+
+def _enemy_infected(creature, world):
+    """1 si el enemigo más cercano (el mismo que elige enemy_dx/dy) está
+    infectado; 0 si no lo está o no hay enemigo visible."""
+    pos = _nearest_pos(creature, _scan(creature, world)[1])
+    return world.grid.occupant_at(*pos).infected if pos is not None else 0
+
+
+def _spore_positions(creature, world):
+    """Casillas en visión cuyo terreno tiene esporas."""
+    return [(x, y) for x, y in _cells_in_vision(creature, world)
+            if world.grid.terrain_at(x, y).spores is not None]
+
+
+def _structures(creature, world, mine):
+    """Posiciones de estructuras (objetos con owner) en visión. mine=True ->
+    owner == mi facción; mine=False -> owner ajeno (ni None ni el mío)."""
+    out = []
+    for x, y in _cells_in_vision(creature, world):
+        occ = world.grid.occupant_at(x, y)
+        if occ is None or occ in world.creatures:
+            continue
+        owner = getattr(occ, "owner", None)
+        if owner is None:
+            continue
+        if (owner == creature.faction) == mine:
+            out.append((x, y))
+    return out
+
+
 def _totals(creature, world):
     allies = enemies = 0
     for other in world.creatures:
@@ -103,6 +143,7 @@ PERCEPTIONS_TABLE = {
     "health": lambda c, w: c.health,
     "age": lambda c, w: c.age,
     "infected": lambda c, w: c.infected,
+    "bitten": lambda c, w: int(c.bite_timer > 0),
     "ammo": lambda c, w: c.ammo,
     "lifespan": lambda c, w: c.lifespan,
     "vision": lambda c, w: c.vision,
@@ -131,9 +172,19 @@ PERCEPTIONS_TABLE = {
     "enemy_dist": lambda c, w: _nearest(c, _scan(c, w)[1])[0],
     "enemy_dx": lambda c, w: _nearest(c, _scan(c, w)[1])[1],
     "enemy_dy": lambda c, w: _nearest(c, _scan(c, w)[1])[2],
+    "enemy_infected": lambda c, w: _enemy_infected(c, w),
     "object_dist": lambda c, w: _nearest(c, _scan(c, w)[2])[0],
     "object_dx": lambda c, w: _nearest(c, _scan(c, w)[2])[1],
     "object_dy": lambda c, w: _nearest(c, _scan(c, w)[2])[2],
+    "spore_dist": lambda c, w: _nearest(c, _spore_positions(c, w))[0],
+    "spore_dx": lambda c, w: _nearest(c, _spore_positions(c, w))[1],
+    "spore_dy": lambda c, w: _nearest(c, _spore_positions(c, w))[2],
+    "home_dist": lambda c, w: _nearest(c, _structures(c, w, True))[0],
+    "home_dx": lambda c, w: _nearest(c, _structures(c, w, True))[1],
+    "home_dy": lambda c, w: _nearest(c, _structures(c, w, True))[2],
+    "threat_dist": lambda c, w: _nearest(c, _structures(c, w, False))[0],
+    "threat_dx": lambda c, w: _nearest(c, _structures(c, w, False))[1],
+    "threat_dy": lambda c, w: _nearest(c, _structures(c, w, False))[2],
     "roars_near": lambda c, w: _roars_heard(c, w)[0],
     "last_roar": lambda c, w: _roars_heard(c, w)[1],
     # sonido dominante (por intensidad percibida): hacia dónde y cómo de fuerte

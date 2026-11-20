@@ -106,3 +106,10 @@ def test_end_to_end_cargar_y_simular(tmp_path):
     world.add_creature(c, 0, 0)                 # (0,0) es '.', y (1,0) también
     Simulation(world).run_tick()
     assert (c.x, c.y) == (1, 0)                 # la criatura (move 1,0,1) avanzó
+
+
+def test_el_refugio_es_un_almacen_de_mucha_reserva():
+    library, errors = load_directory(".")
+    assert errors == []
+    refugio = library.object_by_char["R"]
+    assert refugio.resource_max >= 300
