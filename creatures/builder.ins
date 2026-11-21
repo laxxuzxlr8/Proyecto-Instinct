@@ -8,6 +8,7 @@ start:
     if health < 27 goto go_home_rest
     if enemy_dist > 0 goto flee
     if roars_near > 0 goto rally
+    if in_shelter and total_allies < 4 goto maybe_breed
     if object_dist == 1 goto try_gather
     if home_dist == 1 goto try_wall
     if home_dist > 0 goto head_home
@@ -62,6 +63,27 @@ head_home:
     goto approach
 rest:
     wait(1)
+    goto start
+maybe_breed:
+    if bitten goto try_wall
+    if infected goto try_wall
+    if health < 50 goto try_wall
+    if free(x + 1, y) goto breed_e
+    if free(x - 1, y) goto breed_w
+    if free(x, y + 1) goto breed_s
+    if free(x, y - 1) goto breed_n
+    goto try_wall
+breed_e:
+    reproduce(1, 0, 30)
+    goto start
+breed_w:
+    reproduce(-1, 0, 30)
+    goto start
+breed_s:
+    reproduce(0, 1, 30)
+    goto start
+breed_n:
+    reproduce(0, -1, 30)
     goto start
 approach:
     if free(x + mx, y + my) == 0 goto detour

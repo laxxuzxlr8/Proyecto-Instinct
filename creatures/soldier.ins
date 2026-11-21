@@ -8,9 +8,9 @@ start:
     if health < 25 goto go_home_rest
     if enemy_dist == 1 goto melee
     if roars_near > 0 goto rally
-    if in_shelter goto maybe_breed
     if enemy_dist > 0 goto engage
     if threat_dist > 0 goto assault
+    if in_shelter goto maybe_breed
     goto drift
 melee:
     if enemy_infected == 0 goto fight

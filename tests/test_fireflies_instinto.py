@@ -174,14 +174,54 @@ def test_builder_pica_material_de_una_roca():
     assert roca.reserve == 100 - 10          # consume(object_dx, object_dy, 10, 10)
 
 
+def _aliados_lejanos(world, n, faction="fireflies"):
+    """Puebla n aliados pasivos (cuentan para total_allies) en una fila lejana."""
+    for i in range(n):
+        enemigo(world, 8 - i, 8, faction=faction, infected=0)
+
+
 def test_builder_construye_junto_al_refugio():
+    world = mundo_grass(9, 9)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 1, 0)
+    world.grid.cell_at(0, 0).occupant = Refugio()    # casa al oeste
+    _aliados_lejanos(world, 4)                        # total_allies == 4 -> amuralla, no cría
+    turno(bld, c, world)
+    assert isinstance(world.grid.cell_at(2, 0).occupant, Barricade)   # muro al este
+
+
+def test_scavenger_cria_en_el_refugio_si_no_tiene_excedente():
+    world = mundo_grass(3, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 1, 0)
+    world.grid.terrain_at(1, 0).is_shelter = True   # está en refugio
+    world.grid.cell_at(0, 0).occupant = Refugio()   # su casa (home_dist==1)
+    c.health = 70                                    # sin excedente (amount == 0)
+    turno(sca, c, world)
+    assert len(world.creatures) == 2                 # reclutó un Scavenger
+
+
+def test_scout_cria_en_el_refugio():
+    world = mundo_grass(3, 1)
+    scout = cargar("scout")
+    c = Creature(scout)
+    world.add_creature(c, 1, 0)
+    world.grid.terrain_at(1, 0).is_shelter = True
+    turno(scout, c, world)
+    assert len(world.creatures) == 2
+
+
+def test_builder_cria_si_la_colonia_es_pequena():
     world = mundo_grass(3, 1)
     bld = cargar("builder")
     c = Creature(bld)
     world.add_creature(c, 1, 0)
-    world.grid.cell_at(0, 0).occupant = Refugio()    # casa adyacente al oeste
+    world.grid.terrain_at(1, 0).is_shelter = True
+    world.grid.cell_at(0, 0).occupant = Refugio()
     turno(bld, c, world)
-    assert isinstance(world.grid.cell_at(2, 0).occupant, Barricade)   # muro al este
+    assert len(world.creatures) == 2                 # colonia pequeña (0 aliados) -> recluta
 
 
 def test_builder_huye_y_no_pelea():
