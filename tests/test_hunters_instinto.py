@@ -73,3 +73,37 @@ def test_raider_carga_al_firefly_visible():
     bicho(world, 4, 0, "fireflies")          # firefly al este
     turno(raider, c, world)
     assert c.x == 2                          # carga vel 2 hacia el firefly
+
+
+# ---------------- Ranger ----------------
+
+def test_ranger_dispara_al_firefly_a_distancia():
+    world = mundo_grass(6, 1)
+    ranger = cargar("ranger")
+    c = Creature(ranger)
+    world.add_creature(c, 0, 0)
+    ff = bicho(world, 3, 0, "fireflies")
+    turno(ranger, c, world)
+    assert ff.health == 100 - 25             # shoot(enemy_dx, enemy_dy, 25)
+    assert c.ammo == 6 - 1                    # gastó una bala
+
+
+def test_ranger_sin_balas_y_acorralado_usa_el_cuchillo():
+    world = mundo_grass(3, 1)
+    ranger = cargar("ranger")
+    c = Creature(ranger)
+    world.add_creature(c, 0, 0)
+    c.ammo = 0
+    ff = bicho(world, 1, 0, "fireflies")     # adyacente
+    turno(ranger, c, world)
+    assert ff.health == 100 - 12             # melee de emergencia (no se congela)
+
+
+def test_ranger_kitea_al_enemigo_pegado_con_balas():
+    world = mundo_grass(4, 1)
+    ranger = cargar("ranger")
+    c = Creature(ranger)
+    world.add_creature(c, 2, 0)
+    bicho(world, 3, 0, "fireflies")          # adyacente al este
+    turno(ranger, c, world)
+    assert c.x < 2                           # retrocede para recuperar distancia
