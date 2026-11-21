@@ -150,3 +150,35 @@ def test_baiter_escapa_del_infectado_adyacente():
     bicho(world, 3, 0, "cordyceps", infected=1)
     turno(baiter, c, world)
     assert c.x < 2                            # escapa del infectado
+
+
+# ---------------- Trapper ----------------
+
+def test_trapper_pone_cepo_hacia_el_enemigo():
+    world = mundo_grass(8, 1)
+    trapper = cargar("trapper")
+    c = Creature(trapper)
+    world.add_creature(c, 4, 0)
+    bicho(world, 1, 0, "fireflies")          # enemigo al OESTE, a media distancia
+    vistos = set()
+    cepo_hacia_enemigo = False
+    for _ in range(15):
+        px = c.x                              # posición antes del turno
+        turno(trapper, c, world)
+        for x in range(8):
+            occ = world.grid.cell_at(x, 0).occupant
+            if isinstance(occ, Trap) and x not in vistos:
+                vistos.add(x)
+                if x < px:                    # lo puso hacia el enemigo (oeste), no al este
+                    cepo_hacia_enemigo = True
+    assert cepo_hacia_enemigo                 # dirigió el cepo al enemigo (el viejo lo ponía fijo al este)
+
+
+def test_trapper_escapa_del_adyacente():
+    world = mundo_grass(4, 1)
+    trapper = cargar("trapper")
+    c = Creature(trapper)
+    world.add_creature(c, 2, 0)
+    bicho(world, 3, 0, "fireflies")          # adyacente
+    turno(trapper, c, world)
+    assert c.x < 2                            # escapa

@@ -1,15 +1,62 @@
+# Trapper: trampero; siembra cepos hacia el enemigo a media distancia y se retira.
 creature Trapper
 faction hunters
 health 90
 vision 4
+hearing 7
 lifespan 350
 start:
-if enemy_dist < 0 goto sembrar
-if enemy_dist <= 1 goto escapar
-sembrar:
-trap(1, 0, 15)
-move(0 - 1, 0, 1)
-goto start
-escapar:
-move(0 - enemy_dx, 0 - enemy_dy, 2)
-goto start
+    if health < 27 goto crit
+    if enemy_dist == 1 goto escape
+    if enemy_dist > 0 goto maybe_trap
+    if supply_dist == 1 and health < 70 goto eat
+    goto drift
+maybe_trap:
+    if random % 2 != 0 goto hold
+    if free(x + enemy_dx, y + enemy_dy) == 0 goto hold
+    trap(enemy_dx, enemy_dy, 15)
+    goto start
+hold:
+    wait(1)
+    goto start
+escape:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 2
+    goto approach
+crit:
+    if supply_dist == 1 goto eat
+    if enemy_dist > 0 goto escape
+    if supply_dist > 0 goto get_supply
+    goto graze
+eat:
+    consume(supply_dx, supply_dy, 10, 15)
+    goto start
+get_supply:
+    mx = supply_dx
+    my = supply_dy
+    spd = 1
+    goto approach
+graze:
+    consume(0, 0, 5, 5)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start
