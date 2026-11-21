@@ -74,20 +74,13 @@ class Terrain(Entity):
         self.reserve = min(self.reserve + self.regen, self.resource_max)
 
     def on_tick(self, world, x, y):
-        """Avanza un tick en la casilla: regenera el suelo, cura al firefly si es
-        refugio y, si está contaminada, delega en las esporas (ops diferidas)."""
+        """Avanza un tick en la casilla: regenera el suelo y, si está contaminada,
+        delega en las esporas (ops diferidas). (La cura del refugio la reparte el
+        objeto Refugio, que gasta provisiones de su reserva.)"""
         self.regenerate()
-        if self.is_sheltered:
-            self._heal_sheltered(world, x, y)
         if self.spores is not None:
             return self.spores.on_tick(world, x, y)
         return None
-
-    def _heal_sheltered(self, world, x, y):
-        """Un refugio cura a un ocupante firefly hasta su vida inicial (sin sobrecurar)."""
-        occ = world.grid.occupant_at(x, y)
-        if occ in world.creatures and occ.faction == "fireflies":
-            occ.health = min(occ.health + SHELTER_HEAL, occ.species.health)
 
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
@@ -301,10 +294,14 @@ class Trap(Object):
 
 
 class Refugio(Object):
-    """Base firefly: no tiene comportamiento propio, pero mientras vive proyecta el
-    refugio (Shelter) en sus casillas adyacentes (lo hace World.project_object_fields). Al
-    derribarlo (reserve<=0, lo retira cull_dead_objects) su zona deja de proyectarse."""
+    """Base firefly: proyecta el refugio (Shelter, inmunidad a esporas) en sus
+    casillas adyacentes y, con sus provisiones (reserve), cura a los aliados que se
+    cobijan allí. La cura gasta provisiones y no baja del suelo estructural; sin
+    provisiones, no cura. Al derribarlo (reserve<=0, lo retira cull_dead_objects)
+    deja de proyectar y de curar."""
     SHELTER_RADIUS = 1
+    BASE_LIFE = 60          # suelo de reserva: su vida estructural; debajo no hay provisiones
+    RATION_UPKEEP = 3       # provisiones que gasta por tick mientras cura (coste fijo)
 
     def __init__(self, name="Refugio", char="R", resource_max=80):
         super().__init__(name, char, resource_max)
@@ -324,6 +321,30 @@ class Refugio(Object):
                 nx, ny = x + dx, y + dy
                 if world.grid.in_bounds(nx, ny):
                     world.grid.terrain_at(nx, ny).shelter_projected = True
+
+    def on_tick(self, world, x, y):
+        """Reparte provisiones: mientras le quede comida (reserve por encima del
+        suelo) cura a los aliados heridos de las casillas adyacentes y gasta un
+        upkeep fijo, sin bajar del suelo. Sin provisiones, no cura."""
+        if self.reserve <= self.BASE_LIFE:
+            return None
+        healed = False
+        r = self.SHELTER_RADIUS
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = x + dx, y + dy
+                if not world.grid.in_bounds(nx, ny):
+                    continue
+                occ = world.grid.occupant_at(nx, ny)
+                if occ in world.creatures and occ.faction == self.owner \
+                        and occ.health < occ.species.health:
+                    occ.health = min(occ.health + SHELTER_HEAL, occ.species.health)
+                    healed = True
+        if healed:
+            self.reserve = max(self.BASE_LIFE, self.reserve - self.RATION_UPKEEP)
+        return None
 
 
 class Hive(Object):

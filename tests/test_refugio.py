@@ -34,25 +34,60 @@ def _bicho(faction, health=40):
     return c
 
 
-def test_shelter_cura_firefly_hasta_su_maximo():
-    w = World(Grid(1, 1, grass))
-    w.grid.terrain_at(0, 0).is_shelter = True
+def _refugio_con(w, x, y, reserve=300):
+    r = Refugio(); r.reserve = reserve
+    w.grid.cell_at(x, y).occupant = r
+    return r
+
+
+def test_refugio_cura_aliado_y_gasta_provisiones():
+    w = World(Grid(3, 1, grass))
+    r = _refugio_con(w, 1, 0, reserve=300)
     ff = _bicho("fireflies", 40)          # vida 30 (herido)
+    w.add_creature(ff, 0, 0)              # adyacente al refugio
+    r.on_tick(w, 1, 0)
+    assert ff.health == 30 + SHELTER_HEAL            # curó +3
+    assert r.reserve == 300 - Refugio.RATION_UPKEEP  # gastó el upkeep
+
+
+def test_refugio_no_sobrecura_y_no_gasta_si_estan_a_tope():
+    w = World(Grid(3, 1, grass))
+    r = _refugio_con(w, 1, 0, reserve=300)
+    ff = _bicho("fireflies", 40); ff.health = 40     # a tope
     w.add_creature(ff, 0, 0)
-    w.grid.terrain_at(0, 0).on_tick(w, 0, 0)
-    assert ff.health == 30 + SHELTER_HEAL
-    for _ in range(10):
-        w.grid.terrain_at(0, 0).on_tick(w, 0, 0)
-    assert ff.health == 40                # tope en species.health, no sobrecura
+    r.on_tick(w, 1, 0)
+    assert ff.health == 40                           # no sobrecura
+    assert r.reserve == 300                          # no gasta si no curó a nadie
 
 
-def test_shelter_no_cura_a_otras_facciones():
-    w = World(Grid(1, 1, grass))
-    w.grid.terrain_at(0, 0).is_shelter = True
-    hunter = _bicho("hunters", 40)        # vida 30
+def test_refugio_sin_comida_no_cura():
+    w = World(Grid(3, 1, grass))
+    r = _refugio_con(w, 1, 0, reserve=Refugio.BASE_LIFE)   # justo en el suelo
+    ff = _bicho("fireflies", 40)          # vida 30
+    w.add_creature(ff, 0, 0)
+    r.on_tick(w, 1, 0)
+    assert ff.health == 30                           # sin provisiones, no cura
+    assert r.reserve == Refugio.BASE_LIFE            # no baja del suelo
+
+
+def test_refugio_la_cura_no_baja_del_suelo():
+    w = World(Grid(3, 1, grass))
+    r = _refugio_con(w, 1, 0, reserve=Refugio.BASE_LIFE + 2)   # 62: queda poquísima comida
+    ff = _bicho("fireflies", 40)          # vida 30
+    w.add_creature(ff, 0, 0)
+    r.on_tick(w, 1, 0)
+    assert ff.health == 33                           # alcanzó a curar una vez
+    assert r.reserve == Refugio.BASE_LIFE            # floor: 62-3 -> 60, no 59
+
+
+def test_refugio_solo_cura_a_los_suyos():
+    w = World(Grid(3, 1, grass))
+    r = _refugio_con(w, 1, 0, reserve=300)
+    hunter = _bicho("hunters", 40)        # vida 30, no es firefly
     w.add_creature(hunter, 0, 0)
-    w.grid.terrain_at(0, 0).on_tick(w, 0, 0)
-    assert hunter.health == 30            # sin cambios
+    r.on_tick(w, 1, 0)
+    assert hunter.health == 30                       # no cura a otras facciones
+    assert r.reserve == 300                          # ni gasta
 
 
 def test_refugio_es_objeto_con_char_y_radio():

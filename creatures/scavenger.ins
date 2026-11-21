@@ -30,6 +30,7 @@ go_home:
 try_deposit:
     amount = health - 70
     if amount > 0 goto deposit
+    if in_shelter goto maybe_breed
     if supply_dist > 0 goto seek_supply
     goto drift
 deposit:
@@ -54,6 +55,28 @@ head_home:
     goto approach
 rest:
     wait(1)
+    goto start
+maybe_breed:
+    if total_allies > 11 goto drift
+    if bitten goto drift
+    if infected goto drift
+    if health < 50 goto drift
+    if free(x + 1, y) goto breed_e
+    if free(x - 1, y) goto breed_w
+    if free(x, y + 1) goto breed_s
+    if free(x, y - 1) goto breed_n
+    goto drift
+breed_e:
+    reproduce(1, 0, 30)
+    goto start
+breed_w:
+    reproduce(-1, 0, 30)
+    goto start
+breed_s:
+    reproduce(0, 1, 30)
+    goto start
+breed_n:
+    reproduce(0, -1, 30)
     goto start
 approach:
     if free(x + mx, y + my) == 0 goto detour
