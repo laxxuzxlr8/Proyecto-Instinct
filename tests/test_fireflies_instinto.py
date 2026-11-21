@@ -124,3 +124,38 @@ def test_soldier_mordido_no_cria():
     c.bite_timer = 3                         # está mordido (incubando)
     turno(sol, c, world)
     assert len(world.creatures) == 1         # no cría mientras incuba
+
+
+# ---------------- Scout ----------------
+
+def test_scout_ruge_al_ver_enemigo():
+    world = mundo_grass(6, 1)
+    scout = cargar("scout")
+    c = Creature(scout)
+    world.add_creature(c, 0, 0)
+    enemigo(world, 4, 0)
+    turno(scout, c, world)
+    assert any(kind == "roar" for (_, _, _, _, kind) in world.sounds_current)
+
+
+def test_scout_no_cria():
+    world = mundo_grass(7, 7)
+    scout = cargar("scout")
+    c = Creature(scout)
+    world.add_creature(c, 3, 3)             # solo, sin enemigos
+    sim = Simulation(world)
+    for _ in range(8):
+        sim.run_tick()
+    assert len(world.creatures) == 1        # el viejo reclutaba; el nuevo no
+
+
+def test_firefly_oye_alarma_y_va_al_refugio():
+    world = mundo_grass(4, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    world.grid.cell_at(3, 0).occupant = Refugio()   # casa al este
+    world.emit_sound(1, 0, 8, "", "roar")           # rugido de alarma cercano
+    world.swap_sounds()
+    turno(sca, c, world)
+    assert c.x == 2                          # se replegó hacia el Refugio (rally vel 2)

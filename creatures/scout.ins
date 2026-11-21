@@ -1,19 +1,59 @@
-# Scout: explora, evita el combate y recluta cuando está a salvo.
+# Scout: centinela veloz; ronda la base, avisa del peligro y corre a casa.
 creature Scout
 faction fireflies
 health 60
 vision 8
 lifespan 400
 start:
-    if enemy_dist > 0 goto flee
-    if health > 45 and allies_near < 2 goto recruit
-wander:
+    if health < 18 goto go_home_rest
+    if enemy_dist > 0 goto warn
+    if roars_near > 0 goto rally
+    goto drift
+warn:
+    roar(1)
+flee_home:
+    if home_dist < 0 goto flee_blind
+    mx = home_dx
+    my = home_dy
+    spd = 3
+    goto approach
+flee_blind:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 3
+    goto approach
+rally:
+    if home_dist == 1 goto rest
+    goto head_home
+go_home_rest:
+    if home_dist == 1 goto rest
+    goto head_home
+head_home:
+    if home_dist < 0 goto drift
+    mx = home_dx
+    my = home_dy
+    spd = 3
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
     move(random % 3 - 1, random % 3 - 1, 1)
-    goto start
-flee:
-    move(-enemy_dx, -enemy_dy, 3)
-    goto start
-recruit:
-    if see(x + 1, y) != GROUND goto wander
-    reproduce(1, 0, 25)
     goto start
