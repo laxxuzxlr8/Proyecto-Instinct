@@ -53,4 +53,20 @@ class Name(Function):
         return world.grid.terrain_at(x, y).name
 
 
-BASE_FUNCTIONS = [See, Name]
+class Free(Function):
+    """Dice si la casilla (x, y) es PISABLE ahora mismo: devuelve 1 si la
+    criatura podría dar un paso a ella, 0 si no. Es pisable cuando está dentro
+    de su visión, dentro del mapa, su terreno es transitable y no la ocupa nadie.
+    A diferencia de 'see' (que clasifica qué hay) responde solo si se puede pasar,
+    envolviendo la misma regla que usa el motor al mover (Grid.is_free)."""
+    name = "free"
+    arity = 2
+
+    def evaluate(self, creature, world, args, location):
+        x, y = args
+        if _distance(creature, x, y) > creature.vision:
+            return 0
+        return 1 if world.grid.is_free(x, y) else 0
+
+
+BASE_FUNCTIONS = [See, Name, Free]
