@@ -125,3 +125,37 @@ def test_clicker_merodea_en_vez_de_esperar_eternamente():
         sim.run_tick()
         visitadas.add((c.x, c.y))
     assert len(visitadas) > 1                # deambuló (el viejo se quedaba clavado)
+
+
+# ---------------- Bloater ----------------
+
+def test_bloater_aplasta_al_adyacente():
+    world = mundo_grass(4, 1)
+    bloater = cargar("bloater")
+    c = Creature(bloater)
+    world.add_creature(c, 0, 0)
+    enemy = enemigo_pasivo(world, 1, 0)
+    turno(bloater, c, world)
+    assert enemy.health == 100 - 30          # attack(enemy_dx, enemy_dy, 30)
+
+
+def test_bloater_prioriza_asediar_el_refugio_sobre_el_humano():
+    world = mundo_grass(3, 3)
+    bloater = cargar("bloater")
+    c = Creature(bloater)
+    world.add_creature(c, 0, 0)
+    world.grid.cell_at(2, 0).occupant = Refugio()    # threat al este (dist 2)
+    enemigo_pasivo(world, 0, 2)                       # humano al sur (dist 2)
+    turno(bloater, c, world)
+    assert (c.x, c.y) == (1, 0)             # se movió hacia el Refugio, no hacia el humano
+
+
+def test_bloater_no_cria():
+    world = mundo_grass(7, 7)
+    bloater = cargar("bloater")
+    c = Creature(bloater)
+    world.add_creature(c, 3, 3)             # sano, solo, campo abierto
+    sim = Simulation(world)
+    for _ in range(10):
+        sim.run_tick()
+    assert len(world.creatures) == 1        # ni un bloater nuevo
