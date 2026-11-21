@@ -251,3 +251,20 @@ def test_fireflies_corrida_larga_sin_errores():
     for _ in range(40):
         sim.run_tick()
     assert world.errors == []               # ningún instinto reventó
+
+
+def test_economia_refugio_ciclo_completo_sin_errores():
+    world = mundo_grass(9, 9)
+    refugio = Refugio(); refugio.reserve = 120
+    world.grid.cell_at(4, 4).occupant = refugio
+    world.grid.cell_at(6, 4).occupant = Object("Supplies", "$", 100)
+    for nombre, (sx, sy) in [("soldier", (3, 4)), ("scavenger", (5, 4)),
+                             ("scout", (4, 3)), ("builder", (4, 5))]:
+        c = Creature(cargar(nombre))
+        c.health = c.health - 15                      # algo heridos: el refugio tendrá que curar
+        world.add_creature(c, sx, sy)
+    sim = Simulation(world)
+    for _ in range(40):
+        sim.run_tick()
+    assert world.errors == []                         # ningún instinto reventó
+    assert refugio.reserve >= Refugio.BASE_LIFE       # la cura nunca lo llevó por debajo del suelo
