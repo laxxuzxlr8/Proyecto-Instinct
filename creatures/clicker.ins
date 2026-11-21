@@ -1,4 +1,4 @@
-# Clicker: ciego; caza por sonido y mata de cerca.
+# Clicker: ciego de lejos; caza por sonido y destroza de cerca.
 creature Clicker
 faction cordyceps
 health 90
@@ -8,12 +8,45 @@ lifespan 400
 infected 1
 start:
     if enemy_dist == 1 goto maul
+    if health < 27 goto maybe_heal
+after_heal:
     if sound_dist > 0 goto hunt
-    wait(1)
-    goto start
+    goto drift
+maybe_heal:
+    if spore_dist < 0 goto after_heal
+    if spore_dist == 0 goto rest
+    mx = spore_dx
+    my = spore_dy
+    spd = 1
+    goto approach
 maul:
     attack(enemy_dx, enemy_dy, 25)
     goto start
 hunt:
-    move(sound_dx, sound_dy, 1)
+    mx = sound_dx
+    my = sound_dy
+    spd = 1
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
     goto start

@@ -1,4 +1,4 @@
-# Bloater: enorme y casi ciego; oye, aplasta de cerca y siembra esporas.
+# Bloater: colosal y casi ciego; oye, aplasta y embiste las estructuras enemigas.
 creature Bloater
 faction cordyceps
 health 200
@@ -8,21 +8,61 @@ lifespan 800
 infected 1
 start:
     if enemy_dist == 1 goto smash
-    if health > 120 and allies_near < 3 goto spore
-    if enemy_dist > 0 goto lumber
+    if health < 60 goto maybe_heal
+after_heal:
+    if threat_dist == 1 goto siege_hit
+    if threat_dist > 0 goto siege_move
+    if enemy_dist > 0 goto advance
     if sound_dist > 0 goto track
-    wait(1)
-    goto start
+    goto drift
+maybe_heal:
+    if spore_dist < 0 goto after_heal
+    if spore_dist == 0 goto rest
+    mx = spore_dx
+    my = spore_dy
+    spd = 1
+    goto approach
 smash:
     attack(enemy_dx, enemy_dy, 30)
     goto start
-spore:
-    if see(x, y + 1) != GROUND goto start
-    reproduce(0, 1, 40)
+siege_hit:
+    attack(threat_dx, threat_dy, 30)
     goto start
-lumber:
-    move(enemy_dx, enemy_dy, 1)
-    goto start
+siege_move:
+    mx = threat_dx
+    my = threat_dy
+    spd = 1
+    goto approach
+advance:
+    mx = enemy_dx
+    my = enemy_dy
+    spd = 1
+    goto approach
 track:
-    move(sound_dx, sound_dy, 1)
+    mx = sound_dx
+    my = sound_dy
+    spd = 1
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
     goto start
