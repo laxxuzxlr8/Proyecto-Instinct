@@ -159,3 +159,21 @@ def test_bloater_no_cria():
     for _ in range(10):
         sim.run_tick()
     assert len(world.creatures) == 1        # ni un bloater nuevo
+
+
+# ---------------- Humo conjunto ----------------
+
+def test_cordyceps_no_se_quedan_pillados_en_corrida_larga():
+    world = mundo_grass(8, 8)
+    # muros dispersos
+    for (ox, oy) in [(3, 3), (4, 3), (3, 4), (5, 5)]:
+        world.grid.cell_at(ox, oy).occupant = Object("Rock", "#", 100)
+    for nombre, (sx, sy) in [("runner", (0, 0)), ("stalker", (7, 0)),
+                             ("clicker", (0, 7)), ("bloater", (7, 7))]:
+        c = Creature(cargar(nombre))
+        world.add_creature(c, sx, sy)
+    enemigo_pasivo(world, 4, 4, faction="fireflies")
+    sim = Simulation(world)
+    for _ in range(40):
+        sim.run_tick()
+    assert world.errors == []               # ningún instinto reventó (sin errores de runtime)
