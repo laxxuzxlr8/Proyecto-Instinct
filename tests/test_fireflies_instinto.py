@@ -193,3 +193,21 @@ def test_builder_huye_y_no_pelea():
     turno(bld, c, world)
     assert inf.health == 100                 # nunca ataca
     assert c.x < 2                           # huye al oeste
+
+
+# ---------------- Humo conjunto ----------------
+
+def test_fireflies_corrida_larga_sin_errores():
+    world = mundo_grass(9, 9)
+    world.grid.cell_at(4, 4).occupant = Refugio()
+    world.grid.terrain_at(4, 4).is_shelter = True   # aura del refugio
+    world.grid.cell_at(6, 4).occupant = Object("Supplies", "$", 100)
+    world.grid.cell_at(2, 2).occupant = Object("Rock", "#", 100)
+    for nombre, (sx, sy) in [("soldier", (3, 4)), ("scavenger", (5, 4)),
+                             ("scout", (4, 3)), ("builder", (4, 5))]:
+        world.add_creature(Creature(cargar(nombre)), sx, sy)
+    enemigo(world, 8, 8, faction="cordyceps", infected=1)
+    sim = Simulation(world)
+    for _ in range(40):
+        sim.run_tick()
+    assert world.errors == []               # ningún instinto reventó
