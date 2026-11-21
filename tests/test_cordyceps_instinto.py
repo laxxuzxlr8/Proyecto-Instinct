@@ -100,3 +100,28 @@ def test_stalker_acecha_al_enemigo_visible_un_paso():
     enemigo_pasivo(world, 3, 0)              # visible (vision 5), sin ruido
     turno(stalker, c, world)
     assert (c.x, c.y) == (1, 0)             # vel 1 hacia el enemigo (antes lo ignoraba)
+
+
+# ---------------- Clicker ----------------
+
+def test_clicker_destroza_al_adyacente():
+    world = mundo_grass(4, 1)
+    clicker = cargar("clicker")
+    c = Creature(clicker)
+    world.add_creature(c, 0, 0)
+    enemy = enemigo_pasivo(world, 1, 0)
+    turno(clicker, c, world)
+    assert enemy.health == 100 - 25          # attack(enemy_dx, enemy_dy, 25)
+
+
+def test_clicker_merodea_en_vez_de_esperar_eternamente():
+    world = mundo_grass(7, 7)
+    clicker = cargar("clicker")
+    c = Creature(clicker)
+    world.add_creature(c, 3, 3)             # campo abierto, sin enemigos ni ruido
+    sim = Simulation(world)
+    visitadas = {(c.x, c.y)}
+    for _ in range(8):
+        sim.run_tick()
+        visitadas.add((c.x, c.y))
+    assert len(visitadas) > 1                # deambuló (el viejo se quedaba clavado)
