@@ -1,21 +1,103 @@
-# Soldier: miliciano; caza amenazas, ataca y se retira si cae herido.
+# Soldier: miliciano; defiende la base, recluta en el Refugio y asalta el nido.
 creature Soldier
 faction fireflies
 health 100
 vision 6
 lifespan 500
 start:
-    if health < 25 goto retreat
-    if enemy_dist == 1 goto fight
-    if enemy_dist > 0 goto advance
-    wait(1)
-    goto start
+    if health < 25 goto go_home_rest
+    if enemy_dist == 1 goto melee
+    if roars_near > 0 goto rally
+    if in_shelter goto maybe_breed
+    if enemy_dist > 0 goto engage
+    if threat_dist > 0 goto assault
+    goto drift
+melee:
+    if enemy_infected == 0 goto fight
+    if health > 40 goto fight
+    goto back_off
 fight:
     attack(enemy_dx, enemy_dy, 18)
     goto start
-advance:
-    move(enemy_dx, enemy_dy, 1)
+back_off:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 1
+    goto approach
+maybe_breed:
+    if total_allies > 11 goto drift
+    if bitten goto drift
+    if infected goto drift
+    if health < 50 goto drift
+    if free(x + 1, y) goto breed_e
+    if free(x - 1, y) goto breed_w
+    if free(x, y + 1) goto breed_s
+    if free(x, y - 1) goto breed_n
+    goto drift
+breed_e:
+    reproduce(1, 0, 30)
     goto start
-retreat:
-    move(-enemy_dx, -enemy_dy, 2)
+breed_w:
+    reproduce(-1, 0, 30)
+    goto start
+breed_s:
+    reproduce(0, 1, 30)
+    goto start
+breed_n:
+    reproduce(0, -1, 30)
+    goto start
+engage:
+    if enemy_infected == 0 goto advance
+    if health > 40 goto advance
+    goto flee
+advance:
+    mx = enemy_dx
+    my = enemy_dy
+    spd = 1
+    goto approach
+flee:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 2
+    goto approach
+assault:
+    if health < 50 goto drift
+    mx = threat_dx
+    my = threat_dy
+    spd = 1
+    goto approach
+rally:
+    if home_dist == 1 goto rest
+    goto head_home
+go_home_rest:
+    if home_dist == 1 goto rest
+    goto head_home
+head_home:
+    if home_dist < 0 goto drift
+    mx = home_dx
+    my = home_dy
+    spd = 2
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
     goto start

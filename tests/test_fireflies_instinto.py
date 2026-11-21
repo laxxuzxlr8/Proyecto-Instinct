@@ -79,3 +79,48 @@ def test_scavenger_huye_del_enemigo():
     enemigo(world, 4, 0)                      # enemigo al este
     turno(sca, c, world)
     assert c.x < 2                           # retrocedió hacia el oeste
+
+
+# ---------------- Soldier ----------------
+
+def test_soldier_pelea_al_rival_humano_adyacente():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 0, 0)
+    rival = enemigo(world, 1, 0, faction="hunters", infected=0)
+    turno(sol, c, world)
+    assert rival.health == 100 - 18          # attack(enemy_dx, enemy_dy, 18)
+
+
+def test_soldier_retrocede_del_infectado_si_esta_debil():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    c.health = 35                            # débil pero no crítico (>25)
+    inf = enemigo(world, 2, 0, faction="cordyceps", infected=1)
+    turno(sol, c, world)
+    assert inf.health == 100                 # no atacó al infectado
+    assert c.x == 0                          # retrocedió al oeste
+
+
+def test_soldier_cria_en_el_refugio():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    world.grid.terrain_at(1, 0).is_shelter = True   # está en refugio
+    turno(sol, c, world)
+    assert len(world.creatures) == 2         # reclutó un soldado
+
+
+def test_soldier_mordido_no_cria():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    world.grid.terrain_at(1, 0).is_shelter = True
+    c.bite_timer = 3                         # está mordido (incubando)
+    turno(sol, c, world)
+    assert len(world.creatures) == 1         # no cría mientras incuba
