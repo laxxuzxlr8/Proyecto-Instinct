@@ -1,4 +1,4 @@
-# Runner: infectado reciente, rápido, ataca en manada; ve y oye.
+# Runner: infectado reciente y veloz; muerde en manada, oye y ve bien.
 creature Runner
 faction cordyceps
 health 40
@@ -8,17 +8,61 @@ lifespan 200
 infected 1
 start:
     if enemy_dist == 1 goto bite
-    if enemy_dist > 0 goto hunt
+    if health < 12 goto maybe_heal
+after_heal:
+    if enemy_dist > 0 goto charge
     if sound_dist > 0 goto chase
-wander:
-    move(random % 3 - 1, random % 3 - 1, 1)
-    goto start
+    if threat_dist == 1 goto siege_hit
+    if threat_dist > 0 goto siege_move
+    goto drift
+maybe_heal:
+    if spore_dist < 0 goto after_heal
+    if spore_dist == 0 goto rest
+    mx = spore_dx
+    my = spore_dy
+    spd = 1
+    goto approach
 bite:
     consume(enemy_dx, enemy_dy, 12, 10)
     goto start
-hunt:
-    move(enemy_dx, enemy_dy, 2)
-    goto start
+charge:
+    mx = enemy_dx
+    my = enemy_dy
+    spd = 2
+    goto approach
 chase:
-    move(sound_dx, sound_dy, 2)
+    mx = sound_dx
+    my = sound_dy
+    spd = 2
+    goto approach
+siege_hit:
+    attack(threat_dx, threat_dy, 12)
+    goto start
+siege_move:
+    mx = threat_dx
+    my = threat_dy
+    spd = 2
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
     goto start

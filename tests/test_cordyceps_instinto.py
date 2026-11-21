@@ -1,0 +1,80 @@
+"""Comportamiento de los 4 cordyceps: escaleras de prioridad e idiomas anti-pillada.
+Se montan mundos headless mínimos y se corren turnos reales."""
+from world.grid import Grid
+from world.world import World
+from world.entities import Terrain, Object, Creature, Refugio, SporeContamination
+from language.compiler import compile_creature
+from runtime.turn_context import TurnContext
+from runtime.interpreter import run_turn
+from runtime.simulation import Simulation
+
+
+def mundo_grass(w, h):
+    grid = Grid(w, h, lambda: Terrain("Grass", ".", 100, 2))
+    return World(grid, seed=0)
+
+
+def cargar(nombre):
+    with open(f"creatures/{nombre}.ins", encoding="utf-8") as f:
+        return compile_creature(f.read())
+
+
+def enemigo_pasivo(world, x, y, faction="fireflies", health=100):
+    sp = compile_creature(
+        f"creature Dummy\nfaction {faction}\nhealth {health}\nvision 3\n"
+        "lifespan 999\nstart:\nwait(1)\ngoto start\n")
+    c = Creature(sp)
+    world.add_creature(c, x, y)
+    c.health = health
+    return c
+
+
+def turno(species, c, world):
+    run_turn(species.program, c, TurnContext(c, world))
+
+
+# ---------------- Runner ----------------
+
+def test_runner_muerde_al_adyacente_dana_y_cura():
+    world = mundo_grass(4, 1)
+    runner = cargar("runner")
+    c = Creature(runner)
+    world.add_creature(c, 0, 0)
+    c.health = 20
+    enemy = enemigo_pasivo(world, 1, 0)      # adyacente al este
+    turno(runner, c, world)
+    assert enemy.health == 100 - 12          # consume(enemy_dx,enemy_dy,12,10)
+    assert c.health == 20 + 10               # se curó (sin tope)
+
+
+def test_runner_carga_dos_pasos_hacia_el_enemigo_visible():
+    world = mundo_grass(6, 1)
+    runner = cargar("runner")
+    c = Creature(runner)
+    world.add_creature(c, 0, 0)
+    enemigo_pasivo(world, 4, 0)              # visible (vision 7), no adyacente
+    turno(runner, c, world)
+    assert (c.x, c.y) == (2, 0)             # charge: move(enemy_dx, enemy_dy, 2)
+
+
+def test_runner_rodea_un_muro_en_diagonal():
+    world = mundo_grass(3, 3)
+    runner = cargar("runner")
+    c = Creature(runner)
+    world.add_creature(c, 0, 0)
+    world.grid.cell_at(1, 1).occupant = Object("Rock", "#", 100)   # muro diagonal
+    world.emit_sound(2, 2, 10, "", "move")  # ruido al SE: sound_dx=1, sound_dy=1
+    world.swap_sounds()
+    turno(runner, c, world)
+    assert (c.x, c.y) == (1, 0)             # detour: suelta eje Y, paso horizontal
+
+
+def test_runner_critico_va_hacia_las_esporas():
+    world = mundo_grass(6, 1)
+    runner = cargar("runner")
+    c = Creature(runner)
+    world.add_creature(c, 0, 0)
+    c.health = 8                            # crítico (< 12)
+    world.grid.terrain_at(3, 0).spores = SporeContamination()   # esporas visibles
+    turno(runner, c, world)
+    assert c.x == 1                         # se movió un paso hacia las esporas (+x)
