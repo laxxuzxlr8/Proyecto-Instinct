@@ -1,0 +1,203 @@
+"""Comportamiento de los 4 hunters: cazar fireflies, evadir cordyceps, dilema del arma."""
+from world.grid import Grid
+from world.world import World
+from world.entities import Terrain, Object, Creature, Trap
+from language.compiler import compile_creature
+from runtime.turn_context import TurnContext
+from runtime.interpreter import run_turn
+from runtime.simulation import Simulation
+
+
+def mundo_grass(w, h):
+    grid = Grid(w, h, lambda: Terrain("Grass", ".", 100, 2))
+    return World(grid, seed=0)
+
+
+def cargar(nombre):
+    with open(f"creatures/{nombre}.ins", encoding="utf-8") as f:
+        return compile_creature(f.read())
+
+
+def bicho(world, x, y, faction, infected=0, health=100, vision=3):
+    sp = compile_creature(
+        f"creature Dummy\nfaction {faction}\nhealth {health}\nvision {vision}\n"
+        f"lifespan 999\ninfected {infected}\nstart:\nwait(1)\ngoto start\n")
+    c = Creature(sp)
+    world.add_creature(c, x, y)
+    c.health = health
+    return c
+
+
+def turno(species, c, world):
+    run_turn(species.program, c, TurnContext(c, world))
+
+
+# ---------------- Raider ----------------
+
+def test_raider_ataca_al_firefly_adyacente():
+    world = mundo_grass(3, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 0, 0)
+    ff = bicho(world, 1, 0, "fireflies")
+    turno(raider, c, world)
+    assert ff.health == 100 - 20             # attack(enemy_dx, enemy_dy, 20)
+
+
+def test_raider_retrocede_del_infectado_adyacente():
+    world = mundo_grass(3, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 1, 0)
+    inf = bicho(world, 2, 0, "cordyceps", infected=1)
+    turno(raider, c, world)
+    assert inf.health == 100                 # no muerde-trade
+    assert c.x == 0                          # retrocede (oeste)
+
+
+def test_raider_evita_al_infectado_visible():
+    world = mundo_grass(6, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 2, 0)
+    bicho(world, 4, 0, "cordyceps", infected=1)   # infectado al este, no adyacente
+    turno(raider, c, world)
+    assert c.x < 2                           # se aleja del infectado
+
+
+def test_raider_carga_al_firefly_visible():
+    world = mundo_grass(6, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 0, 0)
+    bicho(world, 4, 0, "fireflies")          # firefly al este
+    turno(raider, c, world)
+    assert c.x == 2                          # carga vel 2 hacia el firefly
+
+
+# ---------------- Ranger ----------------
+
+def test_ranger_dispara_al_firefly_a_distancia():
+    world = mundo_grass(6, 1)
+    ranger = cargar("ranger")
+    c = Creature(ranger)
+    world.add_creature(c, 0, 0)
+    ff = bicho(world, 3, 0, "fireflies")
+    turno(ranger, c, world)
+    assert ff.health == 100 - 25             # shoot(enemy_dx, enemy_dy, 25)
+    assert c.ammo == 6 - 1                    # gastó una bala
+
+
+def test_ranger_sin_balas_y_acorralado_usa_el_cuchillo():
+    world = mundo_grass(3, 1)
+    ranger = cargar("ranger")
+    c = Creature(ranger)
+    world.add_creature(c, 0, 0)
+    c.ammo = 0
+    ff = bicho(world, 1, 0, "fireflies")     # adyacente
+    turno(ranger, c, world)
+    assert ff.health == 100 - 12             # melee de emergencia (no se congela)
+
+
+def test_ranger_kitea_al_enemigo_pegado_con_balas():
+    world = mundo_grass(4, 1)
+    ranger = cargar("ranger")
+    c = Creature(ranger)
+    world.add_creature(c, 2, 0)
+    bicho(world, 3, 0, "fireflies")          # adyacente al este
+    turno(ranger, c, world)
+    assert c.x < 2                           # retrocede para recuperar distancia
+
+
+# ---------------- Baiter ----------------
+
+def _roars(world):
+    return [s for s in world.sounds_current if s[4] == "roar"]
+
+
+def test_baiter_arrastra_la_horda_acercandose_al_firefly():
+    world = mundo_grass(7, 1)
+    baiter = cargar("baiter")
+    c = Creature(baiter)
+    world.add_creature(c, 0, 0)
+    bicho(world, 5, 0, "fireflies")           # firefly al este, dentro de visión (5)
+    for _ in range(8):
+        turno(baiter, c, world)
+        world.swap_sounds()
+    assert c.x > 0                            # se deslizó hacia el firefly (el viejo se quedaba quieto rugiendo)
+
+
+def test_baiter_ruge_con_cadencia_no_cada_turno():
+    world = mundo_grass(9, 9)                  # campo abierto, sin enemigos: ronda rugiendo
+    baiter = cargar("baiter")
+    c = Creature(baiter)
+    world.add_creature(c, 4, 4)
+    rugidos = 0
+    turnos = 12
+    for _ in range(turnos):
+        turno(baiter, c, world)
+        if _roars(world):
+            rugidos += 1
+        world.swap_sounds()
+    assert 0 < rugidos < turnos               # rugió, pero NO en todos los turnos (el viejo rugía siempre)
+
+
+def test_baiter_escapa_del_infectado_adyacente():
+    world = mundo_grass(4, 1)
+    baiter = cargar("baiter")
+    c = Creature(baiter)
+    world.add_creature(c, 2, 0)
+    bicho(world, 3, 0, "cordyceps", infected=1)
+    turno(baiter, c, world)
+    assert c.x < 2                            # escapa del infectado
+
+
+# ---------------- Trapper ----------------
+
+def test_trapper_pone_cepo_hacia_el_enemigo():
+    world = mundo_grass(8, 1)
+    trapper = cargar("trapper")
+    c = Creature(trapper)
+    world.add_creature(c, 4, 0)
+    bicho(world, 1, 0, "fireflies")          # enemigo al OESTE, a media distancia
+    vistos = set()
+    cepo_hacia_enemigo = False
+    for _ in range(15):
+        px = c.x                              # posición antes del turno
+        turno(trapper, c, world)
+        for x in range(8):
+            occ = world.grid.cell_at(x, 0).occupant
+            if isinstance(occ, Trap) and x not in vistos:
+                vistos.add(x)
+                if x < px:                    # lo puso hacia el enemigo (oeste), no al este
+                    cepo_hacia_enemigo = True
+    assert cepo_hacia_enemigo                 # dirigió el cepo al enemigo (el viejo lo ponía fijo al este)
+
+
+def test_trapper_escapa_del_adyacente():
+    world = mundo_grass(4, 1)
+    trapper = cargar("trapper")
+    c = Creature(trapper)
+    world.add_creature(c, 2, 0)
+    bicho(world, 3, 0, "fireflies")          # adyacente
+    turno(trapper, c, world)
+    assert c.x < 2                            # escapa
+
+
+# ---------------- Humo a tres bandas ----------------
+
+def test_tres_facciones_corrida_larga_sin_errores():
+    from world.entities import Refugio, Hive
+    world = mundo_grass(12, 12)
+    world.grid.cell_at(2, 2).occupant = Refugio()
+    world.grid.cell_at(9, 9).occupant = Hive()
+    world.grid.cell_at(6, 6).occupant = Object("Supplies", "$", 100)
+    for nombre, (sx, sy) in [("soldier", (3, 2)), ("scavenger", (2, 3)),
+                             ("runner", (9, 8)), ("clicker", (8, 9)),
+                             ("raider", (6, 1)), ("ranger", (1, 6)),
+                             ("baiter", (6, 10)), ("trapper", (10, 6))]:
+        world.add_creature(Creature(cargar(nombre)), sx, sy)
+    sim = Simulation(world)
+    for _ in range(50):
+        sim.run_tick()
+    assert world.errors == []                 # ningún instinto reventó en 50 ticks a 3 bandas
