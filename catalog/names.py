@@ -12,6 +12,7 @@ PERCEPTIONS = {
     "ally_dist", "ally_dx", "ally_dy",
     "object_dist", "object_dx", "object_dy",
     "spore_dist", "spore_dx", "spore_dy",
+    "supply_dist", "supply_dx", "supply_dy",
     "home_dist", "home_dx", "home_dy",
     "threat_dist", "threat_dx", "threat_dy",
     "roars_near", "last_roar",

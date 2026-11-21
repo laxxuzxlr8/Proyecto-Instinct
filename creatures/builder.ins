@@ -1,12 +1,85 @@
+# Builder: ingeniero de la base; reúne material y levanta murallas junto al Refugio. Nunca pelea.
 creature Builder
 faction fireflies
 health 90
-vision 4
+vision 5
 lifespan 350
 start:
-if enemies_near > 0 goto fortificar
-wait(1)
-goto start
-fortificar:
-build(1, 0, 15)
-goto start
+    if health < 27 goto go_home_rest
+    if enemy_dist > 0 goto flee
+    if roars_near > 0 goto rally
+    if object_dist == 1 goto try_gather
+    if home_dist == 1 goto try_wall
+    if home_dist > 0 goto head_home
+    goto drift
+try_gather:
+    if name(x + object_dx, y + object_dy) == "Rock" goto gather
+    if name(x + object_dx, y + object_dy) == "Tree" goto gather
+    if name(x + object_dx, y + object_dy) == "DeadTree" goto gather
+    goto build_or_home
+gather:
+    consume(object_dx, object_dy, 10, 10)
+    goto start
+build_or_home:
+    if home_dist == 1 goto try_wall
+    if home_dist > 0 goto head_home
+    goto drift
+try_wall:
+    if health < 40 goto drift
+    if free(x + 1, y) goto wall_e
+    if free(x - 1, y) goto wall_w
+    if free(x, y + 1) goto wall_s
+    if free(x, y - 1) goto wall_n
+    goto drift
+wall_e:
+    build(1, 0, 15)
+    goto start
+wall_w:
+    build(-1, 0, 15)
+    goto start
+wall_s:
+    build(0, 1, 15)
+    goto start
+wall_n:
+    build(0, -1, 15)
+    goto start
+flee:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 2
+    goto approach
+rally:
+    if home_dist == 1 goto rest
+    goto head_home
+go_home_rest:
+    if home_dist == 1 goto rest
+    goto head_home
+head_home:
+    if home_dist < 0 goto drift
+    mx = home_dx
+    my = home_dy
+    spd = 1
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start

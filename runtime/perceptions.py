@@ -78,6 +78,20 @@ def _spore_positions(creature, world):
             if world.grid.terrain_at(x, y).spores is not None]
 
 
+def _supply_positions(creature, world):
+    """Casillas en visión ocupadas por un objeto Supplies (el forraje de los fireflies)."""
+    out = []
+    for x, y in _cells_in_vision(creature, world):
+        occ = world.grid.occupant_at(x, y)
+        if occ is None or occ in world.creatures:
+            continue
+        if world.grid.is_hidden(x, y):
+            continue
+        if occ.name == "Supplies":
+            out.append((x, y))
+    return out
+
+
 def _structures(creature, world, mine):
     """Posiciones de estructuras (objetos con owner) en visión. mine=True ->
     owner == mi facción; mine=False -> owner ajeno (ni None ni el mío)."""
@@ -179,6 +193,9 @@ PERCEPTIONS_TABLE = {
     "spore_dist": lambda c, w: _nearest(c, _spore_positions(c, w))[0],
     "spore_dx": lambda c, w: _nearest(c, _spore_positions(c, w))[1],
     "spore_dy": lambda c, w: _nearest(c, _spore_positions(c, w))[2],
+    "supply_dist": lambda c, w: _nearest(c, _supply_positions(c, w))[0],
+    "supply_dx": lambda c, w: _nearest(c, _supply_positions(c, w))[1],
+    "supply_dy": lambda c, w: _nearest(c, _supply_positions(c, w))[2],
     "home_dist": lambda c, w: _nearest(c, _structures(c, w, True))[0],
     "home_dx": lambda c, w: _nearest(c, _structures(c, w, True))[1],
     "home_dy": lambda c, w: _nearest(c, _structures(c, w, True))[2],

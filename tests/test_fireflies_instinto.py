@@ -1,0 +1,213 @@
+"""Comportamiento de los 4 fireflies: economía, cría, aviso y muralla."""
+from world.grid import Grid
+from world.world import World
+from world.entities import Terrain, Object, Creature, Refugio, Barricade
+from language.compiler import compile_creature
+from runtime.turn_context import TurnContext
+from runtime.interpreter import run_turn
+from runtime.simulation import Simulation
+
+
+def mundo_grass(w, h):
+    grid = Grid(w, h, lambda: Terrain("Grass", ".", 100, 2))
+    return World(grid, seed=0)
+
+
+def cargar(nombre):
+    with open(f"creatures/{nombre}.ins", encoding="utf-8") as f:
+        return compile_creature(f.read())
+
+
+def enemigo(world, x, y, faction="cordyceps", infected=1, health=100):
+    sp = compile_creature(
+        f"creature Dummy\nfaction {faction}\nhealth {health}\nvision 3\n"
+        f"lifespan 999\ninfected {infected}\nstart:\nwait(1)\ngoto start\n")
+    c = Creature(sp)
+    world.add_creature(c, x, y)
+    c.health = health
+    return c
+
+
+def turno(species, c, world):
+    run_turn(species.program, c, TurnContext(c, world))
+
+
+# ---------------- Scavenger ----------------
+
+def test_scavenger_cosecha_supplies_adyacente_y_se_cura():
+    world = mundo_grass(4, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    supplies = Object("Supplies", "$", 100)
+    world.grid.cell_at(1, 0).occupant = supplies
+    turno(sca, c, world)
+    assert supplies.reserve == 100 - 15     # consume(supply_dx,supply_dy,15,15)
+    assert c.health == 70 + 15
+
+
+def test_scavenger_no_ataca_las_rocas():
+    world = mundo_grass(4, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    roca = Object("Rock", "#", 100)
+    world.grid.cell_at(1, 0).occupant = roca   # solo una roca, ningún Supplies
+    turno(sca, c, world)
+    assert roca.reserve == 100               # no la tocó (el bug viejo la picaba)
+
+
+def test_scavenger_deposita_su_excedente_en_el_refugio():
+    world = mundo_grass(3, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    c.health = 100                           # 30 de excedente sobre su base (70)
+    refugio = Refugio()
+    world.grid.cell_at(1, 0).occupant = refugio
+    r0 = refugio.reserve
+    turno(sca, c, world)
+    assert refugio.reserve == r0 + 60        # stock 1:2 de 30
+    assert c.health == 70                    # se quedó en su vida base
+
+
+def test_scavenger_huye_del_enemigo():
+    world = mundo_grass(5, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 2, 0)
+    enemigo(world, 4, 0)                      # enemigo al este
+    turno(sca, c, world)
+    assert c.x < 2                           # retrocedió hacia el oeste
+
+
+# ---------------- Soldier ----------------
+
+def test_soldier_pelea_al_rival_humano_adyacente():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 0, 0)
+    rival = enemigo(world, 1, 0, faction="hunters", infected=0)
+    turno(sol, c, world)
+    assert rival.health == 100 - 18          # attack(enemy_dx, enemy_dy, 18)
+
+
+def test_soldier_retrocede_del_infectado_si_esta_debil():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    c.health = 35                            # débil pero no crítico (>25)
+    inf = enemigo(world, 2, 0, faction="cordyceps", infected=1)
+    turno(sol, c, world)
+    assert inf.health == 100                 # no atacó al infectado
+    assert c.x == 0                          # retrocedió al oeste
+
+
+def test_soldier_cria_en_el_refugio():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    world.grid.terrain_at(1, 0).is_shelter = True   # está en refugio
+    turno(sol, c, world)
+    assert len(world.creatures) == 2         # reclutó un soldado
+
+
+def test_soldier_mordido_no_cria():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    world.grid.terrain_at(1, 0).is_shelter = True
+    c.bite_timer = 3                         # está mordido (incubando)
+    turno(sol, c, world)
+    assert len(world.creatures) == 1         # no cría mientras incuba
+
+
+# ---------------- Scout ----------------
+
+def test_scout_ruge_al_ver_enemigo():
+    world = mundo_grass(6, 1)
+    scout = cargar("scout")
+    c = Creature(scout)
+    world.add_creature(c, 0, 0)
+    enemigo(world, 4, 0)
+    turno(scout, c, world)
+    assert any(kind == "roar" for (_, _, _, _, kind) in world.sounds_current)
+
+
+def test_scout_no_cria():
+    world = mundo_grass(7, 7)
+    scout = cargar("scout")
+    c = Creature(scout)
+    world.add_creature(c, 3, 3)             # solo, sin enemigos
+    sim = Simulation(world)
+    for _ in range(8):
+        sim.run_tick()
+    assert len(world.creatures) == 1        # el viejo reclutaba; el nuevo no
+
+
+def test_firefly_oye_alarma_y_va_al_refugio():
+    world = mundo_grass(4, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    world.grid.cell_at(3, 0).occupant = Refugio()   # casa al este
+    world.emit_sound(1, 0, 8, "", "roar")           # rugido de alarma cercano
+    world.swap_sounds()
+    turno(sca, c, world)
+    assert c.x == 2                          # se replegó hacia el Refugio (rally vel 2)
+
+
+# ---------------- Builder ----------------
+
+def test_builder_pica_material_de_una_roca():
+    world = mundo_grass(4, 1)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 0, 0)
+    roca = Object("Rock", "#", 100)
+    world.grid.cell_at(1, 0).occupant = roca
+    turno(bld, c, world)
+    assert roca.reserve == 100 - 10          # consume(object_dx, object_dy, 10, 10)
+
+
+def test_builder_construye_junto_al_refugio():
+    world = mundo_grass(3, 1)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 1, 0)
+    world.grid.cell_at(0, 0).occupant = Refugio()    # casa adyacente al oeste
+    turno(bld, c, world)
+    assert isinstance(world.grid.cell_at(2, 0).occupant, Barricade)   # muro al este
+
+
+def test_builder_huye_y_no_pelea():
+    world = mundo_grass(4, 1)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 2, 0)
+    inf = enemigo(world, 3, 0, faction="cordyceps", infected=1)
+    turno(bld, c, world)
+    assert inf.health == 100                 # nunca ataca
+    assert c.x < 2                           # huye al oeste
+
+
+# ---------------- Humo conjunto ----------------
+
+def test_fireflies_corrida_larga_sin_errores():
+    world = mundo_grass(9, 9)
+    world.grid.cell_at(4, 4).occupant = Refugio()
+    world.grid.terrain_at(4, 4).is_shelter = True   # aura del refugio
+    world.grid.cell_at(6, 4).occupant = Object("Supplies", "$", 100)
+    world.grid.cell_at(2, 2).occupant = Object("Rock", "#", 100)
+    for nombre, (sx, sy) in [("soldier", (3, 4)), ("scavenger", (5, 4)),
+                             ("scout", (4, 3)), ("builder", (4, 5))]:
+        world.add_creature(Creature(cargar(nombre)), sx, sy)
+    enemigo(world, 8, 8, faction="cordyceps", infected=1)
+    sim = Simulation(world)
+    for _ in range(40):
+        sim.run_tick()
+    assert world.errors == []               # ningún instinto reventó
