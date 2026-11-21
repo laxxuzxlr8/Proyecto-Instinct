@@ -182,3 +182,22 @@ def test_trapper_escapa_del_adyacente():
     bicho(world, 3, 0, "fireflies")          # adyacente
     turno(trapper, c, world)
     assert c.x < 2                            # escapa
+
+
+# ---------------- Humo a tres bandas ----------------
+
+def test_tres_facciones_corrida_larga_sin_errores():
+    from world.entities import Refugio, Hive
+    world = mundo_grass(12, 12)
+    world.grid.cell_at(2, 2).occupant = Refugio()
+    world.grid.cell_at(9, 9).occupant = Hive()
+    world.grid.cell_at(6, 6).occupant = Object("Supplies", "$", 100)
+    for nombre, (sx, sy) in [("soldier", (3, 2)), ("scavenger", (2, 3)),
+                             ("runner", (9, 8)), ("clicker", (8, 9)),
+                             ("raider", (6, 1)), ("ranger", (1, 6)),
+                             ("baiter", (6, 10)), ("trapper", (10, 6))]:
+        world.add_creature(Creature(cargar(nombre)), sx, sy)
+    sim = Simulation(world)
+    for _ in range(50):
+        sim.run_tick()
+    assert world.errors == []                 # ningún instinto reventó en 50 ticks a 3 bandas
