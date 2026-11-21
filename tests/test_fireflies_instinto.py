@@ -159,3 +159,37 @@ def test_firefly_oye_alarma_y_va_al_refugio():
     world.swap_sounds()
     turno(sca, c, world)
     assert c.x == 2                          # se replegó hacia el Refugio (rally vel 2)
+
+
+# ---------------- Builder ----------------
+
+def test_builder_pica_material_de_una_roca():
+    world = mundo_grass(4, 1)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 0, 0)
+    roca = Object("Rock", "#", 100)
+    world.grid.cell_at(1, 0).occupant = roca
+    turno(bld, c, world)
+    assert roca.reserve == 100 - 10          # consume(object_dx, object_dy, 10, 10)
+
+
+def test_builder_construye_junto_al_refugio():
+    world = mundo_grass(3, 1)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 1, 0)
+    world.grid.cell_at(0, 0).occupant = Refugio()    # casa adyacente al oeste
+    turno(bld, c, world)
+    assert isinstance(world.grid.cell_at(2, 0).occupant, Barricade)   # muro al este
+
+
+def test_builder_huye_y_no_pelea():
+    world = mundo_grass(4, 1)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 2, 0)
+    inf = enemigo(world, 3, 0, faction="cordyceps", infected=1)
+    turno(bld, c, world)
+    assert inf.health == 100                 # nunca ataca
+    assert c.x < 2                           # huye al oeste
