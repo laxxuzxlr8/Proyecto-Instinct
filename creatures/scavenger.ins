@@ -1,4 +1,4 @@
-# Scavenger: busca suministros y se cura con ellos; huye del peligro.
+# Scavenger: forrajea suministros y abastece el Refugio con su excedente; rehúye el combate.
 creature Scavenger
 faction fireflies
 health 70
@@ -6,20 +6,72 @@ vision 6
 lifespan 500
 start:
     if enemy_dist > 0 goto flee
-    if object_dist == 1 goto harvest
-    if object_dist > 0 goto approach
-    if health < 60 goto graze
-    wait(1)
-    goto start
+    if health < 21 goto go_home_rest
+    if roars_near > 0 goto rally
+    if home_dist == 1 goto try_deposit
+    if health > 95 goto go_home
+    if supply_dist == 1 goto harvest
+    if supply_dist > 0 goto seek_supply
+    if health < 50 goto graze
+    goto drift
 flee:
-    move(-enemy_dx, -enemy_dy, 2)
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 2
+    goto approach
+go_home_rest:
+    if home_dist == 1 goto rest
+    goto head_home
+rally:
+    if home_dist == 1 goto rest
+    goto head_home
+go_home:
+    goto head_home
+try_deposit:
+    amount = health - 70
+    if amount > 0 goto deposit
+    if supply_dist > 0 goto seek_supply
+    goto drift
+deposit:
+    stock(home_dx, home_dy, amount)
     goto start
 harvest:
-    consume(object_dx, object_dy, 15, 15)
+    consume(supply_dx, supply_dy, 15, 15)
     goto start
-approach:
-    move(object_dx, object_dy, 1)
-    goto start
+seek_supply:
+    mx = supply_dx
+    my = supply_dy
+    spd = 1
+    goto approach
 graze:
     consume(0, 0, 5, 5)
+    goto start
+head_home:
+    if home_dist < 0 goto drift
+    mx = home_dx
+    my = home_dy
+    spd = 2
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
     goto start

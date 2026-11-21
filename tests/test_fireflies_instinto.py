@@ -1,0 +1,81 @@
+"""Comportamiento de los 4 fireflies: economía, cría, aviso y muralla."""
+from world.grid import Grid
+from world.world import World
+from world.entities import Terrain, Object, Creature, Refugio, Barricade
+from language.compiler import compile_creature
+from runtime.turn_context import TurnContext
+from runtime.interpreter import run_turn
+from runtime.simulation import Simulation
+
+
+def mundo_grass(w, h):
+    grid = Grid(w, h, lambda: Terrain("Grass", ".", 100, 2))
+    return World(grid, seed=0)
+
+
+def cargar(nombre):
+    with open(f"creatures/{nombre}.ins", encoding="utf-8") as f:
+        return compile_creature(f.read())
+
+
+def enemigo(world, x, y, faction="cordyceps", infected=1, health=100):
+    sp = compile_creature(
+        f"creature Dummy\nfaction {faction}\nhealth {health}\nvision 3\n"
+        f"lifespan 999\ninfected {infected}\nstart:\nwait(1)\ngoto start\n")
+    c = Creature(sp)
+    world.add_creature(c, x, y)
+    c.health = health
+    return c
+
+
+def turno(species, c, world):
+    run_turn(species.program, c, TurnContext(c, world))
+
+
+# ---------------- Scavenger ----------------
+
+def test_scavenger_cosecha_supplies_adyacente_y_se_cura():
+    world = mundo_grass(4, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    supplies = Object("Supplies", "$", 100)
+    world.grid.cell_at(1, 0).occupant = supplies
+    turno(sca, c, world)
+    assert supplies.reserve == 100 - 15     # consume(supply_dx,supply_dy,15,15)
+    assert c.health == 70 + 15
+
+
+def test_scavenger_no_ataca_las_rocas():
+    world = mundo_grass(4, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    roca = Object("Rock", "#", 100)
+    world.grid.cell_at(1, 0).occupant = roca   # solo una roca, ningún Supplies
+    turno(sca, c, world)
+    assert roca.reserve == 100               # no la tocó (el bug viejo la picaba)
+
+
+def test_scavenger_deposita_su_excedente_en_el_refugio():
+    world = mundo_grass(3, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 0, 0)
+    c.health = 100                           # 30 de excedente sobre su base (70)
+    refugio = Refugio()
+    world.grid.cell_at(1, 0).occupant = refugio
+    r0 = refugio.reserve
+    turno(sca, c, world)
+    assert refugio.reserve == r0 + 60        # stock 1:2 de 30
+    assert c.health == 70                    # se quedó en su vida base
+
+
+def test_scavenger_huye_del_enemigo():
+    world = mundo_grass(5, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 2, 0)
+    enemigo(world, 4, 0)                      # enemigo al este
+    turno(sca, c, world)
+    assert c.x < 2                           # retrocedió hacia el oeste
