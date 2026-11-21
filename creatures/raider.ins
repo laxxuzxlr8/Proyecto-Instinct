@@ -1,20 +1,89 @@
+# Raider: saqueador; caza a los rivales de cerca y esquiva a los infectados.
 creature Raider
 faction hunters
 health 70
 vision 5
+hearing 7
 lifespan 350
 start:
-if enemy_dist < 0 goto rastrear
-if health < 20 goto huir
-if enemy_dist > 1 goto cargar
-attack(enemy_dx, enemy_dy, 20)
-goto start
-cargar:
-move(enemy_dx, enemy_dy, 2)
-goto start
-huir:
-move(0 - enemy_dx, 0 - enemy_dy, 2)
-goto start
-rastrear:
-move(sound_dx, sound_dy, 1)
-goto start
+    if health < 21 goto crit
+    if enemy_dist == 1 goto melee
+    if enemy_dist > 0 goto chase_or_evade
+    if supply_dist == 1 and health < 60 goto eat
+    if threat_dist > 0 goto assault
+    if sound_dist > 0 goto track
+    goto drift
+melee:
+    if enemy_infected == 0 goto strike
+    goto back_off
+strike:
+    attack(enemy_dx, enemy_dy, 20)
+    goto start
+back_off:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 1
+    goto approach
+chase_or_evade:
+    if enemy_infected == 0 goto charge
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 1
+    goto approach
+charge:
+    mx = enemy_dx
+    my = enemy_dy
+    spd = 2
+    goto approach
+eat:
+    consume(supply_dx, supply_dy, 10, 15)
+    goto start
+assault:
+    if health < 40 goto drift
+    mx = threat_dx
+    my = threat_dy
+    spd = 1
+    goto approach
+track:
+    mx = sound_dx
+    my = sound_dy
+    spd = 1
+    goto approach
+crit:
+    if supply_dist == 1 goto eat
+    if enemy_dist > 0 goto flee
+    if supply_dist > 0 goto get_supply
+    goto graze
+flee:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 2
+    goto approach
+get_supply:
+    mx = supply_dx
+    my = supply_dy
+    spd = 1
+    goto approach
+graze:
+    consume(0, 0, 5, 5)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start

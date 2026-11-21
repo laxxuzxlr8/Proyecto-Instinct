@@ -1,0 +1,75 @@
+"""Comportamiento de los 4 hunters: cazar fireflies, evadir cordyceps, dilema del arma."""
+from world.grid import Grid
+from world.world import World
+from world.entities import Terrain, Object, Creature, Trap
+from language.compiler import compile_creature
+from runtime.turn_context import TurnContext
+from runtime.interpreter import run_turn
+from runtime.simulation import Simulation
+
+
+def mundo_grass(w, h):
+    grid = Grid(w, h, lambda: Terrain("Grass", ".", 100, 2))
+    return World(grid, seed=0)
+
+
+def cargar(nombre):
+    with open(f"creatures/{nombre}.ins", encoding="utf-8") as f:
+        return compile_creature(f.read())
+
+
+def bicho(world, x, y, faction, infected=0, health=100, vision=3):
+    sp = compile_creature(
+        f"creature Dummy\nfaction {faction}\nhealth {health}\nvision {vision}\n"
+        f"lifespan 999\ninfected {infected}\nstart:\nwait(1)\ngoto start\n")
+    c = Creature(sp)
+    world.add_creature(c, x, y)
+    c.health = health
+    return c
+
+
+def turno(species, c, world):
+    run_turn(species.program, c, TurnContext(c, world))
+
+
+# ---------------- Raider ----------------
+
+def test_raider_ataca_al_firefly_adyacente():
+    world = mundo_grass(3, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 0, 0)
+    ff = bicho(world, 1, 0, "fireflies")
+    turno(raider, c, world)
+    assert ff.health == 100 - 20             # attack(enemy_dx, enemy_dy, 20)
+
+
+def test_raider_retrocede_del_infectado_adyacente():
+    world = mundo_grass(3, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 1, 0)
+    inf = bicho(world, 2, 0, "cordyceps", infected=1)
+    turno(raider, c, world)
+    assert inf.health == 100                 # no muerde-trade
+    assert c.x == 0                          # retrocede (oeste)
+
+
+def test_raider_evita_al_infectado_visible():
+    world = mundo_grass(6, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 2, 0)
+    bicho(world, 4, 0, "cordyceps", infected=1)   # infectado al este, no adyacente
+    turno(raider, c, world)
+    assert c.x < 2                           # se aleja del infectado
+
+
+def test_raider_carga_al_firefly_visible():
+    world = mundo_grass(6, 1)
+    raider = cargar("raider")
+    c = Creature(raider)
+    world.add_creature(c, 0, 0)
+    bicho(world, 4, 0, "fireflies")          # firefly al este
+    turno(raider, c, world)
+    assert c.x == 2                          # carga vel 2 hacia el firefly
