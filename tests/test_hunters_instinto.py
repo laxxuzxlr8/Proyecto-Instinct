@@ -107,3 +107,46 @@ def test_ranger_kitea_al_enemigo_pegado_con_balas():
     bicho(world, 3, 0, "fireflies")          # adyacente al este
     turno(ranger, c, world)
     assert c.x < 2                           # retrocede para recuperar distancia
+
+
+# ---------------- Baiter ----------------
+
+def _roars(world):
+    return [s for s in world.sounds_current if s[4] == "roar"]
+
+
+def test_baiter_arrastra_la_horda_acercandose_al_firefly():
+    world = mundo_grass(7, 1)
+    baiter = cargar("baiter")
+    c = Creature(baiter)
+    world.add_creature(c, 0, 0)
+    bicho(world, 5, 0, "fireflies")           # firefly al este, dentro de visión (5)
+    for _ in range(8):
+        turno(baiter, c, world)
+        world.swap_sounds()
+    assert c.x > 0                            # se deslizó hacia el firefly (el viejo se quedaba quieto rugiendo)
+
+
+def test_baiter_ruge_con_cadencia_no_cada_turno():
+    world = mundo_grass(9, 9)                  # campo abierto, sin enemigos: ronda rugiendo
+    baiter = cargar("baiter")
+    c = Creature(baiter)
+    world.add_creature(c, 4, 4)
+    rugidos = 0
+    turnos = 12
+    for _ in range(turnos):
+        turno(baiter, c, world)
+        if _roars(world):
+            rugidos += 1
+        world.swap_sounds()
+    assert 0 < rugidos < turnos               # rugió, pero NO en todos los turnos (el viejo rugía siempre)
+
+
+def test_baiter_escapa_del_infectado_adyacente():
+    world = mundo_grass(4, 1)
+    baiter = cargar("baiter")
+    c = Creature(baiter)
+    world.add_creature(c, 2, 0)
+    bicho(world, 3, 0, "cordyceps", infected=1)
+    turno(baiter, c, world)
+    assert c.x < 2                            # escapa del infectado

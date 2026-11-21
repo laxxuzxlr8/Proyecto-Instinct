@@ -1,14 +1,61 @@
+# Baiter: cebo viviente; ruge para atraer a la horda y la arrastra hacia los rivales.
 creature Baiter
 faction hunters
 health 50
 vision 5
+hearing 7
 lifespan 350
 start:
-if enemy_dist < 0 goto cebar
-if enemy_dist <= 2 goto escapar
-cebar:
-roar("auxilio")
-goto start
-escapar:
-move(0 - enemy_dx, 0 - enemy_dy, 2)
-goto start
+    if health < 15 goto flee_far
+    if enemy_dist == 1 goto escape
+    if enemy_dist > 0 goto lure
+    goto roam_roar
+lure:
+    if enemy_infected == 0 goto bait_firefly
+    goto bait_infected
+bait_firefly:
+    if random % 2 == 0 goto roar_now
+    mx = enemy_dx
+    my = enemy_dy
+    spd = 1
+    goto approach
+bait_infected:
+    if random % 2 == 0 goto roar_now
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 1
+    goto approach
+roar_now:
+    roar("auxilio")
+    goto start
+roam_roar:
+    if random % 3 == 0 goto roar_now
+    goto drift
+escape:
+    mx = -enemy_dx
+    my = -enemy_dy
+    spd = 2
+    goto approach
+flee_far:
+    if enemy_dist > 0 goto escape
+    goto drift
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
+    goto start
