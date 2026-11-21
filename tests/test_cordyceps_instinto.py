@@ -78,3 +78,25 @@ def test_runner_critico_va_hacia_las_esporas():
     world.grid.terrain_at(3, 0).spores = SporeContamination()   # esporas visibles
     turno(runner, c, world)
     assert c.x == 1                         # se movió un paso hacia las esporas (+x)
+
+
+# ---------------- Stalker ----------------
+
+def test_stalker_golpea_al_adyacente():
+    world = mundo_grass(4, 1)
+    stalker = cargar("stalker")
+    c = Creature(stalker)
+    world.add_creature(c, 0, 0)
+    enemy = enemigo_pasivo(world, 1, 0)
+    turno(stalker, c, world)
+    assert enemy.health == 100 - 20          # attack(enemy_dx, enemy_dy, 20)
+
+
+def test_stalker_acecha_al_enemigo_visible_un_paso():
+    world = mundo_grass(6, 1)
+    stalker = cargar("stalker")
+    c = Creature(stalker)
+    world.add_creature(c, 0, 0)
+    enemigo_pasivo(world, 3, 0)              # visible (vision 5), sin ruido
+    turno(stalker, c, world)
+    assert (c.x, c.y) == (1, 0)             # vel 1 hacia el enemigo (antes lo ignoraba)

@@ -1,4 +1,4 @@
-# Stalker: casi ciego; acecha el ruido en silencio y embosca de cerca.
+# Stalker: casi ciego de lejos; acecha en silencio y embosca de cerca.
 creature Stalker
 faction cordyceps
 health 60
@@ -8,12 +8,57 @@ lifespan 300
 infected 1
 start:
     if enemy_dist == 1 goto strike
-    if sound_dist > 0 goto stalk
-    wait(1)
-    goto start
+    if health < 18 goto maybe_heal
+after_heal:
+    if enemy_dist > 0 goto stalk_enemy
+    if sound_dist > 0 goto stalk_sound
+    if threat_dist > 0 goto approach_threat
+    goto drift
+maybe_heal:
+    if spore_dist < 0 goto after_heal
+    if spore_dist == 0 goto rest
+    mx = spore_dx
+    my = spore_dy
+    spd = 1
+    goto approach
 strike:
     attack(enemy_dx, enemy_dy, 20)
     goto start
-stalk:
-    move(sound_dx, sound_dy, 1)
+stalk_enemy:
+    mx = enemy_dx
+    my = enemy_dy
+    spd = 1
+    goto approach
+stalk_sound:
+    mx = sound_dx
+    my = sound_dy
+    spd = 1
+    goto approach
+approach_threat:
+    mx = threat_dx
+    my = threat_dy
+    spd = 1
+    goto approach
+rest:
+    wait(1)
+    goto start
+approach:
+    if free(x + mx, y + my) == 0 goto detour
+    move(mx, my, spd)
+    goto start
+detour:
+    if mx == 0 goto try_vert
+    if free(x + mx, y) goto step_horiz
+try_vert:
+    if my == 0 goto drift
+    if free(x, y + my) goto step_vert
+    goto drift
+step_horiz:
+    move(mx, 0, 1)
+    goto start
+step_vert:
+    move(0, my, 1)
+    goto start
+drift:
+    move(random % 3 - 1, random % 3 - 1, 1)
     goto start
