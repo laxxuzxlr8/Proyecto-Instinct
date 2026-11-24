@@ -175,3 +175,21 @@ def test_un_terreno_no_puede_declarar_el_char_reservado():
 def test_un_objeto_no_puede_declarar_el_char_reservado():
     with pytest.raises(LoadError):
         load_object("object Hueco\nchar -\nresource_max 30\n")
+
+
+def test_load_object_hive_con_spread_radius():
+    from world.entities import Hive
+    hive = load_object("object Hive\nchar H\nresource_max 60\nspread_radius 3\n", "hive.ob")
+    assert isinstance(hive, Hive)
+    assert hive.spread_radius == 3
+
+
+def test_load_object_hive_sin_spread_radius_usa_default():
+    from world.entities import Hive
+    hive = load_object("object Hive\nchar H\nresource_max 60\n", "hive.ob")
+    assert hive.spread_radius == 2
+
+
+def test_load_object_clave_desconocida_en_objeto_generico():
+    with pytest.raises(LoadError):
+        load_object("object Rock\nchar #\nresource_max 100\nspread_radius 3\n", "rock.ob")

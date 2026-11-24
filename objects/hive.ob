@@ -2,3 +2,4 @@
 object Hive
 char H
 resource_max 60
+spread_radius 2
