@@ -1,9 +1,15 @@
 """Tests de cota del balance de esporas: que la contaminación quede acotada a una
 fuente viva (el Hive) y se reseque sola cuando esta muere, sin inundar el mapa."""
-from world.entities import Terrain, Hive, apply_spores
+from world.entities import Terrain, Hive, Creature, apply_spores
 from world.grid import Grid
 from world.world import World
 from runtime.simulation import Simulation
+from language.compiler import compile_creature
+
+
+def _cargar(nombre):
+    with open(f"creatures/{nombre}.ins", encoding="utf-8") as f:
+        return compile_creature(f.read())
 
 
 def grass():
@@ -57,3 +63,34 @@ def test_humo_brote_sin_errores_de_runtime():
     w.grid.cell_at(6, 6).occupant = Hive(spread_radius=2)
     Simulation(w).run(90)
     assert w.errors == []                          # el bucle de terreno/objetos corre sin reventar
+
+
+def _cuenta(w, faccion):
+    return sum(1 for c in w.creatures if c.faction == faccion)
+
+
+def test_el_brote_dispara_la_infeccion_pero_es_frenable():
+    sp = {n: _cargar(n) for n in ("runner", "stalker", "soldier", "scout", "scavenger")}
+    w = World(Grid(20, 20, grass), seed=3)
+    w.grid.cell_at(6, 10).occupant = Hive(spread_radius=2)
+    for (x, y) in ((9, 9), (9, 11)):
+        w.add_creature(Creature(sp["runner"]), x, y)
+    w.add_creature(Creature(sp["stalker"]), 10, 10)
+    for especie, x, y in (("soldier", 13, 9), ("soldier", 13, 11), ("scout", 14, 10),
+                          ("scavenger", 15, 9), ("soldier", 12, 10)):
+        w.add_creature(Creature(sp[especie]), x, y)
+
+    sim = Simulation(w)
+    previas = _cuenta(w, "cordyceps")
+    disparo = False
+    for _ in range(60):
+        sim.run(1)
+        ahora = _cuenta(w, "cordyceps")
+        if ahora > previas:            # los cordyceps NO se reproducen: crecer = conversion/reanimacion
+            disparo = True
+        previas = ahora
+
+    assert disparo                                  # la infeccion dispara de verdad
+    assert _cuenta(w, "fireflies") >= 1             # pero es frenable: algun humano sobrevive
+    assert _contar_esporas(w) <= 60                 # regresion 5a: esporas acotadas
+    assert w.errors == []
