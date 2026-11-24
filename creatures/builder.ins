@@ -5,6 +5,7 @@ health 90
 vision 5
 lifespan 350
 start:
+    if contaminated(x, y) goto flee_spores
     if health < 27 goto go_home_rest
     if enemy_dist > 0 goto flee
     if roars_near > 0 goto rally
@@ -87,20 +88,39 @@ breed_n:
     goto start
 approach:
     if free(x + mx, y + my) == 0 goto detour
+    if contaminated(x + mx, y + my) goto detour
     move(mx, my, spd)
     goto start
 detour:
     if mx == 0 goto try_vert
-    if free(x + mx, y) goto step_horiz
+    if free(x + mx, y) and contaminated(x + mx, y) == 0 goto step_horiz
 try_vert:
     if my == 0 goto drift
-    if free(x, y + my) goto step_vert
+    if free(x, y + my) and contaminated(x, y + my) == 0 goto step_vert
     goto drift
 step_horiz:
     move(mx, 0, 1)
     goto start
 step_vert:
     move(0, my, 1)
+    goto start
+flee_spores:
+    if free(x + 1, y) and contaminated(x + 1, y) == 0 goto out_e
+    if free(x, y + 1) and contaminated(x, y + 1) == 0 goto out_s
+    if free(x - 1, y) and contaminated(x - 1, y) == 0 goto out_w
+    if free(x, y - 1) and contaminated(x, y - 1) == 0 goto out_n
+    goto drift
+out_e:
+    move(1, 0, 2)
+    goto start
+out_s:
+    move(0, 1, 2)
+    goto start
+out_w:
+    move(-1, 0, 2)
+    goto start
+out_n:
+    move(0, -1, 2)
     goto start
 drift:
     move(random % 3 - 1, random % 3 - 1, 1)

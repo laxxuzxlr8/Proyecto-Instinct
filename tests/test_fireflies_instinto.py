@@ -1,7 +1,7 @@
 """Comportamiento de los 4 fireflies: economía, cría, aviso y muralla."""
 from world.grid import Grid
 from world.world import World
-from world.entities import Terrain, Object, Creature, Refugio, Barricade
+from world.entities import Terrain, Object, Creature, Refugio, Barricade, Corpse, apply_spores
 from language.compiler import compile_creature
 from runtime.turn_context import TurnContext
 from runtime.interpreter import run_turn
@@ -30,6 +30,34 @@ def enemigo(world, x, y, faction="cordyceps", infected=1, health=100):
 
 def turno(species, c, world):
     run_turn(species.program, c, TurnContext(c, world))
+
+
+# ---------------- Esquiva de esporas (los 8 humanos) ----------------
+
+def test_humano_esquiva_la_casilla_contaminada_al_moverse():
+    world = mundo_grass(5, 5)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 1, 1)
+    apply_spores(world.grid.terrain_at(2, 2))     # destino diagonal, contaminado
+    c.variables["mx"] = 1
+    c.variables["my"] = 1
+    c.variables["spd"] = 1
+    c.pc = bld.program.labels["approach"]          # fuerza el idioma de movimiento
+    turno(bld, c, world)
+    assert (c.x, c.y) == (2, 1)                     # rodeó por un eje a casilla limpia
+    assert world.grid.terrain_at(c.x, c.y).spores is None
+
+
+def test_humano_sale_de_las_esporas_si_esta_dentro():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 1, 0)
+    apply_spores(world.grid.terrain_at(1, 0))      # está sobre esporas
+    turno(sol, c, world)
+    assert (c.x, c.y) != (1, 0)                     # dio un paso para salir
+    assert world.grid.terrain_at(c.x, c.y).spores is None
 
 
 # ---------------- Scavenger ----------------
