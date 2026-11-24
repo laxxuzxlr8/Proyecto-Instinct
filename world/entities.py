@@ -90,6 +90,7 @@ class Terrain(Entity):
 
 class Object(Entity):
     walkable = False
+    EXTRA_INT_KEYS = {}      # claves enteras opcionales propias de la clase, cargables del .ob
 
     def __init__(self, name, char, resource_max):
         super().__init__(name, reserve=resource_max)
@@ -356,29 +357,36 @@ class Refugio(Object):
 
 
 class Hive(Object):
-    """Nido de esporas cordyceps: mientras vive mantiene contaminado su entorno
-    sembrando esporas en las casillas adyacentes (lo hace World.project_object_fields).
-    Al derribarlo (reserve<=0, lo retira cull_dead_objects) deja de sembrar."""
-    SPREAD_RADIUS = 1
+    """Nido de esporas cordyceps: mientras vive mantiene contaminado y reforzado su
+    entorno dentro de un radio (lo hace World.project_object_fields cada tick). Al
+    derribarlo (reserve<=0, lo retira cull_dead_objects) deja de reforzar y la zona
+    se reseca sola por decaimiento."""
+    SPREAD_RADIUS = 2        # radio de contaminación por defecto
+    EXTRA_INT_KEYS = {"spread_radius": SPREAD_RADIUS}
 
-    def __init__(self, name="Hive", char="H", resource_max=60):
+    def __init__(self, name="Hive", char="H", resource_max=60, spread_radius=SPREAD_RADIUS):
         super().__init__(name, char, resource_max)
         self.owner = "cordyceps"
+        self.spread_radius = spread_radius
 
     def clone(self):
-        return Hive(self.name, self.char, self.resource_max)
+        return Hive(self.name, self.char, self.resource_max, self.spread_radius)
 
     def project_field(self, world, x, y):
-        """Siembra esporas en las casillas adyacentes (radio SPREAD_RADIUS) que sean
-        infectables y no tengan ya esporas; el mundo lo recalcula cada tick, así que
-        mientras el nido viva su entorno se mantiene contaminado."""
-        r = self.SPREAD_RADIUS
+        """Siembra esporas en las casillas infectables de su radio sin ellas y marca
+        como reforzadas todas las del radio, para que no decaigan mientras viva. El
+        mundo lo recalcula cada tick: al morir el nido, deja de reforzar."""
+        r = self.spread_radius
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
                 if dx == 0 and dy == 0:
                     continue
                 nx, ny = x + dx, y + dy
-                if world.grid.in_bounds(nx, ny):
-                    vecina = world.grid.terrain_at(nx, ny)
-                    if vecina.infectable_now and vecina.spores is None:
-                        apply_spores(vecina)
+                if not world.grid.in_bounds(nx, ny):
+                    continue
+                vecina = world.grid.terrain_at(nx, ny)
+                if not vecina.infectable_now:
+                    continue
+                if vecina.spores is None:
+                    apply_spores(vecina)
+                vecina.spores.reinforced = True

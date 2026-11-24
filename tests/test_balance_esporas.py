@@ -15,3 +15,11 @@ def test_project_object_fields_apaga_reinforced_sin_fuente():
     w.grid.terrain_at(0, 0).spores.reinforced = True   # como si una fuente la hubiera reforzado
     w.project_object_fields()                          # no hay Hive: debe quedar apagada
     assert w.grid.terrain_at(0, 0).spores.reinforced is False
+
+
+def test_project_object_fields_el_hive_reforza_su_radio():
+    w = World(Grid(5, 5, grass))
+    w.grid.cell_at(2, 2).occupant = Hive(spread_radius=1)
+    w.project_object_fields()
+    assert w.grid.terrain_at(2, 2).spores is None              # la suya no
+    assert w.grid.terrain_at(1, 2).spores.reinforced is True   # vecina reforzada

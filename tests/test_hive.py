@@ -7,11 +7,23 @@ def grass():
     return Terrain("Grass", ".", 100, 2)
 
 
-def test_hive_es_objeto_con_char_y_radio():
+def test_hive_es_objeto_con_char_y_radio_por_defecto():
     h = Hive()
     assert isinstance(h, Object)
     assert (h.name, h.char) == ("Hive", "H")
-    assert h.reserve == 60 and Hive.SPREAD_RADIUS == 1
+    assert h.reserve == 60 and h.spread_radius == 2
+
+
+def test_hive_radio_configurable():
+    h = Hive(spread_radius=3)
+    assert h.spread_radius == 3
+    assert h.clone().spread_radius == 3          # el clon conserva el radio (Prototype)
+
+
+def test_hive_refuerza_las_esporas_de_su_radio():
+    w = World(Grid(3, 3, grass))
+    Hive(spread_radius=1).project_field(w, 1, 1)
+    assert w.grid.terrain_at(0, 1).spores.reinforced is True   # sembrada y reforzada
 
 
 def test_hive_siembra_esporas_en_las_adyacentes_no_en_la_suya():
