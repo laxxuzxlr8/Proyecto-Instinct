@@ -172,9 +172,11 @@ class SporeContamination:
     SPREAD_CHANCE = 0.15
     MAX_DENSITY = 100
     REGEN = 5
+    DECAY = 8
 
     def __init__(self, density=MAX_DENSITY):
         self.density = density
+        self.reinforced = False       # una fuente la ha reforzado este tick (transitorio)
 
     def damage(self, amount):
         self.density -= amount
@@ -209,15 +211,21 @@ class SporeContamination:
         return world.rng.choice(candidates)
 
     def on_tick(self, world, x, y):
-        """Afecta al ocupante, regenera su densidad y pide (diferido) propagarse a
-        una vecina o limpiarse si la han combatido hasta agotarla."""
+        """Afecta al ocupante, actualiza la densidad (regenera si una fuente la
+        refuerza este tick, si no decae) y pide (diferido) propagarse a una vecina
+        o limpiarse. Solo las reforzadas propagan: así la mancha queda acotada al
+        radio de la fuente viva y se reseca sola cuando esta muere."""
         self._affect_occupant(world, x, y)
-        self.density = min(self.density + self.REGEN, self.MAX_DENSITY)
+        if self.reinforced:
+            self.density = min(self.density + self.REGEN, self.MAX_DENSITY)
+        else:
+            self.density -= self.DECAY
         if self.density <= 0:
             return [("clean", x, y)]
-        target = self._spread_target(world, x, y)
-        if target is not None:
-            return [("contaminate", target[0], target[1])]
+        if self.reinforced:
+            target = self._spread_target(world, x, y)
+            if target is not None:
+                return [("contaminate", target[0], target[1])]
         return None
 
 

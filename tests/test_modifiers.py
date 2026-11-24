@@ -105,6 +105,7 @@ def test_on_tick_limpia_cuando_la_densidad_se_agota():
 def test_on_tick_siembra_una_vecina():
     w = World(Grid(3, 3, _suelo), seed=1)
     t = w.grid.terrain_at(1, 1); apply_spores(t)
+    t.spores.reinforced = True                   # una fuente la mantiene (solo reforzadas propagan)
     t.spores.SPREAD_CHANCE = 1.0                 # fuerza la siembra (instancia)
     ops = t.on_tick(w, 1, 1)
     assert len(ops) == 1 and ops[0][0] == "contaminate"
@@ -118,7 +119,8 @@ def test_on_tick_no_siembra_sobre_refugio():
     w = World(Grid(3, 3, shelter_floor), seed=1)
     t = w.grid.terrain_at(1, 1)
     t.is_shelter = False; t.infectable = True    # solo la del centro es contaminable
-    apply_spores(t); t.spores.SPREAD_CHANCE = 1.0
+    apply_spores(t); t.spores.reinforced = True  # reforzada: aun así no hay vecina válida
+    t.spores.SPREAD_CHANCE = 1.0
     assert t.on_tick(w, 1, 1) is None            # las vecinas son refugio (no infectable)
 
 
@@ -136,6 +138,7 @@ def test_end_of_tick_aplica_esporas_a_quien_esta_encima():
 def test_end_of_tick_propaga_y_limpia():
     w = World(Grid(3, 3, _suelo), seed=1)
     t = w.grid.terrain_at(1, 1); apply_spores(t)
+    t.spores.reinforced = True                   # una fuente la mantiene (solo reforzadas propagan)
     t.spores.SPREAD_CHANCE = 1.0
     w.tick_terrain()
     contaminadas = sum(1 for y in range(3) for x in range(3)
@@ -145,6 +148,41 @@ def test_end_of_tick_propaga_y_limpia():
     tt = w2.grid.terrain_at(0, 0); apply_spores(tt); tt.spores.density = -10
     w2.tick_terrain()
     assert tt.spores is None                         # densidad agotada -> limpiada
+
+
+def _mundo_1x1():
+    return World(Grid(1, 1, lambda: Terrain("Grass", ".", 100, 2)))
+
+
+def test_esporas_no_reforzadas_decaen_y_se_limpian():
+    w = _mundo_1x1()
+    apply_spores(w.grid.terrain_at(0, 0))
+    spores = w.grid.terrain_at(0, 0).spores
+    spores.reinforced = False
+    spores.density = 10
+    assert spores.on_tick(w, 0, 0) is None        # 10 - DECAY(8) = 2, sigue viva
+    assert spores.density == 2
+    assert spores.on_tick(w, 0, 0) == [("clean", 0, 0)]   # 2 - 8 <= 0, se limpia
+
+
+def test_esporas_reforzadas_regeneran():
+    w = _mundo_1x1()
+    apply_spores(w.grid.terrain_at(0, 0))
+    spores = w.grid.terrain_at(0, 0).spores
+    spores.reinforced = True
+    spores.density = 50
+    spores.on_tick(w, 0, 0)
+    assert spores.density == 55                   # 50 + REGEN(5)
+
+
+def test_solo_las_reforzadas_propagan():
+    w = World(Grid(3, 3, lambda: Terrain("Grass", ".", 100, 2)), seed=1)
+    apply_spores(w.grid.terrain_at(1, 1))
+    spores = w.grid.terrain_at(1, 1).spores
+    spores.density = 50
+    spores.reinforced = False
+    spores.SPREAD_CHANCE = 1.0                     # aunque el azar diera verde...
+    assert spores.on_tick(w, 1, 1) is None         # ...sin refuerzo no propaga
 
 
 def test_is_sheltered_y_infectable_now():
