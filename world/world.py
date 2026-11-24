@@ -156,7 +156,10 @@ class World:
         proyectar y su zona se apaga sola; dos emisores solapados se combinan."""
         for y in range(self.grid.height):
             for x in range(self.grid.width):
-                self.grid.terrain_at(x, y).shelter_projected = False
+                terrain = self.grid.terrain_at(x, y)
+                terrain.shelter_projected = False
+                if terrain.spores is not None:
+                    terrain.spores.reinforced = False
         for y in range(self.grid.height):
             for x in range(self.grid.width):
                 occ = self.grid.occupant_at(x, y)
