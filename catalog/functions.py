@@ -69,4 +69,23 @@ class Free(Function):
         return 1 if world.grid.is_free(x, y) else 0
 
 
-BASE_FUNCTIONS = [See, Name, Free]
+class Contaminated(Function):
+    """Dice si la casilla (x, y) tiene esporas AHORA: 1 si está en la visión de la
+    criatura, dentro del mapa y su terreno está contaminado; 0 si no (fuera de
+    visión o de mapa -> 0). Permite esquivar las esporas antes de pisarlas, como
+    'free' permite esquivar lo no pisable; 'see'/'name' no sirven porque ven una
+    casilla con esporas como GROUND / el nombre del suelo (las esporas son un
+    modificador del terreno)."""
+    name = "contaminated"
+    arity = 2
+
+    def evaluate(self, creature, world, args, location):
+        x, y = args
+        if _distance(creature, x, y) > creature.vision:
+            return 0
+        if not world.grid.in_bounds(x, y):
+            return 0
+        return 1 if world.grid.terrain_at(x, y).spores is not None else 0
+
+
+BASE_FUNCTIONS = [See, Name, Free, Contaminated]
