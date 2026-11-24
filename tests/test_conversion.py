@@ -21,6 +21,18 @@ def make(w=3, h=3, seed=0):
     return World(Grid(w, h, asphalt), seed=seed)
 
 
+def test_corpse_tiene_reserva_destruible_con_coste():
+    w = make()
+    corpse = Corpse(_species())
+    assert corpse.reserve == 20                 # coste real, no 1 HP
+    corpse.damage(8)
+    assert corpse.reserve == 12                 # un golpe pequeño no lo destruye
+    w.grid.cell_at(1, 1).occupant = corpse
+    corpse.damage(12)                           # acumular hasta agotar
+    w.cull_dead_objects()
+    assert w.grid.occupant_at(1, 1) is None     # destruido -> no reanimará
+
+
 def test_tick_objects_reanima_un_cadaver_agotado():
     w = make()
     sp = _species()

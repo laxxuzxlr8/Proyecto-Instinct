@@ -249,13 +249,15 @@ TERRAIN_MODIFIERS = {"*": apply_spores, "_": apply_shelter}
 
 
 RAISE_TICKS = 8        # ticks que tarda un cadáver en reanimar
+CORPSE_RESERVE = 20    # vida del cadáver: rematarlo (para que no reanime) cuesta golpes
 
 
 class Corpse(Object):
     """Cadáver de un humano caído ante un cordyceps: tras unos ticks reanima en
-    una criatura de la especie que lo mató."""
+    una criatura de la especie que lo mató. Se le puede atacar para destruirlo
+    antes (cull_dead_objects lo retira a reserva <= 0) y evitar la reanimación."""
     def __init__(self, species_to_raise, raise_timer=RAISE_TICKS):
-        super().__init__("Corpse", "%", resource_max=1)
+        super().__init__("Corpse", "%", resource_max=CORPSE_RESERVE)
         self.species_to_raise = species_to_raise
         self.raise_timer = raise_timer
 
