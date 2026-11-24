@@ -108,11 +108,12 @@ def test_try_bite_arranca_incubacion_y_avisa():
     atacante = Creature(_species(name="Runner", infected=1))
     victima = Creature(_species(name="Soldier", faction="fireflies", infected=0))
     w.add_creature(victima, 1, 1)
+    original = W.BITE_CHANCE
     W.BITE_CHANCE = 1.0                        # fuerza la mordida
     try:
         w.try_bite(atacante, victima)
     finally:
-        W.BITE_CHANCE = 0.5
+        W.BITE_CHANCE = original
     assert victima.bite_timer == W.INCUBATION_TICKS
     assert victima.pending_species is atacante.species
     assert any("mord" in text for (_name, text) in w.log)
@@ -138,11 +139,12 @@ def test_strike_no_mortal_de_cordyceps_muerde_al_humano():
     humano = Creature(_species(name="Soldier", faction="fireflies", infected=0, health=50))
     w.add_creature(cordyceps, 1, 1)
     w.add_creature(humano, 2, 1)
+    original = W.BITE_CHANCE
     W.BITE_CHANCE = 1.0
     try:
         Consume().apply(cordyceps, w, [1, 0, 5, 0], None)   # daño 5: sobrevive
     finally:
-        W.BITE_CHANCE = 0.5
+        W.BITE_CHANCE = original
     assert humano in w.creatures and humano.bite_timer == W.INCUBATION_TICKS
 
 

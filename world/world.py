@@ -9,8 +9,8 @@ import random
 from world.entities import Creature, Corpse, Barricade, Trap, SporeContamination
 from runtime.noise import ROAR_LOUDNESS, SHOOT_LOUDNESS
 
-BITE_CHANCE = 0.5          # probabilidad de que un golpe no mortal de cordyceps muerda
-INCUBATION_TICKS = 5       # ticks desde la mordida hasta la conversión
+BITE_CHANCE = 0.3          # probabilidad de que un golpe no mortal de cordyceps muerda
+INCUBATION_TICKS = 7       # ticks desde la mordida hasta la conversión
 
 
 class World:
