@@ -9,6 +9,7 @@ start:
     if contaminated(x, y) goto flee_spores
     if health < 21 goto crit
     if enemy_dist == 1 goto melee
+    if object_dist == 1 and name(x + object_dx, y + object_dy) == "Corpse" goto smash
     if enemy_dist > 0 goto chase_or_evade
     if supply_dist == 1 and health < 60 goto eat
     if threat_dist > 0 goto assault
@@ -67,6 +68,9 @@ get_supply:
     goto approach
 graze:
     consume(0, 0, 5, 5)
+    goto start
+smash:
+    attack(object_dx, object_dy, 20)
     goto start
 approach:
     if free(x + mx, y + my) == 0 goto detour

@@ -8,6 +8,7 @@ start:
     if contaminated(x, y) goto flee_spores
     if health < 25 goto go_home_rest
     if enemy_dist == 1 goto melee
+    if object_dist == 1 and name(x + object_dx, y + object_dy) == "Corpse" goto smash
     if roars_near > 0 goto rally
     if enemy_dist > 0 goto engage
     if threat_dist > 0 goto assault
@@ -81,6 +82,9 @@ head_home:
     goto approach
 rest:
     wait(1)
+    goto start
+smash:
+    attack(object_dx, object_dy, 20)
     goto start
 approach:
     if free(x + mx, y + my) == 0 goto detour

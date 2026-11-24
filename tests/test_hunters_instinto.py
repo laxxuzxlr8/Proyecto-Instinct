@@ -1,7 +1,7 @@
 """Comportamiento de los 4 hunters: cazar fireflies, evadir cordyceps, dilema del arma."""
 from world.grid import Grid
 from world.world import World
-from world.entities import Terrain, Object, Creature, Trap
+from world.entities import Terrain, Object, Creature, Trap, Corpse
 from language.compiler import compile_creature
 from runtime.turn_context import TurnContext
 from runtime.interpreter import run_turn
@@ -33,6 +33,17 @@ def turno(species, c, world):
 
 
 # ---------------- Raider ----------------
+
+def test_raider_remata_cadaver_adyacente():
+    world = mundo_grass(3, 1)
+    rai = cargar("raider")
+    c = Creature(rai)
+    world.add_creature(c, 0, 0)
+    corpse = Corpse(rai)
+    world.grid.cell_at(1, 0).occupant = corpse
+    turno(rai, c, world)
+    assert corpse.reserve < 20                   # lo golpea para que no reanime
+
 
 def test_raider_ataca_al_firefly_adyacente():
     world = mundo_grass(3, 1)

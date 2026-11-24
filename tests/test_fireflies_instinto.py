@@ -60,6 +60,17 @@ def test_humano_sale_de_las_esporas_si_esta_dentro():
     assert world.grid.terrain_at(c.x, c.y).spores is None
 
 
+def test_soldier_remata_cadaver_adyacente():
+    world = mundo_grass(3, 1)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 0, 0)
+    corpse = Corpse(sol)
+    world.grid.cell_at(1, 0).occupant = corpse
+    turno(sol, c, world)
+    assert corpse.reserve < 20                   # lo golpea para que no reanime
+
+
 # ---------------- Scavenger ----------------
 
 def test_scavenger_cosecha_supplies_adyacente_y_se_cura():
