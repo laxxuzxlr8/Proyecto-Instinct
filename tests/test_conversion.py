@@ -92,6 +92,13 @@ def test_strike_mortal_de_cordyceps_deja_cadaver():
     assert isinstance(w.grid.occupant_at(2, 1), Corpse)
 
 
+def test_convert_to_adopta_el_nombre_de_la_nueva_especie():
+    victima = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    assert victima.name == "Soldier"
+    victima.convert_to(_species(name="Runner"))
+    assert victima.name == "Runner"               # ya no arrastra el nombre viejo
+
+
 def test_advance_infections_convierte_al_expirar_el_contador():
     w = make()
     monstruo = _species(name="Runner", infected=1)

@@ -157,6 +157,7 @@ class Creature(Entity):
         """Se transforma en el sitio en otra especie (p. ej. al completarse una
         mordida): cambia la especie de referencia y reinicia su ejecución."""
         self.species = species
+        self.name = species.name           # adopta el nombre de la nueva especie (se ve en name(x,y) y el feed)
         self.pc = 0
         self.variables = {}
         self.infected = 1
