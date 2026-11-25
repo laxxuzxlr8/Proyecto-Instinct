@@ -24,6 +24,9 @@ LOG_COLORS = {                 # color del feed por tipo de evento
 
 
 class Renderer:
+    FX_COLORS = {"death": (120, 120, 120), "birth": (235, 235, 210),
+                 "poof": (170, 150, 120), "convert": (120, 200, 90)}
+
     def __init__(self, layout, theme, sprites=None):
         self.layout = layout
         self.theme = theme
@@ -37,12 +40,13 @@ class Renderer:
         if isinstance(self.sprites, SpriteCache):
             self.sprites = SpriteCache(tile_w=self.layout.TILE_W)
 
-    def build_scene(self, world, animator=None):
+    def build_scene(self, world, animator=None, effects=None):
         """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
         profundidad (y-sorting). Las criaturas se dibujan en su posición
-        interpolada (flotante) si hay animator; si no, en su casilla entera.
-        Devuelve una lista de órdenes de dibujo."""
+        interpolada (flotante) si hay animator, con su tinte de efectos si lo hay;
+        al final se añaden los overlays transitorios encima de todo. Devuelve una
+        lista de órdenes de dibujo."""
         grid = world.grid
         scene = []
         celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
@@ -71,9 +75,9 @@ class Renderer:
             if occ is not None and occ not in world.creatures:
                 okey = object_sprite_key(occ.name)   # None si el objeto no tiene arte
                 depth_items.append((x + y, y, 0, ("billboard", okey if self.sprites.get(okey) else None,
-                                                  self.theme.object_color(occ.name), cx, cy, "object", False)))
+                                                  self.theme.object_color(occ.name), cx, cy, "object", False, None)))
             if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
-                depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover", False)))
+                depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover", False, None)))
             if grid.terrain_at(x, y).spores is not None:
                 depth_items.append((x + y, y, 2, ("spores", "spores" if self.sprites.get("spores") else None,
                                                   self.theme.terrain_color("Spores"), cx, cy)))
@@ -81,11 +85,16 @@ class Renderer:
             gx, gy = self._creature_pos(occ, animator)
             cx, cy = self.layout.project(gx, gy)
             ckey = creature_sprite_key(occ.species.name)   # None si la especie no tiene arte
+            tint = effects.tint_of(occ) if effects is not None else None
             depth_items.append((gx + gy, gy, 0, ("billboard", ckey if self.sprites.get(ckey) else None,
                                                  self.theme.faction_color(occ.faction), cx, cy, "creature",
-                                                 self._creature_flip(occ, animator))))
+                                                 self._creature_flip(occ, animator), tint)))
         for item in sorted(depth_items, key=lambda b: (b[0], b[1], b[2])):
             scene.append(item[3])
+        if effects is not None:        # overlays transitorios: pasada final, encima de todo
+            for kind, gx, gy, progreso in effects.overlays():
+                cx, cy = self.layout.project(gx, gy)
+                scene.append(("fx", kind, cx, cy, progreso))
         return scene
 
     def _creature_pos(self, creature, animator):
@@ -114,9 +123,12 @@ class Renderer:
             elif cmd[0] in ("shelter", "spores"):
                 _tag, key, color, cx, cy = cmd
                 self._paint_overlay(surface, key, color, cx, cy)
+            elif cmd[0] == "fx":
+                _tag, kind, cx, cy, progreso = cmd
+                self._paint_fx(surface, kind, cx, cy, progreso)
             else:  # billboard
-                _tag, key, color, cx, cy, kind, flip = cmd
-                self._paint_billboard(surface, key, color, cx, cy, kind, flip)
+                _tag, key, color, cx, cy, kind, flip, tint = cmd
+                self._paint_billboard(surface, key, color, cx, cy, kind, flip, tint)
 
     def _paint_floor(self, surface, key, color, cx, cy):
         sprite = self.sprites.get(key) if key else None
@@ -125,16 +137,46 @@ class Renderer:
         else:
             pygame.draw.polygon(surface, color, self._diamond(cx, cy))
 
-    def _paint_billboard(self, surface, key, color, cx, cy, kind, flip=False):
+    def _paint_billboard(self, surface, key, color, cx, cy, kind, flip=False, tint=None):
         sprite = self.sprites.get(key, flip) if key else None
         if sprite is not None:
             surface.blit(sprite.surface, (cx - sprite.ax, cy - sprite.ay))   # ancla en la base
+            if tint is not None:
+                self._tint_sprite(surface, sprite, cx, cy, tint)
         elif kind == "creature":
             r = max(3, self.layout.half_h - 2)
-            pygame.draw.circle(surface, color, (cx, cy), r)
+            pygame.draw.circle(surface, self._blend(color, tint), (cx, cy), r)
         elif kind == "object":
-            pygame.draw.polygon(surface, color, self._diamond(cx, cy))
+            pygame.draw.polygon(surface, self._blend(color, tint), self._diamond(cx, cy))
         # kind == "cover" sin sprite: no se dibuja (fallback = solo el suelo)
+
+    def _blend(self, base, tint):
+        """Mezcla el color base hacia el tinte según su alfa (fallback de color)."""
+        if tint is None:
+            return base
+        r, g, b, a = tint
+        t = a / 255
+        return tuple(round(base[i] * (1 - t) + (r, g, b)[i] * t) for i in range(3))
+
+    def _tint_sprite(self, surface, sprite, cx, cy, tint):
+        """Pinta un overlay del color del tinte recortado a la silueta del sprite
+        (el alfa del PNG limita el tinte a la figura)."""
+        r, g, b, a = tint
+        overlay = pygame.Surface(sprite.surface.get_size(), pygame.SRCALPHA)
+        overlay.fill((r, g, b, a))
+        overlay.blit(sprite.surface, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+        surface.blit(overlay, (cx - sprite.ax, cy - sprite.ay))
+
+    def _paint_fx(self, surface, kind, cx, cy, progreso):
+        """Overlay procedural: un anillo que se expande y se apaga con el progreso."""
+        color = self.FX_COLORS.get(kind, (220, 220, 220))
+        base = max(4, self.layout.half_h)
+        radius = int(base * (0.4 + progreso))
+        alpha = max(0, int(200 * (1 - progreso)))
+        d = radius * 2 + 4
+        capa = pygame.Surface((d, d), pygame.SRCALPHA)
+        pygame.draw.circle(capa, (*color, alpha), (d // 2, d // 2), radius, max(2, radius // 4))
+        surface.blit(capa, (cx - d // 2, cy - d // 2))
 
     def _paint_overlay(self, surface, key, color, cx, cy):
         """Pinta un overlay (decal de shelter / nube de esporas): el sprite si
@@ -156,9 +198,9 @@ class Renderer:
         hw, hh = self.layout.half_w, self.layout.half_h
         return [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
 
-    def draw(self, surface, world, animator=None):
+    def draw(self, surface, world, animator=None, effects=None):
         surface.fill(self.theme.BACKGROUND)
-        self.paint(surface, self.build_scene(world, animator))
+        self.paint(surface, self.build_scene(world, animator, effects))
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
 
     def _get_font(self):
@@ -188,7 +230,7 @@ class Renderer:
         self.draw_log(surface, log_lines, self.layout.log_rect("preparation", entries))
 
     def draw_running(self, surface, app):
-        self.draw(surface, app.world, app.animator)
+        self.draw(surface, app.world, app.animator, app.effects)
         activos = {f"speed:{app.speed}"}                  # la velocidad activa siempre resaltada
         if app.paused:
             activos.add("pause")                          # y Pausa cuando está pausado
