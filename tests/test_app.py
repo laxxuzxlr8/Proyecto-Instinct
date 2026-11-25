@@ -62,6 +62,34 @@ def test_step_corre_un_solo_tick():
     assert app.world.tick == 1
 
 
+def test_update_registra_transicion_de_movimiento():
+    app = _con_una_criatura(); app.play(); app.set_speed(10)
+    c = app.world.creatures[0]
+    app.update(100)                      # 1 tick: el Uruk se mueve (1,0,1) de (0,1) a (1,1)
+    assert app.animator.transitions[c] == (0, 1, 1, 1)
+
+
+def test_advance_anim_completa_el_deslizamiento():
+    app = _con_una_criatura(); app.play(); app.set_speed(10)
+    c = app.world.creatures[0]
+    app.update(100)
+    assert app.animator.pos_of(c) == (0.0, 1.0)            # alpha 0: en origen
+    app.advance_anim(app.animator.SLIDE_MS)
+    assert app.animator.pos_of(c) == (1.0, 1.0)            # en destino
+
+
+def test_en_pausa_el_deslizamiento_avanza_pero_no_entra_tick():
+    app = _con_una_criatura(); app.play(); app.set_speed(10)
+    c = app.world.creatures[0]
+    app.update(100)                      # un tick -> transición
+    tick_tras_mover = app.world.tick
+    app.toggle_pause()
+    app.update(1000)                     # pausado: no corre más ticks
+    assert app.world.tick == tick_tras_mover
+    app.advance_anim(app.animator.SLIDE_MS)   # pero el deslizamiento sí avanza
+    assert app.animator.pos_of(c) == (1.0, 1.0)
+
+
 def test_log_lines_incluye_carga_says_y_muertes():
     app = App(_library(), load_errors=["mapa.map:3: char desconocido: 'x'"])
     app.preparation.select_species(0)

@@ -8,6 +8,7 @@ actual, para que no dependa del framerate real.
 from world.entities import Creature
 from runtime.simulation import Simulation
 from app.preparation import Preparation
+from app.animation import MovementAnimator
 
 
 class App:
@@ -22,6 +23,7 @@ class App:
         self._accum = 0.0
         self._initial = []
         self.load_errors = [str(e) for e in load_errors]
+        self.animator = MovementAnimator()
 
     @property
     def world(self):
@@ -32,6 +34,7 @@ class App:
             return
         self._initial = [(c.species, c.x, c.y) for c in self.world.creatures]
         self.simulation = Simulation(self.world)
+        self.animator = MovementAnimator()
         self.phase = "running"
         self.paused = False
         self._accum = 0.0
@@ -54,7 +57,9 @@ class App:
 
     def step(self):
         if self.phase == "running":
+            self.animator.begin_tick(self.world.creatures)
             self.simulation.run_tick()
+            self.animator.end_tick(self.world.creatures)
 
     def update(self, dt_ms):
         if self.phase != "running" or self.paused:
@@ -62,8 +67,15 @@ class App:
         self._accum += dt_ms
         interval = 1000.0 / self.speed
         while self._accum >= interval:
+            self.animator.begin_tick(self.world.creatures)
             self.simulation.run_tick()
+            self.animator.end_tick(self.world.creatures)
             self._accum -= interval
+
+    def advance_anim(self, dt_ms):
+        """Avanza el reloj del deslizamiento. El bucle principal lo llama cada
+        frame, también en pausa, para que un deslizamiento en curso termine."""
+        self.animator.advance(dt_ms)
 
     def log_lines(self):
         """Feed de la partida como lista de (tipo, texto) para pintar con color.

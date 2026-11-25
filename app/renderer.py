@@ -7,7 +7,7 @@ especie encima.
 import pygame
 
 from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
-                         object_sprite_key, COVER_OVERLAY)
+                         object_sprite_key, COVER_OVERLAY, SPRITE_FACES_RIGHT)
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
@@ -37,10 +37,12 @@ class Renderer:
         if isinstance(self.sprites, SpriteCache):
             self.sprites = SpriteCache(tile_w=self.layout.TILE_W)
 
-    def build_scene(self, world):
+    def build_scene(self, world, animator=None):
         """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
-        profundidad (y-sorting). Devuelve una lista de órdenes de dibujo."""
+        profundidad (y-sorting). Las criaturas se dibujan en su posición
+        interpolada (flotante) si hay animator; si no, en su casilla entera.
+        Devuelve una lista de órdenes de dibujo."""
         grid = world.grid
         scene = []
         celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
@@ -57,31 +59,49 @@ class Renderer:
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
         for x, y in celdas:
             scene.append(("grid", self.layout.cell_corners(x, y)))
-        # 3) ocupantes, hierba alta del Cover y nubes de esporas, ordenados por
-        # profundidad (x+y, y, capa). La esporas van en la capa más alta de SU
-        # casilla (velan a su ocupante), pero por debajo de lo que haya DELANTE:
-        # así una criatura de una casilla más cercana se pinta encima de la nube.
+        # 3) ocupantes por profundidad (x+y, y, capa). Los objetos no se mueven:
+        # van por casilla. Las criaturas van por su posición interpolada, así su
+        # profundidad se recalcula durante el deslizamiento. Las esporas van en la
+        # capa más alta de SU casilla (velan a su ocupante), pero por debajo de lo
+        # que haya DELANTE: una criatura más cercana se pinta encima de la nube.
         depth_items = []
         for x, y in celdas:
             cx, cy = self.layout.project(x, y)
             occ = grid.occupant_at(x, y)
-            if occ is not None:
-                if occ in world.creatures:
-                    ckey = creature_sprite_key(occ.species.name)   # None si la especie no tiene arte
-                    depth_items.append((x + y, y, 0, ("billboard", ckey if self.sprites.get(ckey) else None,
-                                                      self.theme.faction_color(occ.faction), cx, cy, "creature")))
-                else:
-                    okey = object_sprite_key(occ.name)   # None si el objeto no tiene arte
-                    depth_items.append((x + y, y, 0, ("billboard", okey if self.sprites.get(okey) else None,
-                                                      self.theme.object_color(occ.name), cx, cy, "object")))
+            if occ is not None and occ not in world.creatures:
+                okey = object_sprite_key(occ.name)   # None si el objeto no tiene arte
+                depth_items.append((x + y, y, 0, ("billboard", okey if self.sprites.get(okey) else None,
+                                                  self.theme.object_color(occ.name), cx, cy, "object", False)))
             if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
-                depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover")))
+                depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover", False)))
             if grid.terrain_at(x, y).spores is not None:
                 depth_items.append((x + y, y, 2, ("spores", "spores" if self.sprites.get("spores") else None,
                                                   self.theme.terrain_color("Spores"), cx, cy)))
+        for occ in world.creatures:
+            gx, gy = self._creature_pos(occ, animator)
+            cx, cy = self.layout.project(gx, gy)
+            ckey = creature_sprite_key(occ.species.name)   # None si la especie no tiene arte
+            depth_items.append((gx + gy, gy, 0, ("billboard", ckey if self.sprites.get(ckey) else None,
+                                                 self.theme.faction_color(occ.faction), cx, cy, "creature",
+                                                 self._creature_flip(occ, animator))))
         for item in sorted(depth_items, key=lambda b: (b[0], b[1], b[2])):
             scene.append(item[3])
         return scene
+
+    def _creature_pos(self, creature, animator):
+        """Posición (en casillas) donde dibujar la criatura: la interpolada del
+        animator si hay deslizamiento en curso, o su casilla entera si no."""
+        if animator is not None:
+            interpolada = animator.pos_of(creature)
+            if interpolada is not None:
+                return interpolada
+        return (creature.x, creature.y)
+
+    def _creature_flip(self, creature, animator):
+        """Si hay que voltear el sprite: el arte mira a la derecha por defecto
+        (SPRITE_FACES_RIGHT), así que se voltea cuando la criatura mira a la izquierda."""
+        faces_left = animator.facing_of(creature) if animator is not None else False
+        return faces_left if SPRITE_FACES_RIGHT else not faces_left
 
     def paint(self, surface, scene):
         """Fase 2 (pygame): recorre la lista y la dibuja."""
@@ -95,8 +115,8 @@ class Renderer:
                 _tag, key, color, cx, cy = cmd
                 self._paint_overlay(surface, key, color, cx, cy)
             else:  # billboard
-                _tag, key, color, cx, cy, kind = cmd
-                self._paint_billboard(surface, key, color, cx, cy, kind)
+                _tag, key, color, cx, cy, kind, flip = cmd
+                self._paint_billboard(surface, key, color, cx, cy, kind, flip)
 
     def _paint_floor(self, surface, key, color, cx, cy):
         sprite = self.sprites.get(key) if key else None
@@ -105,8 +125,8 @@ class Renderer:
         else:
             pygame.draw.polygon(surface, color, self._diamond(cx, cy))
 
-    def _paint_billboard(self, surface, key, color, cx, cy, kind):
-        sprite = self.sprites.get(key) if key else None
+    def _paint_billboard(self, surface, key, color, cx, cy, kind, flip=False):
+        sprite = self.sprites.get(key, flip) if key else None
         if sprite is not None:
             surface.blit(sprite.surface, (cx - sprite.ax, cy - sprite.ay))   # ancla en la base
         elif kind == "creature":
@@ -136,9 +156,9 @@ class Renderer:
         hw, hh = self.layout.half_w, self.layout.half_h
         return [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
 
-    def draw(self, surface, world):
+    def draw(self, surface, world, animator=None):
         surface.fill(self.theme.BACKGROUND)
-        self.paint(surface, self.build_scene(world))
+        self.paint(surface, self.build_scene(world, animator))
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
 
     def _get_font(self):
@@ -168,7 +188,7 @@ class Renderer:
         self.draw_log(surface, log_lines, self.layout.log_rect("preparation", entries))
 
     def draw_running(self, surface, app):
-        self.draw(surface, app.world)
+        self.draw(surface, app.world, app.animator)
         activos = {f"speed:{app.speed}"}                  # la velocidad activa siempre resaltada
         if app.paused:
             activos.add("pause")                          # y Pausa cuando está pausado

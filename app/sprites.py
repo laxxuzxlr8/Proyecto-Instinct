@@ -20,6 +20,7 @@ OBJECT_DIR = os.path.join("app", "assets", "objects")
 TERRAIN_SPRITE = {"Grass": "grass_tile", "Asphalt": "asphalt_tile", "Cover": "cover_floor",
                   "Water": "water_tile"}
 COVER_OVERLAY = "cover_tall"
+SPRITE_FACES_RIGHT = True      # el arte de criatura mira a la derecha por defecto
 # Especie -> clave de sprite (billboard). Las 12 criaturas tienen arte propio; una
 # especie sin entrada cae al círculo de facción (fallback).
 CREATURE_SPRITE = {
@@ -135,8 +136,22 @@ class SpriteCache:
         self.folder = folder
         self.tile_w = tile_w
         self._cache = {}
+        self._flipped = {}
 
-    def get(self, key):
+    def get(self, key, flip=False):
+        """El sprite de `key` (o None si no existe). Con flip=True devuelve su
+        versión volteada horizontalmente (cacheada); el ancla no cambia porque los
+        billboards de criatura están centrados."""
+        sprite = self._load(key)
+        if sprite is None or not flip:
+            return sprite
+        if key not in self._flipped:
+            import pygame
+            self._flipped[key] = sprite._replace(
+                surface=pygame.transform.flip(sprite.surface, True, False))
+        return self._flipped[key]
+
+    def _load(self, key):
         if not key or key not in SPRITE_META:   # terreno sin sprite -> fallback de color
             return None
         if key in self._cache:
@@ -165,5 +180,5 @@ class SpriteCache:
 
 class StubSpriteCache:
     """Cache que nunca tiene sprites: fuerza el fallback de color en los tests."""
-    def get(self, key):
+    def get(self, key, flip=False):
         return None
