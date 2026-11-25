@@ -3,6 +3,7 @@ from world.entities import Terrain
 from loading.library import Library
 from loading.maps import MapDef
 from app.app import App
+from app.effects import EffectsAnimator
 
 
 def _library():
@@ -88,6 +89,43 @@ def test_en_pausa_el_deslizamiento_avanza_pero_no_entra_tick():
     assert app.world.tick == tick_tras_mover
     app.advance_anim(app.animator.SLIDE_MS)   # pero el deslizamiento sí avanza
     assert app.animator.pos_of(c) == (1.0, 1.0)
+
+
+def _app_con_criatura_fragil():
+    from loading.library import Library
+    from loading.maps import MapDef
+    from world.entities import Terrain
+    lib = Library()
+    lib.add_terrain(Terrain("Grass", ".", 100, 2), "grass.te")
+    lib.add_map(MapDef("Uno", [".....", ".....", "....."]))
+    lib.add_species(compile_creature(
+        "creature Debil\nfaction isengard\nhealth 1\nvision 4\nlifespan 400\n"
+        "start:\nwait(1)\ngoto start\n"))
+    app = App(lib); app.preparation.select_species(0); app.preparation.place_at(2, 1)
+    return app
+
+
+def test_play_renueva_el_effects_animator():
+    app = _con_una_criatura()
+    e1 = app.effects
+    app.play()
+    assert app.effects is not e1 and isinstance(app.effects, EffectsAnimator)
+
+
+def test_update_genera_efecto_de_muerte():
+    app = _app_con_criatura_fragil(); app.play(); app.set_speed(10)
+    app.update(100)                      # un tick: el desgaste la deja a 0 y muere
+    assert app.world.creatures == []
+    kinds = [k for (k, *_rest) in app.effects.overlays()]
+    assert "death" in kinds
+
+
+def test_advance_anim_envejece_los_efectos():
+    app = _app_con_criatura_fragil(); app.play(); app.set_speed(10)
+    app.update(100)                      # muerte -> overlay a progreso ~0
+    p0 = app.effects.overlays()[0][3]
+    app.advance_anim(100)
+    assert app.effects.overlays()[0][3] > p0
 
 
 def test_log_lines_incluye_carga_says_y_muertes():

@@ -115,6 +115,55 @@ def test_paint_con_animator_no_revienta():
     r.paint(surface, r.build_scene(world, anim))        # stub -> fallback de color + flip
 
 
+class _FxFalso:
+    """Effects de prueba: tinte fijo para toda criatura y una lista de overlays."""
+    def __init__(self, tint=None, overlays=()):
+        self._tint = tint
+        self._overlays = list(overlays)
+    def tint_of(self, creature):
+        return self._tint
+    def overlays(self):
+        return self._overlays
+
+
+def test_build_scene_billboard_lleva_el_tinte():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 1, 1)
+    layout = Layout(3, 3, panel=200)
+    fx = _FxFalso(tint=(230, 60, 60, 160))
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world, None, fx) if cmd[0] == "billboard")
+    assert bb[7] == (230, 60, 60, 160)
+
+
+def test_build_scene_sin_effects_tinte_none():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 1, 1)
+    layout = Layout(3, 3, panel=200)
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world) if cmd[0] == "billboard")
+    assert bb[7] is None
+
+
+def test_build_scene_anade_overlays_fx_al_final():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(3, 3, panel=200)
+    fx = _FxFalso(overlays=[("death", 2, 2, 0.5)])
+    scene = _renderer(layout).build_scene(world, None, fx)
+    assert scene[-1][0] == "fx"                         # la pasada de overlays va al final
+    _tag, kind, cx, cy, progreso = scene[-1]
+    assert kind == "death" and (cx, cy) == layout.project(2, 2) and progreso == 0.5
+
+
+def test_paint_con_tinte_y_overlays_no_revienta():
+    world = World(Grid(2, 2, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(2, 2, panel=200)
+    surface = _surface(layout)
+    fx = _FxFalso(tint=(80, 210, 90, 120), overlays=[("poof", 1, 1, 0.3)])
+    r = _renderer(layout)
+    r.paint(surface, r.build_scene(world, None, fx))     # stub -> fallback de color + tinte + fx
+
+
 def test_build_scene_usa_el_sprite_de_la_criatura_cordyceps():
     from app.sprites import Sprite
 

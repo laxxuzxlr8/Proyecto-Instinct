@@ -9,6 +9,7 @@ from world.entities import Creature
 from runtime.simulation import Simulation
 from app.preparation import Preparation
 from app.animation import MovementAnimator
+from app.effects import EffectsAnimator
 
 
 class App:
@@ -24,6 +25,7 @@ class App:
         self._initial = []
         self.load_errors = [str(e) for e in load_errors]
         self.animator = MovementAnimator()
+        self.effects = EffectsAnimator()
 
     @property
     def world(self):
@@ -35,6 +37,7 @@ class App:
         self._initial = [(c.species, c.x, c.y) for c in self.world.creatures]
         self.simulation = Simulation(self.world)
         self.animator = MovementAnimator()
+        self.effects = EffectsAnimator()
         self.phase = "running"
         self.paused = False
         self._accum = 0.0
@@ -58,8 +61,10 @@ class App:
     def step(self):
         if self.phase == "running":
             self.animator.begin_tick(self.world.creatures)
+            self.effects.begin_tick(self.world)
             self.simulation.run_tick()
             self.animator.end_tick(self.world.creatures)
+            self.effects.end_tick(self.world)
 
     def update(self, dt_ms):
         if self.phase != "running" or self.paused:
@@ -68,14 +73,18 @@ class App:
         interval = 1000.0 / self.speed
         while self._accum >= interval:
             self.animator.begin_tick(self.world.creatures)
+            self.effects.begin_tick(self.world)
             self.simulation.run_tick()
             self.animator.end_tick(self.world.creatures)
+            self.effects.end_tick(self.world)
             self._accum -= interval
 
     def advance_anim(self, dt_ms):
-        """Avanza el reloj del deslizamiento. El bucle principal lo llama cada
-        frame, también en pausa, para que un deslizamiento en curso termine."""
+        """Avanza los relojes de las animaciones (movimiento y efectos). El bucle
+        principal lo llama cada frame, también en pausa, para que un deslizamiento
+        o un destello en curso terminen."""
         self.animator.advance(dt_ms)
+        self.effects.advance(dt_ms)
 
     def log_lines(self):
         """Feed de la partida como lista de (tipo, texto) para pintar con color.
