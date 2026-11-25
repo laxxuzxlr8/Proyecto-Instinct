@@ -116,6 +116,7 @@ def main():
                     layout, screen = _make_window(app)
                     renderer = Renderer(layout, theme)
         app.update(dt)
+        app.advance_anim(dt)
         if app.phase == "preparation":
             renderer.draw_preparation(screen, app.preparation, app.log_lines())
         else:
