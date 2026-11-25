@@ -33,9 +33,8 @@ def _click_preparacion(app, layout, px, py):
     if cell is not None:
         app.preparation.place_at(*cell)
         return
-    especies = len(app.preparation.library.species)
-    mapas = len(app.preparation.library.maps)
-    item = layout.panel_item_at(px, py, especies, mapas)
+    from app.preparation import panel_entries
+    item = layout.panel_hit(panel_entries(app.preparation.library), px, py)
     if item is not None:
         kind, index = item
         if kind == "species":

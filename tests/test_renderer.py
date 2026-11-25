@@ -187,22 +187,20 @@ def _prep_library():
 
 
 def test_draw_preparation_resalta_la_especie_activa():
-    from app.preparation import Preparation
+    from app.preparation import Preparation, panel_entries
     from app import renderer as rmod
     prep = Preparation(_prep_library())
-    prep.select_species(1)
+    prep.select_species(1)                        # Ent
     layout = Layout(prep.world.grid.width, prep.world.grid.height, panel=200)
     surface = _surface(layout)
 
     _renderer(layout).draw_preparation(surface, prep)
 
-    items = layout.panel_items(2, 1)              # 2 especies, 1 mapa
-    sel = next(r for k, i, r in items if k == "species" and i == 1)
-    nosel = next(r for k, i, r in items if k == "species" and i == 0)
-    punto_sel = (sel[0] + 2, sel[1] + sel[3] // 2)        # a la izquierda, no bajo el texto
-    punto_nosel = (nosel[0] + 2, nosel[1] + nosel[3] // 2)
-    assert _rgb(surface, punto_sel) == rmod.SELECTED
-    assert _rgb(surface, punto_nosel) == rmod.ROW_BG
+    rows = layout.panel_rows(panel_entries(prep.library))
+    sel = next(r for e, r in rows if e[0] == "species" and e[1] == 1)
+    nosel = next(r for e, r in rows if e[0] == "species" and e[1] == 0)
+    assert _rgb(surface, (sel[0] + 2, sel[1] + sel[3] // 2)) == rmod.SELECTED
+    assert _rgb(surface, (nosel[0] + 2, nosel[1] + nosel[3] // 2)) == rmod.ROW_BG
 
 
 def test_draw_log_muestra_las_ultimas_que_caben():
@@ -220,15 +218,15 @@ def test_draw_running_resalta_la_velocidad_activa():
     app = App(_prep_library())
     app.preparation.place_at(0, 0)
     app.play()
-    app.set_speed(10)
+    app.set_speed(8)
     layout = Layout(app.world.grid.width, app.world.grid.height, panel=200)
     surface = _surface(layout)
 
     _renderer(layout).draw_running(surface, app)
 
     botones = {b[0]: b[1] for b in layout.panel_buttons("running")}
-    activo = botones["speed:10"]
-    otro = botones["speed:30"]
+    activo = botones["speed:8"]
+    otro = botones["speed:4"]
     assert _rgb(surface, (activo[0] + 2, activo[1] + activo[3] // 2)) == rmod.SELECTED
     assert _rgb(surface, (otro[0] + 2, otro[1] + otro[3] // 2)) == rmod.ROW_BG
 

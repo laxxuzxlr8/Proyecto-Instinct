@@ -140,19 +140,23 @@ class Renderer:
         return self._font
 
     def draw_preparation(self, surface, prep, log_lines=()):
+        from app.preparation import panel_entries
         self.draw(surface, prep.world)
-        items = self.layout.panel_items(len(prep.library.species), len(prep.library.maps))
-        for kind, index, rect in items:
-            if kind == "species":
-                label = prep.library.species[index].name
-                selected = index == prep.species_index
-            else:
-                label = prep.library.maps[index].name
-                selected = index == prep.map_index
-            self._draw_panel_row(surface, rect, label, selected)
+        entries = panel_entries(prep.library)
+        for entry, rect in self.layout.panel_rows(entries):
+            kind = entry[0]
+            if kind == "title":
+                self._draw_panel_title(surface, rect, entry[1])
+            elif kind == "faction":
+                self._draw_panel_faction(surface, rect, entry[1])
+            elif kind == "species":
+                self._draw_panel_row(surface, rect, entry[2],
+                                     entry[1] == prep.species_index, indent=16)
+            else:  # map
+                self._draw_panel_row(surface, rect, entry[2],
+                                     entry[1] == prep.map_index, indent=16)
         self.draw_buttons(surface, self.layout.panel_buttons("preparation"), active=None)
-        self.draw_log(surface, log_lines, self.layout.log_rect(
-            "preparation", len(prep.library.species), len(prep.library.maps)))
+        self.draw_log(surface, log_lines, self.layout.log_rect("preparation", entries))
 
     def draw_running(self, surface, app):
         self.draw(surface, app.world)
@@ -179,8 +183,21 @@ class Renderer:
         texto = self._get_font().render(linea, True, self.theme.TEXT)
         surface.blit(texto, (self.layout.grid_pixels_width + 10, 10))
 
-    def _draw_panel_row(self, surface, rect, label, selected):
+    def _draw_panel_row(self, surface, rect, label, selected, indent=6):
         pygame.draw.rect(surface, SELECTED if selected else ROW_BG, rect)
         texto = self._get_font().render(label, True, self.theme.TEXT)
         x, y, w, h = rect
-        surface.blit(texto, texto.get_rect(midleft=(x + 6, y + h // 2)))
+        surface.blit(texto, texto.get_rect(midleft=(x + indent, y + h // 2)))
+
+    def _draw_panel_title(self, surface, rect, text):
+        """Título de sección (CRIATURAS / MAPAS): solo texto, sin fondo de fila."""
+        x, y, w, h = rect
+        texto = self._get_font().render(text, True, self.theme.TEXT)
+        surface.blit(texto, texto.get_rect(midleft=(x + 2, y + h // 2)))
+
+    def _draw_panel_faction(self, surface, rect, faction):
+        """Cabecera de facción: una banda tenue con el nombre capitalizado."""
+        pygame.draw.rect(surface, ROW_BG, rect)
+        x, y, w, h = rect
+        texto = self._get_font().render(faction.capitalize(), True, self.theme.TEXT)
+        surface.blit(texto, texto.get_rect(midleft=(x + 8, y + h // 2)))

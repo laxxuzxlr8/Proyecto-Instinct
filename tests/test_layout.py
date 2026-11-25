@@ -61,27 +61,34 @@ def test_tile_w_escala_con_el_zoom():
     assert lay.TILE_W > base             # al acercar, el tile efectivo crece
 
 
-def test_panel_items_cuenta_filas_y_no_se_solapan():
-    lay = L()
-    items = lay.panel_items(2, 1)
-    assert [k for k, _i, _r in items] == ["species", "species", "map"]
-    ys = [r[1] for _k, _i, r in items]
-    assert ys == sorted(ys) and len(set(ys)) == 3
+_ENTRIES = [("title", "CRIATURAS"), ("faction", "cordyceps"),
+            ("species", 1, "Alpha"), ("species", 0, "Beta"),
+            ("title", "MAPAS"), ("map", 0, "Uno")]
 
 
-def test_panel_item_at_detecta_la_fila():
+def test_panel_rows_apila_una_fila_por_entrada_sin_solaparse():
     lay = L()
-    items = lay.panel_items(2, 1)
-    _kind, _index, (rx, ry, rw, rh) = items[1]
-    assert lay.panel_item_at(rx + 1, ry + 1, 2, 1) == ("species", 1)
-    assert lay.panel_item_at(0, 0, 2, 1) is None
+    rows = lay.panel_rows(_ENTRIES)
+    assert [e[0] for e, _r in rows] == ["title", "faction", "species", "species", "title", "map"]
+    ys = [r[1] for _e, r in rows]
+    assert ys == sorted(ys) and len(set(ys)) == len(ys)
+
+
+def test_panel_hit_solo_acierta_filas_clicables():
+    lay = L()
+    rows = lay.panel_rows(_ENTRIES)
+    (_e, (rx, ry, rw, rh)) = rows[2]                       # ("species", 1, "Alpha")
+    assert lay.panel_hit(_ENTRIES, rx + 1, ry + 1) == ("species", 1)
+    (_t, (tx, ty, tw, th)) = rows[0]                       # un título: no clicable
+    assert lay.panel_hit(_ENTRIES, tx + 1, ty + 1) is None
+    assert lay.panel_hit(_ENTRIES, 0, 0) is None
 
 
 def test_panel_buttons_por_fase():
     lay = L(5, 7)
     assert [b[0] for b in lay.panel_buttons("preparation")] == ["play"]
     run = lay.panel_buttons("running")
-    assert [b[0] for b in run] == ["pause", "step", "speed:2", "speed:10", "speed:30", "restart"]
+    assert [b[0] for b in run] == ["pause", "step", "speed:4", "speed:8", "speed:16", "restart"]
     ys = [rect[1] for _id, rect, _label in run]
     assert ys == sorted(ys) and len(set(ys)) == len(ys)
 

@@ -2,7 +2,38 @@ from language.compiler import compile_creature
 from world.entities import Terrain, Object
 from loading.library import Library
 from loading.maps import MapDef
-from app.preparation import Preparation
+from app.preparation import Preparation, panel_entries
+
+
+def _especie(nombre, faccion):
+    return compile_creature(
+        f"creature {nombre}\nfaction {faccion}\nhealth 50\nvision 4\nlifespan 400\n"
+        "start:\nwait(1)\ngoto start\n")
+
+
+def test_panel_entries_agrupa_por_faccion_y_ordena():
+    lib = Library()
+    lib.add_terrain(Terrain("Grass", ".", 100, 2), "grass.te")
+    lib.add_species(_especie("Zealot", "fireflies"))     # 0
+    lib.add_species(_especie("Alpha", "cordyceps"))      # 1
+    lib.add_species(_especie("Beta", "fireflies"))       # 2
+    lib.add_species(_especie("Gamma", "cordyceps"))      # 3
+    lib.add_map(MapDef("Uno", ["..", ".."]))             # 0
+    lib.add_map(MapDef("Dos", ["..", ".."]))             # 1
+
+    entries = panel_entries(lib)
+    assert entries == [
+        ("title", "CRIATURAS"),
+        ("faction", "cordyceps"),
+        ("species", 1, "Alpha"),
+        ("species", 3, "Gamma"),
+        ("faction", "fireflies"),
+        ("species", 2, "Beta"),
+        ("species", 0, "Zealot"),
+        ("title", "MAPAS"),
+        ("map", 1, "Dos"),
+        ("map", 0, "Uno"),
+    ]
 
 
 def _library():

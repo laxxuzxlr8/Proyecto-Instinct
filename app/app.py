@@ -11,14 +11,14 @@ from app.preparation import Preparation
 
 
 class App:
-    SPEEDS = (2, 10, 30)                    # ticks por segundo
+    SPEEDS = (4, 8, 16)                     # ticks por segundo (etiquetadas 1x / 2x / 4x)
 
     def __init__(self, library, load_errors=()):
         self.preparation = Preparation(library)
         self.phase = "preparation"
         self.simulation = None
         self.paused = False
-        self.speed = 10
+        self.speed = 4                      # 1x por defecto
         self._accum = 0.0
         self._initial = []
         self.load_errors = [str(e) for e in load_errors]

@@ -97,31 +97,31 @@ class Layout:
     def panel_rect(self):
         return (self.grid_pixels_width, 0, self.panel, self.window_height)
 
-    def panel_items(self, species_count, map_count):
-        items = []
+    def panel_rows(self, entries):
+        """Apila las filas del panel (una por entrada de panel_entries) y da el
+        rect de cada una. Devuelve [(entry, (x, y, w, h))]."""
         x = self.grid_pixels_width + PANEL_PAD
         w = self.panel - 2 * PANEL_PAD
-        y = PANEL_PAD + ROW_H                         # deja una cabecera "ESPECIES"
-        for i in range(species_count):
-            items.append(("species", i, (x, y, w, ROW_H - 4)))
+        y = PANEL_PAD
+        rows = []
+        for entry in entries:
+            rows.append((entry, (x, y, w, ROW_H - 4)))
             y += ROW_H
-        y += ROW_H                                    # cabecera "MAPAS"
-        for i in range(map_count):
-            items.append(("map", i, (x, y, w, ROW_H - 4)))
-            y += ROW_H
-        return items
+        return rows
 
-    def panel_item_at(self, px, py, species_count, map_count):
-        for kind, index, (rx, ry, rw, rh) in self.panel_items(species_count, map_count):
-            if rx <= px < rx + rw and ry <= py < ry + rh:
-                return (kind, index)
+    def panel_hit(self, entries, px, py):
+        """Devuelve ('species'|'map', lib_index) de la fila clicada, o None. Los
+        títulos y las cabeceras de facción no son clicables."""
+        for entry, (rx, ry, rw, rh) in self.panel_rows(entries):
+            if entry[0] in ("species", "map") and rx <= px < rx + rw and ry <= py < ry + rh:
+                return (entry[0], entry[1])
         return None
 
     def panel_buttons(self, phase):
         ids = {
             "preparation": [("play", "Play")],
             "running": [("pause", "Pausa"), ("step", "Paso"),
-                        ("speed:2", "2x"), ("speed:10", "10x"), ("speed:30", "30x"),
+                        ("speed:4", "1x"), ("speed:8", "2x"), ("speed:16", "4x"),
                         ("restart", "Reiniciar")],
         }[phase]
         x = self.grid_pixels_width + PANEL_PAD
@@ -139,12 +139,12 @@ class Layout:
                 return btn_id
         return None
 
-    def log_rect(self, phase, species_count=0, map_count=0):
+    def log_rect(self, phase, entries=()):
         x = self.grid_pixels_width + PANEL_PAD
         w = self.panel - 2 * PANEL_PAD
         if phase == "preparation":
-            items = self.panel_items(species_count, map_count)
-            top = (items[-1][2][1] + ROW_H) if items else (PANEL_PAD + ROW_H)
+            rows = self.panel_rows(entries)
+            top = (rows[-1][1][1] + ROW_H) if rows else (PANEL_PAD + ROW_H)
         else:
             top = PANEL_PAD + LOG_LINE_H + 6              # bajo la línea de estado
         bottom = self.panel_buttons(phase)[0][1][1] - PANEL_PAD   # encima del primer botón

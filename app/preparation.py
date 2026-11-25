@@ -8,6 +8,28 @@ from world.world import World
 from world.entities import Creature
 
 
+def panel_entries(library):
+    """Filas del panel de preparación, agrupadas para mostrarlas: un título
+    'CRIATURAS', cada facción (en orden alfabético) con sus criaturas (también
+    alfabéticas), y un título 'MAPAS' con los mapas (alfabéticos).
+
+    Cada criatura/mapa lleva su índice REAL en la librería (lib_index), así el
+    orden de la vista no afecta a la selección: un clic en una fila sigue
+    eligiendo la especie/mapa correctos.
+    """
+    especies = list(enumerate(library.species))            # (lib_index, species)
+    entries = [("title", "CRIATURAS")]
+    for faccion in sorted({sp.faction for _, sp in especies}):
+        entries.append(("faction", faccion))
+        for idx, sp in sorted((p for p in especies if p[1].faction == faccion),
+                              key=lambda p: p[1].name):
+            entries.append(("species", idx, sp.name))
+    entries.append(("title", "MAPAS"))
+    for idx, mp in sorted(enumerate(library.maps), key=lambda p: p[1].name):
+        entries.append(("map", idx, mp.name))
+    return entries
+
+
 class Preparation:
     def __init__(self, library):
         self.library = library
