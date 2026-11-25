@@ -102,6 +102,32 @@ def test_stub_cache_siempre_devuelve_none():
     cache = StubSpriteCache()
     assert cache.get("grass_tile") is None
     assert cache.get("lo_que_sea") is None
+    assert cache.get("runner", flip=True) is None       # acepta la firma con flip
+
+
+def test_get_flip_devuelve_sprite_volteado_horizontalmente():
+    import pygame
+    from app.sprites import Sprite
+    pygame.init()
+    surf = pygame.Surface((4, 2), pygame.SRCALPHA)
+    surf.set_at((0, 0), (255, 0, 0, 255))              # marca en el extremo izquierdo
+    cache = SpriteCache()
+    cache._cache["runner"] = Sprite(surf, 2, 1)        # inyecta un sprite ya "cargado"
+    normal = cache.get("runner")
+    flipped = cache.get("runner", flip=True)
+    assert normal.surface.get_at((0, 0))[:3] == (255, 0, 0)
+    assert flipped.surface.get_at((3, 0))[:3] == (255, 0, 0)   # la marca viajó al otro extremo
+    assert (flipped.ax, flipped.ay) == (normal.ax, normal.ay)  # ancla centrada: no cambia
+
+
+def test_get_flip_sin_sprite_sigue_siendo_none():
+    cache = SpriteCache(folder="carpeta_que_no_existe")
+    assert cache.get("grass_tile", flip=True) is None
+
+
+def test_arte_de_criatura_mira_a_la_derecha_por_defecto():
+    from app.sprites import SPRITE_FACES_RIGHT
+    assert SPRITE_FACES_RIGHT is True
 
 
 def test_mapa_refugio_a_sprite():
