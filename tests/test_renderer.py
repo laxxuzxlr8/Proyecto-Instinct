@@ -122,6 +122,15 @@ def test_build_scene_decal_shelter_en_suelo_antes_de_ocupantes():
     assert tipos.index("shelter") < primer_billboard
 
 
+def test_build_scene_decal_shelter_proyectado_por_el_refugio():
+    from world.entities import Refugio
+    world = World(Grid(3, 3, grass))
+    world.grid.cell_at(1, 1).occupant = Refugio()
+    world.project_object_fields()                 # el Refugio proyecta shelter en sus vecinas
+    tipos = [cmd[0] for cmd in _renderer(Layout(3, 3, panel=200)).build_scene(world)]
+    assert "shelter" in tipos                      # el refugio EMITIDO también se dibuja
+
+
 def test_esporas_velan_al_ocupante_de_su_propia_casilla():
     from world.entities import apply_spores
     world = World(Grid(2, 2, grass))

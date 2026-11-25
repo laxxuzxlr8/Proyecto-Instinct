@@ -42,7 +42,7 @@ class Renderer:
             cx, cy = self.layout.project(x, y)
             scene.append(("floor", key if self.sprites.get(key) else None,
                           self.theme.terrain_color(terrain.name), cx, cy))
-            if terrain.is_shelter:          # decal del refugio: sobre el suelo, bajo los ocupantes
+            if terrain.is_sheltered:        # decal del refugio (de mapa o PROYECTADO): sobre el suelo, bajo los ocupantes
                 scene.append(("shelter", "shelter" if self.sprites.get("shelter") else None,
                               self.theme.terrain_color("Shelter"), cx, cy))
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
