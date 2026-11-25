@@ -32,7 +32,28 @@ def turno(species, c, world):
     run_turn(species.program, c, TurnContext(c, world))
 
 
-# ---------------- Raider ----------------
+# ---------------- Trapper (poner y retirarse) ----------------
+
+def _cuenta_cepos(world):
+    return sum(1 for yy in range(world.grid.height) for xx in range(world.grid.width)
+               if isinstance(world.grid.occupant_at(xx, yy), Trap))
+
+
+def test_trapper_pone_cepo_y_se_retira_sin_quedarse_clavado():
+    world = mundo_grass(9, 9)
+    tr = cargar("trapper")
+    c = Creature(tr)
+    world.add_creature(c, 4, 4)
+    bicho(world, 4, 1, "fireflies", vision=1)   # enemigo a distancia 3, dentro de visión 4
+    puestos = 0
+    for _ in range(8):
+        antes = _cuenta_cepos(world)
+        turno(tr, c, world)
+        if _cuenta_cepos(world) > antes:
+            puestos += 1
+    assert puestos >= 1                          # llegó a poner al menos un cepo
+    assert (c.x, c.y) != (4, 4)                   # se retiró: no se quedó clavado (antes: hold eterno)
+
 
 def test_raider_remata_cadaver_adyacente():
     world = mundo_grass(3, 1)

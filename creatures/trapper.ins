@@ -13,13 +13,10 @@ start:
     if supply_dist == 1 and health < 70 goto eat
     goto drift
 maybe_trap:
-    if random % 2 != 0 goto hold
-    if free(x + enemy_dx, y + enemy_dy) == 0 goto hold
+    if free(x + enemy_dx, y + enemy_dy) == 0 goto escape
+    if random % 3 == 0 goto escape
     trap(enemy_dx, enemy_dy, 15)
-    goto start
-hold:
-    wait(1)
-    goto start
+    goto escape
 escape:
     mx = -enemy_dx
     my = -enemy_dy
