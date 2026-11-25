@@ -60,6 +60,39 @@ def test_humano_sale_de_las_esporas_si_esta_dentro():
     assert world.grid.terrain_at(c.x, c.y).spores is None
 
 
+def _hay_barricada(world, x, y):
+    return isinstance(world.grid.occupant_at(x, y), Barricade)
+
+
+def _cuenta_barricadas(world):
+    return sum(1 for yy in range(world.grid.height) for xx in range(world.grid.width)
+               if isinstance(world.grid.occupant_at(xx, yy), Barricade))
+
+
+def test_builder_levanta_el_muro_a_distancia_dejando_foso():
+    world = mundo_grass(11, 11)
+    world.grid.cell_at(5, 5).occupant = Refugio()
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 5, 8)                 # home_dist 3; casilla objetivo (5,9) par -> construye
+    turno(bld, c, world)
+    assert _hay_barricada(world, 5, 9)          # muro en el anillo (distancia 4)
+    # el foso (distancias 1-2 del Refugio) queda despejado
+    for yy in range(4, 7):
+        for xx in range(4, 7):
+            assert not _hay_barricada(world, xx, yy)
+
+
+def test_builder_deja_hueco_en_casilla_impar():
+    world = mundo_grass(11, 11)
+    world.grid.cell_at(5, 5).occupant = Refugio()
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 7, 8)                 # home_dist 3; objetivo (8,9) impar -> hueco (no construye)
+    turno(bld, c, world)
+    assert _cuenta_barricadas(world) == 0
+
+
 def test_soldier_remata_cadaver_adyacente():
     world = mundo_grass(3, 1)
     sol = cargar("soldier")
@@ -219,15 +252,17 @@ def _aliados_lejanos(world, n, faction="fireflies"):
         enemigo(world, 8 - i, 8, faction=faction, infected=0)
 
 
-def test_builder_construye_junto_al_refugio():
+def test_builder_con_colonia_llena_no_cria_y_va_a_amurallar():
     world = mundo_grass(9, 9)
     bld = cargar("builder")
     c = Creature(bld)
-    world.add_creature(c, 1, 0)
-    world.grid.cell_at(0, 0).occupant = Refugio()    # casa al oeste
-    _aliados_lejanos(world, 4)                        # total_allies == 4 -> amuralla, no cría
+    world.add_creature(c, 1, 1)
+    world.grid.terrain_at(1, 1).is_shelter = True     # está en refugio (in_shelter)
+    world.grid.cell_at(0, 0).occupant = Refugio()     # casa en diagonal (home_dist 1)
+    _aliados_lejanos(world, 4)                         # total_allies >= 4 -> no cría, amuralla
+    antes = len(world.creatures)
     turno(bld, c, world)
-    assert isinstance(world.grid.cell_at(2, 0).occupant, Barricade)   # muro al este
+    assert len(world.creatures) == antes               # no reclutó (colonia llena -> a la muralla)
 
 
 def test_scavenger_cria_en_el_refugio_si_no_tiene_excedente():

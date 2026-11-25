@@ -1,4 +1,5 @@
-# Builder: ingeniero de la base; reúne material y levanta murallas junto al Refugio. Nunca pelea.
+# Builder: ingeniero de la base; reúne material y levanta un anillo de barricadas
+# a distancia del Refugio, con huecos fijos para que los aliados entren y salgan. Nunca pelea.
 creature Builder
 faction fireflies
 health 90
@@ -11,40 +12,34 @@ start:
     if roars_near > 0 goto rally
     if in_shelter and total_allies < 4 goto maybe_breed
     if object_dist == 1 goto try_gather
-    if home_dist == 1 goto try_wall
-    if home_dist > 0 goto head_home
-    goto drift
+    goto wall_routine
 try_gather:
     if name(x + object_dx, y + object_dy) == "Rock" goto gather
     if name(x + object_dx, y + object_dy) == "Tree" goto gather
     if name(x + object_dx, y + object_dy) == "DeadTree" goto gather
-    goto build_or_home
+    goto wall_routine
 gather:
     consume(object_dx, object_dy, 10, 10)
     goto start
-build_or_home:
-    if home_dist == 1 goto try_wall
-    if home_dist > 0 goto head_home
-    goto drift
-try_wall:
+wall_routine:
+    if home_dist < 0 goto drift
+    if home_dist < 3 goto step_out
+    if home_dist > 3 goto step_in
     if health < 40 goto drift
-    if free(x + 1, y) goto wall_e
-    if free(x - 1, y) goto wall_w
-    if free(x, y + 1) goto wall_s
-    if free(x, y - 1) goto wall_n
-    goto drift
-wall_e:
-    build(1, 0, 15)
+    if free(x - home_dx, y - home_dy) == 0 goto drift
+    if (x - home_dx + y - home_dy) % 2 != 0 goto drift
+    build(-home_dx, -home_dy, 15)
     goto start
-wall_w:
-    build(-1, 0, 15)
-    goto start
-wall_s:
-    build(0, 1, 15)
-    goto start
-wall_n:
-    build(0, -1, 15)
-    goto start
+step_out:
+    mx = -home_dx
+    my = -home_dy
+    spd = 1
+    goto approach
+step_in:
+    mx = home_dx
+    my = home_dy
+    spd = 1
+    goto approach
 flee:
     mx = -enemy_dx
     my = -enemy_dy
@@ -66,14 +61,14 @@ rest:
     wait(1)
     goto start
 maybe_breed:
-    if bitten goto try_wall
-    if infected goto try_wall
-    if health < 50 goto try_wall
+    if bitten goto wall_routine
+    if infected goto wall_routine
+    if health < 50 goto wall_routine
     if free(x + 1, y) goto breed_e
     if free(x - 1, y) goto breed_w
     if free(x, y + 1) goto breed_s
     if free(x, y - 1) goto breed_n
-    goto try_wall
+    goto wall_routine
 breed_e:
     reproduce(1, 0, 30)
     goto start
