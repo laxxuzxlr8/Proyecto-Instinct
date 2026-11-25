@@ -14,6 +14,15 @@ class EffectsAnimator:
     BIRTH_MS = 320
     POOF_MS = 300
     CONVERT_MS = 380
+    DAMAGE_MS = 220
+    HEAL_MS = 300
+    # El desgaste de edad resta -1 de salud a todos cada tick; solo contamos daño
+    # si la caída lo supera, y cura si hay ganancia neta (si cambia, ajustar).
+    DAMAGE_MIN_DROP = 2
+    HEAL_MIN_GAIN = 1
+    TINT_ALPHA_MAX = 160
+    DAMAGE_COLOR = (230, 60, 60)
+    HEAL_COLOR = (80, 210, 90)
 
     def __init__(self):
         self._prev = {}            # {criatura: (x, y, salud, especie)}
@@ -37,10 +46,15 @@ class EffectsAnimator:
             if prev is None:
                 self._add_overlay("birth", c.x, c.y, self.BIRTH_MS)
                 continue
-            _px, _py, _phealth, pspecies = prev
+            _px, _py, phealth, pspecies = prev
             if c.species is not pspecies:
                 self._add_overlay("convert", c.x, c.y, self.CONVERT_MS)
                 continue
+            delta = c.health - phealth
+            if delta <= -self.DAMAGE_MIN_DROP:
+                self._add_tint(c, self.DAMAGE_COLOR, self.DAMAGE_MS)
+            elif delta >= self.HEAL_MIN_GAIN:
+                self._add_tint(c, self.HEAL_COLOR, self.HEAL_MS)
         now_objects = self._scan_objects(world)
         for pos, name in now_objects.items():
             if self._prev_objects.get(pos) != name:
@@ -69,3 +83,16 @@ class EffectsAnimator:
 
     def _add_overlay(self, kind, x, y, dur):
         self.overlays_fx.append({"kind": kind, "x": x, "y": y, "age": 0, "dur": dur})
+
+    def _add_tint(self, creature, color, dur):
+        self.tints.append({"creature": creature, "color": color, "age": 0, "dur": dur})
+
+    def tint_of(self, creature):
+        """Color+alfa del tinte activo de la criatura (el más reciente), o None.
+        El alfa se desvanece linealmente a lo largo de la duración del efecto."""
+        for fx in reversed(self.tints):
+            if fx["creature"] is creature:
+                r, g, b = fx["color"]
+                alpha = round(self.TINT_ALPHA_MAX * (1 - fx["age"] / fx["dur"]))
+                return (r, g, b, alpha)
+        return None

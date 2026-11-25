@@ -84,3 +84,59 @@ def test_advance_envejece_y_caduca():
     assert anim.overlays()[0][3] > p0               # progresó
     anim.advance(EffectsAnimator.DEATH_MS)          # supera la duración
     assert anim.overlays() == []                    # caducó
+
+
+def test_tinte_de_dano_cuando_la_caida_supera_la_edad():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    c.health -= 10                                  # daño real (más que el -1 de edad)
+    anim.end_tick(world)
+    tint = anim.tint_of(c)
+    assert tint is not None and tint[:3] == EffectsAnimator.DAMAGE_COLOR
+
+
+def test_el_desgaste_de_edad_solo_no_tinta():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    c.health -= 1                                   # solo el desgaste de edad
+    anim.end_tick(world)
+    assert anim.tint_of(c) is None
+
+
+def test_tinte_de_cura_con_ganancia_neta():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    c.health += 5                                   # curó
+    anim.end_tick(world)
+    tint = anim.tint_of(c)
+    assert tint is not None and tint[:3] == EffectsAnimator.HEAL_COLOR
+
+
+def test_la_conversion_suprime_el_tinte_de_dano():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    otra = compile_creature(SRC_B)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    c.species = otra; c.health -= 50                # conversión (convert_to baja salud a 1)
+    anim.end_tick(world)
+    assert anim.tint_of(c) is None                  # manda la conversión, no el daño
+    assert "convert" in _kinds(anim)
+
+
+def test_tinte_caduca_y_se_desvanece():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    anim.begin_tick(world); c.health -= 10; anim.end_tick(world)
+    a0 = anim.tint_of(c)[3]
+    anim.advance(EffectsAnimator.DAMAGE_MS // 2)
+    assert anim.tint_of(c)[3] < a0                  # el alfa baja (se desvanece)
+    anim.advance(EffectsAnimator.DAMAGE_MS)
+    assert anim.tint_of(c) is None                  # caducó
