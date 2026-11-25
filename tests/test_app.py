@@ -69,11 +69,22 @@ def test_log_lines_incluye_carga_says_y_muertes():
     app.play()
     criatura = app.world.grid.occupant_at(0, 1)
     app.world.log_say(criatura, "hola")
-    app.world.log_error(criatura, "boom")
+    app.world.kill_creature(criatura)                         # muerte -> evento "death"
+    lineas = app.log_lines()                                  # [(tipo, texto), ...]
+    assert lineas[0] == ("loaderror", "mapa.map:3: char desconocido: 'x'")  # carga primero
+    assert ("say", "t0 Uruk: hola") in lineas                 # con prefijo de tick
+    assert ("death", "t0 Uruk murió") in lineas               # la muerte, coloreada
+
+
+def test_log_lines_colapsa_eventos_consecutivos_identicos():
+    app = App(_library())
+    app.world.log_event("say", "Clicker", "clic")
+    app.world.log_event("say", "Clicker", "clic")
+    app.world.log_event("say", "Clicker", "clic")
+    app.world.log_event("say", "Runner", "aaah")
     lineas = app.log_lines()
-    assert lineas[0] == "mapa.map:3: char desconocido: 'x'"   # error de carga primero
-    assert "Uruk: hola" in lineas
-    assert any(l.startswith("+ Uruk") for l in lineas)        # la muerte, con prefijo
+    assert lineas[0] == ("say", "t0 Clicker: clic ×3")        # tres seguidos -> ×3
+    assert lineas[1] == ("say", "t0 Runner: aaah")            # distinto -> línea propia
 
 
 def test_restart_vuelve_a_preparacion_con_colocacion_inicial():

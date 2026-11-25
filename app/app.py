@@ -66,10 +66,21 @@ class App:
             self._accum -= interval
 
     def log_lines(self):
-        lines = list(self.load_errors)
-        for kind, name, text in self.world.events:
-            if kind == "say":
-                lines.append(f"{name}: {text}")
+        """Feed de la partida como lista de (tipo, texto) para pintar con color.
+        Los errores de carga van primero (sin tick); el resto lleva prefijo de tick
+        y se colapsan los eventos consecutivos idénticos con un contador ×N."""
+        lines = [("loaderror", e) for e in self.load_errors]
+        colapsados = []                      # [(tick, kind, name, text, count)]
+        for tick, kind, name, text in self.world.events:
+            if colapsados and colapsados[-1][1:4] == (kind, name, text):
+                prev = colapsados[-1]
+                colapsados[-1] = (tick, kind, name, text, prev[4] + 1)
             else:
-                lines.append(f"+ {name}: {text}")       # murió por un error
+                colapsados.append((tick, kind, name, text, 1))
+        for tick, kind, name, text, count in colapsados:
+            sep = ": " if kind in ("say", "error") else " "
+            linea = f"t{tick} {name}{sep}{text}"
+            if count > 1:
+                linea += f" ×{count}"
+            lines.append((kind, linea))
         return lines

@@ -91,7 +91,7 @@ def test_events_unifica_say_y_error_en_orden():
     w.add_creature(c, 0, 0)
     w.log_say(c, "hola")
     w.log_error(c, "boom")
-    assert w.events == [("say", "Uruk", "hola"), ("error", "Uruk", "boom")]
+    assert w.events == [(0, "say", "Uruk", "hola"), (0, "error", "Uruk", "boom")]  # con tick
     assert w.log == [("Uruk", "hola")]       # vista derivada
     assert w.errors == [("Uruk", "boom")]    # vista derivada
 

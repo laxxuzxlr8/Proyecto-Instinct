@@ -109,6 +109,7 @@ class Reproduce(Action):
         if creature.health > health and world.grid.is_free(tx, ty):
             creature.health -= health
             world.spawn(creature.species, tx, ty, health)
+            world.log_event("birth", creature.name, "se reprodujo")
         return True                         # consume el turno aunque aborte
 
 

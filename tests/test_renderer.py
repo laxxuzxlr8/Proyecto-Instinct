@@ -207,9 +207,9 @@ def test_draw_log_muestra_las_ultimas_que_caben():
     layout = Layout(5, 5, panel=200)
     surface = _surface(layout)
     rect = (0, 0, 100, 3 * 20)            # caben 3 líneas (alto 60, LOG_LINE_H 20)
-    lineas = [f"l{i}" for i in range(10)]
+    lineas = [("say", f"l{i}") for i in range(10)]
     visibles = _renderer(layout).draw_log(surface, lineas, rect)
-    assert visibles == ["l7", "l8", "l9"]
+    assert visibles == [("say", "l7"), ("say", "l8"), ("say", "l9")]
 
 
 def test_draw_running_resalta_la_velocidad_activa():

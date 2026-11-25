@@ -21,7 +21,7 @@ class World:
         self.tick = 0
         self.sounds_prev = []        # [(x, y, loudness, value, kind)] que se oyen este turno
         self.sounds_current = []     # emitidos en este tick
-        self.events = []             # [(kind, nombre, texto)] en orden; kind in {"say", "error"}
+        self.events = []             # [(tick, kind, nombre, texto)] en orden; registra el feed de la partida
         self.project_object_fields() # deja los campos de los objetos listos para el primer turno
 
     def add_creature(self, creature, x, y):
@@ -39,6 +39,10 @@ class World:
         self.remove_creature(creature)
         if killer is not None and killer.infected and not creature.infected:
             self.grid.cell_at(x, y).occupant = Corpse(killer.species)
+        if killer is not None:
+            self.log_event("death", creature.name, f"cayó ante {killer.name}")
+        else:
+            self.log_event("death", creature.name, "murió")
 
     def build_barricade(self, x, y, amount):
         """Coloca una barricada recién construida en la casilla. La acción build
@@ -90,19 +94,23 @@ class World:
         # un disparo es un sonido propio: muy fuerte y sin mensaje
         self.emit_sound(creature.x, creature.y, SHOOT_LOUDNESS, "", "shoot")
 
+    def log_event(self, kind, name, text):
+        """Registra un evento del feed de la partida sellado con el tick actual."""
+        self.events.append((self.tick, kind, name, text))
+
     def log_say(self, creature, value):
-        self.events.append(("say", creature.name, value))
+        self.log_event("say", creature.name, value)
 
     def log_error(self, creature, error):
-        self.events.append(("error", creature.name, str(error)))
+        self.log_event("error", creature.name, str(error))
 
     @property
     def log(self):
-        return [(name, text) for (kind, name, text) in self.events if kind == "say"]
+        return [(name, text) for (_t, kind, name, text) in self.events if kind == "say"]
 
     @property
     def errors(self):
-        return [(name, text) for (kind, name, text) in self.events if kind == "error"]
+        return [(name, text) for (_t, kind, name, text) in self.events if kind == "error"]
 
     def age_and_cull(self):
         for creature in list(self.creatures):       # copia: vamos a mutar la lista
@@ -116,7 +124,10 @@ class World:
             if creature.bite_timer > 0:
                 creature.bite_timer -= 1
                 if creature.bite_timer <= 0:
-                    creature.convert_to(creature.pending_species)
+                    viejo = creature.name
+                    especie = creature.pending_species
+                    creature.convert_to(especie)
+                    self.log_event("infection", viejo, f"se convirtió en {especie.name}")
 
     def tick_terrain(self):
         """Avanza un tick cada suelo y aplica, al final, las operaciones que piden
@@ -148,6 +159,7 @@ class World:
         for (x, y, species) in raised:
             self.grid.remove(x, y)                     # retira el cadáver
             self.spawn(species, x, y, species.health)
+            self.log_event("infection", species.name, "reanimó")
 
     def project_object_fields(self):
         """Recalcula los campos que proyectan los objetos: apaga los flags

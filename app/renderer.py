@@ -13,6 +13,15 @@ SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
 FONT_SIZE = 22                 # texto del panel y del log (independiente del zoom del mundo)
 
+LOG_COLORS = {                 # color del feed por tipo de evento
+    "say":       (220, 220, 220),
+    "death":     (230, 140, 60),
+    "error":     (230, 80, 80),
+    "loaderror": (230, 80, 80),
+    "infection": (120, 200, 90),
+    "birth":     (90, 190, 220),
+}
+
 
 class Renderer:
     def __init__(self, layout, theme, sprites=None):
@@ -168,12 +177,14 @@ class Renderer:
         self.draw_log(surface, app.log_lines(), self.layout.log_rect("running"))
 
     def draw_log(self, surface, lines, rect):
+        """Pinta el feed (lista de (tipo, texto)); cada línea con el color de su tipo."""
         from app.layout import LOG_LINE_H
         x, y, w, h = rect
         cupo = max(0, h // LOG_LINE_H)
         visibles = lines[-cupo:] if cupo else []
-        for i, linea in enumerate(visibles):
-            texto = self._get_font().render(linea, True, self.theme.TEXT)
+        for i, (kind, linea) in enumerate(visibles):
+            color = LOG_COLORS.get(kind, self.theme.TEXT)
+            texto = self._get_font().render(linea, True, color)
             surface.blit(texto, (x, y + i * LOG_LINE_H))
         return visibles
 
