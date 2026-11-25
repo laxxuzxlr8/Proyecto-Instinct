@@ -67,6 +67,54 @@ def test_build_scene_ocupante_anclado_a_su_casilla():
     assert (bb[3], bb[4]) == layout.project(2, 1)
 
 
+class _AnimFalso:
+    """Animator de prueba: posición y facing fijos para una escena."""
+    def __init__(self, pos=None, faces_left=False):
+        self._pos = pos
+        self._faces_left = faces_left
+    def pos_of(self, creature):
+        return self._pos
+    def facing_of(self, creature):
+        return self._faces_left
+
+
+def test_build_scene_interpola_la_posicion_de_la_criatura():
+    world = World(Grid(5, 5, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(5, 5, panel=200)
+    anim = _AnimFalso(pos=(2.0, 0.0))                 # a medio camino hacia (4,0)
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world, anim) if cmd[0] == "billboard")
+    assert (bb[3], bb[4]) == layout.project(2.0, 0.0)  # píxel interpolado
+    assert (bb[3], bb[4]) != layout.project(0, 0)      # no el de su casilla entera
+
+
+def test_build_scene_sin_animator_usa_la_casilla_entera():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 1)
+    layout = Layout(3, 3, panel=200)
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world) if cmd[0] == "billboard")
+    assert (bb[3], bb[4]) == layout.project(2, 1)
+
+
+def test_build_scene_marca_flip_segun_facing():
+    world = World(Grid(3, 3, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 1, 1)
+    layout = Layout(3, 3, panel=200)
+    anim = _AnimFalso(pos=None, faces_left=True)       # sin transición pero mira a la izquierda
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world, anim) if cmd[0] == "billboard")
+    assert bb[6] is True                               # SPRITE_FACES_RIGHT=True + mira izq -> flip
+
+
+def test_paint_con_animator_no_revienta():
+    world = World(Grid(2, 2, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(2, 2, panel=200)
+    surface = _surface(layout)
+    anim = _AnimFalso(pos=(0.5, 0.5), faces_left=True)
+    r = _renderer(layout)
+    r.paint(surface, r.build_scene(world, anim))        # stub -> fallback de color + flip
+
+
 def test_build_scene_usa_el_sprite_de_la_criatura_cordyceps():
     from app.sprites import Sprite
 
