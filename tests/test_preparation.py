@@ -57,8 +57,16 @@ def test_mundo_inicial_vacio():
     assert prep.world.grid.width == 3 and prep.world.grid.height == 3   # mapa 0 "Uno"
 
 
+def test_sin_especie_seleccionada_no_coloca():
+    prep = Preparation(_library())
+    assert prep.species_index is None               # ninguna activa al iniciar
+    assert prep.place_at(0, 0) is False             # no coloca sin elegir criatura
+    assert prep.world.creatures == []
+
+
 def test_place_at_en_hierba_libre():
     prep = Preparation(_library())
+    prep.select_species(0)
     assert prep.place_at(0, 0) is True
     assert len(prep.world.creatures) == 1
     assert prep.world.grid.occupant_at(0, 0).species.name == "Uruk"     # especie 0
@@ -66,12 +74,14 @@ def test_place_at_en_hierba_libre():
 
 def test_place_at_sobre_roca_falla():
     prep = Preparation(_library())
+    prep.select_species(0)
     assert prep.place_at(1, 1) is False                                 # (1,1) es '#'
     assert prep.world.creatures == []
 
 
 def test_place_at_sobre_otra_criatura_falla():
     prep = Preparation(_library())
+    prep.select_species(0)
     prep.place_at(0, 0)
     assert prep.place_at(0, 0) is False
     assert len(prep.world.creatures) == 1
@@ -79,11 +89,13 @@ def test_place_at_sobre_otra_criatura_falla():
 
 def test_place_at_fuera_del_mapa_falla():
     prep = Preparation(_library())
+    prep.select_species(0)
     assert prep.place_at(9, 9) is False
 
 
 def test_remove_at_quita_criatura():
     prep = Preparation(_library())
+    prep.select_species(0)
     prep.place_at(2, 0)
     assert prep.remove_at(2, 0) is True
     assert prep.world.creatures == []
@@ -104,6 +116,7 @@ def test_select_species_cambia_lo_que_coloca():
 
 def test_select_map_reconstruye_mundo_vacio():
     prep = Preparation(_library())
+    prep.select_species(0)
     prep.place_at(0, 0)
     prep.select_map(1)
     assert prep.world.creatures == []                                   # mundo fresco

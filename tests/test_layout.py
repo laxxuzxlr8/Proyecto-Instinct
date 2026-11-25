@@ -88,7 +88,7 @@ def test_panel_buttons_por_fase():
     lay = L(5, 7)
     assert [b[0] for b in lay.panel_buttons("preparation")] == ["play"]
     run = lay.panel_buttons("running")
-    assert [b[0] for b in run] == ["pause", "step", "speed:4", "speed:8", "speed:16", "restart"]
+    assert [b[0] for b in run] == ["pause", "step", "speed:1", "speed:2", "speed:4", "restart"]
     ys = [rect[1] for _id, rect, _label in run]
     assert ys == sorted(ys) and len(set(ys)) == len(ys)
 

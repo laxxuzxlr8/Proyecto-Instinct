@@ -121,7 +121,7 @@ class Layout:
         ids = {
             "preparation": [("play", "Play")],
             "running": [("pause", "Pausa"), ("step", "Paso"),
-                        ("speed:4", "1x"), ("speed:8", "2x"), ("speed:16", "4x"),
+                        ("speed:1", "1x"), ("speed:2", "2x"), ("speed:4", "4x"),
                         ("restart", "Reiniciar")],
         }[phase]
         x = self.grid_pixels_width + PANEL_PAD

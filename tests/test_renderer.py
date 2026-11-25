@@ -216,17 +216,18 @@ def test_draw_running_resalta_la_velocidad_activa():
     from app.app import App
     from app import renderer as rmod
     app = App(_prep_library())
+    app.preparation.select_species(0)
     app.preparation.place_at(0, 0)
     app.play()
-    app.set_speed(8)
+    app.set_speed(2)
     layout = Layout(app.world.grid.width, app.world.grid.height, panel=200)
     surface = _surface(layout)
 
     _renderer(layout).draw_running(surface, app)
 
     botones = {b[0]: b[1] for b in layout.panel_buttons("running")}
-    activo = botones["speed:8"]
-    otro = botones["speed:4"]
+    activo = botones["speed:2"]
+    otro = botones["speed:1"]
     assert _rgb(surface, (activo[0] + 2, activo[1] + activo[3] // 2)) == rmod.SELECTED
     assert _rgb(surface, (otro[0] + 2, otro[1] + otro[3] // 2)) == rmod.ROW_BG
 

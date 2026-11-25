@@ -155,12 +155,15 @@ class Renderer:
             else:  # map
                 self._draw_panel_row(surface, rect, entry[2],
                                      entry[1] == prep.map_index, indent=16)
-        self.draw_buttons(surface, self.layout.panel_buttons("preparation"), active=None)
+        self.draw_buttons(surface, self.layout.panel_buttons("preparation"))
         self.draw_log(surface, log_lines, self.layout.log_rect("preparation", entries))
 
     def draw_running(self, surface, app):
         self.draw(surface, app.world)
-        self.draw_buttons(surface, self.layout.panel_buttons("running"), active=f"speed:{app.speed}")
+        activos = {f"speed:{app.speed}"}                  # la velocidad activa siempre resaltada
+        if app.paused:
+            activos.add("pause")                          # y Pausa cuando está pausado
+        self.draw_buttons(surface, self.layout.panel_buttons("running"), active=activos)
         self._draw_status(surface, app)
         self.draw_log(surface, app.log_lines(), self.layout.log_rect("running"))
 
@@ -174,9 +177,9 @@ class Renderer:
             surface.blit(texto, (x, y + i * LOG_LINE_H))
         return visibles
 
-    def draw_buttons(self, surface, buttons, active):
+    def draw_buttons(self, surface, buttons, active=()):
         for btn_id, rect, label in buttons:
-            self._draw_panel_row(surface, rect, label, selected=btn_id == active)
+            self._draw_panel_row(surface, rect, label, selected=btn_id in active)
 
     def _draw_status(self, surface, app):
         linea = f"tick {app.world.tick}  vivas {len(app.world.creatures)}"
@@ -196,8 +199,7 @@ class Renderer:
         surface.blit(texto, texto.get_rect(midleft=(x + 2, y + h // 2)))
 
     def _draw_panel_faction(self, surface, rect, faction):
-        """Cabecera de facción: una banda tenue con el nombre capitalizado."""
-        pygame.draw.rect(surface, ROW_BG, rect)
+        """Cabecera de facción: solo texto (una etiqueta, sin fondo: no es clicable)."""
         x, y, w, h = rect
         texto = self._get_font().render(faction.capitalize(), True, self.theme.TEXT)
         surface.blit(texto, texto.get_rect(midleft=(x + 8, y + h // 2)))

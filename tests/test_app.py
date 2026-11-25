@@ -17,6 +17,7 @@ def _library():
 
 def _con_una_criatura():
     app = App(_library())
+    app.preparation.select_species(0)       # elige especie antes de colocar
     app.preparation.place_at(0, 1)          # un Uruk en (0,1)
     return app
 
@@ -63,6 +64,7 @@ def test_step_corre_un_solo_tick():
 
 def test_log_lines_incluye_carga_says_y_muertes():
     app = App(_library(), load_errors=["mapa.map:3: char desconocido: 'x'"])
+    app.preparation.select_species(0)
     app.preparation.place_at(0, 1)
     app.play()
     criatura = app.world.grid.occupant_at(0, 1)

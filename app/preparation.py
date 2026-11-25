@@ -34,7 +34,7 @@ class Preparation:
     def __init__(self, library):
         self.library = library
         self.map_index = 0
-        self.species_index = 0
+        self.species_index = None            # ninguna criatura activa al iniciar
         self._build_world()
 
     def _build_world(self):
@@ -50,11 +50,14 @@ class Preparation:
 
     @property
     def selected_species(self):
+        if self.species_index is None:
+            return None
         return self.library.species[self.species_index]
 
     def place_at(self, x, y):
-        if self.world.grid.is_free(x, y):
-            self.world.add_creature(Creature(self.selected_species), x, y)
+        especie = self.selected_species
+        if especie is not None and self.world.grid.is_free(x, y):
+            self.world.add_creature(Creature(especie), x, y)
             return True
         return False
 
