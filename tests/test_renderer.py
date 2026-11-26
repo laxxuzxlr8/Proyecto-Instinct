@@ -497,3 +497,13 @@ def test_el_color_de_la_trazadora_es_rojo():
     from app.renderer import TRACER_COLOR
     rojo, verde, azul = TRACER_COLOR
     assert rojo > 180 and verde < 120 and azul < 120   # rojo nítido, no amarillo
+
+
+def test_build_scene_objeto_lleva_el_tinte_de_effects():
+    world = World(Grid(3, 3, grass))
+    world.grid.cell_at(1, 1).occupant = Object("Rock", "#", 100)
+    layout = Layout(3, 3, panel=200)
+    fx = _FxFalso(tint=(230, 60, 60, 160))
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world, None, fx)
+              if cmd[0] == "billboard" and cmd[5] == "object")
+    assert bb[7] == (230, 60, 60, 160)

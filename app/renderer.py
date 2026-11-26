@@ -91,8 +91,9 @@ class Renderer:
             if occ is not None and occ not in world.creatures:
                 okey = object_sprite_key(occ.name)   # None si el objeto no tiene arte
                 flip = self._barricade_flip(x, y, refugios) if occ.name == "Barricade" else False
+                tint = effects.tint_of(occ) if effects is not None else None   # rojo si recibió daño
                 depth_items.append((x + y, y, 0, ("billboard", okey if self.sprites.get(okey) else None,
-                                                  self.theme.object_color(occ.name), cx, cy, "object", flip, None)))
+                                                  self.theme.object_color(occ.name), cx, cy, "object", flip, tint)))
             if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
                 depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover", False, None)))
             if grid.terrain_at(x, y).spores is not None:

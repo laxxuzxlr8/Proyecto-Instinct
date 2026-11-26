@@ -64,6 +64,29 @@ def test_anillo_de_rugido_desde_el_buffer_de_sonidos():
     assert "roar" in _kinds(anim)
 
 
+def test_objeto_que_pierde_reserva_se_tine_de_rojo():
+    world = _world()
+    obj = Object("Supplies", "$", 30)
+    world.grid.cell_at(1, 1).occupant = obj
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    obj.damage(5)                       # lo atacan/consumen: baja la reserva
+    anim.end_tick(world)
+    tint = anim.tint_of(obj)
+    assert tint is not None
+    assert tint[0] > tint[1] and tint[0] > tint[2]    # rojo dominante
+
+
+def test_objeto_sin_cambio_de_reserva_no_se_tine():
+    world = _world()
+    obj = Object("Rock", "#", 100)
+    world.grid.cell_at(1, 1).occupant = obj
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    anim.end_tick(world)                # nadie lo tocó
+    assert anim.tint_of(obj) is None
+
+
 def test_objeto_que_desaparece_dispara_cue_de_destruccion():
     world = _world()
     world.grid.cell_at(0, 0).occupant = Object("Barricade", "=", 10)

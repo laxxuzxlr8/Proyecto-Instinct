@@ -33,6 +33,7 @@ class EffectsAnimator:
     def __init__(self):
         self._prev = {}            # {criatura: (x, y, salud, especie)}
         self._prev_objects = {}    # {(x, y): nombre}
+        self._prev_obj_reserve = {}  # {objeto: reserva} para teñir los que reciben daño
         self.tints = []            # [{creature, color, age, dur}]
         self.overlays_fx = []      # [{kind, x, y, age, dur}]
         self.lunges = []           # [{creature, dx, dy, age, dur}] empujones de ataque activos
@@ -42,6 +43,7 @@ class EffectsAnimator:
         """Fotografía el mundo ANTES del tick: criaturas y objetos por casilla."""
         self._prev = {c: (c.x, c.y, c.health, c.species) for c in world.creatures}
         self._prev_objects = self._scan_objects(world)
+        self._prev_obj_reserve = self._scan_object_reserves(world)
 
     def end_tick(self, world):
         """Tras el tick, deduce los efectos comparando con la foto."""
@@ -70,6 +72,10 @@ class EffectsAnimator:
         for pos, name in self._prev_objects.items():     # objeto que estaba y ya no = destruido
             if pos not in now_objects and name != "Corpse":   # el Corpse desaparece al reanimar
                 self._add_overlay("destroy", pos[0], pos[1], self.DESTROY_MS)
+        for occ, reserve in self._scan_object_reserves(world).items():
+            prev = self._prev_obj_reserve.get(occ)
+            if prev is not None and reserve < prev:       # perdió reserva: lo dañaron o consumieron
+                self._add_tint(occ, self.DAMAGE_COLOR, self.DAMAGE_MS)
         for kind, x, y, tx, ty in world.fx_prev:      # señales direccionales emitidas por el motor
             if kind == "lunge":
                 occ = world.grid.occupant_at(x, y)
@@ -99,6 +105,18 @@ class EffectsAnimator:
 
     def overlays(self):
         return [(f["kind"], f["x"], f["y"], f["age"] / f["dur"]) for f in self.overlays_fx]
+
+    def _scan_object_reserves(self, world):
+        """Reserva actual de cada objeto del mundo, indexada por su identidad, para
+        detectar el daño (una caída de reserva) entre el antes y el después del tick."""
+        grid = world.grid
+        out = {}
+        for y in range(grid.height):
+            for x in range(grid.width):
+                occ = grid.occupant_at(x, y)
+                if occ is not None and occ not in world.creatures:
+                    out[occ] = occ.reserve
+        return out
 
     def _scan_objects(self, world):
         grid = world.grid
