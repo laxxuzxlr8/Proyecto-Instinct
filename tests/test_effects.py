@@ -64,6 +64,30 @@ def test_anillo_de_rugido_desde_el_buffer_de_sonidos():
     assert "roar" in _kinds(anim)
 
 
+def test_objeto_que_desaparece_dispara_cue_de_destruccion():
+    world = _world()
+    world.grid.cell_at(0, 0).occupant = Object("Barricade", "=", 10)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)                 # foto con la barricada
+    world.grid.remove(0, 0)                # la derriban durante el tick
+    anim.end_tick(world)
+    overlays = [(k, x, y) for (k, x, y, _p) in anim.overlays()]
+    assert ("destroy", 0, 0) in overlays
+
+
+def test_corpse_que_desaparece_no_dispara_destruccion():
+    from world.entities import Corpse
+    especie = compile_creature(
+        "creature Z\nfaction f\nhealth 10\nvision 3\nlifespan 100\nstart:\nwait(1)\n")
+    world = _world()
+    world.grid.cell_at(0, 0).occupant = Corpse(especie)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.grid.remove(0, 0)                # el cadáver reanima (desaparece)
+    anim.end_tick(world)
+    assert "destroy" not in _kinds(anim)
+
+
 def test_muerte_genera_overlay_en_la_casilla_previa():
     world = _world()
     c = Creature(compile_creature(SRC_A)); world.add_creature(c, 2, 1)

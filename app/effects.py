@@ -28,6 +28,7 @@ class EffectsAnimator:
     LUNGE_PEAK = 0.3           # cuánto se asoma el atacante hacia su objetivo (en casillas)
     TRACER_MS = 180
     ROAR_MS = 420
+    DESTROY_MS = 300
 
     def __init__(self):
         self._prev = {}            # {criatura: (x, y, salud, especie)}
@@ -66,6 +67,9 @@ class EffectsAnimator:
         for pos, name in now_objects.items():
             if self._prev_objects.get(pos) != name:
                 self._add_overlay("poof", pos[0], pos[1], self.POOF_MS)
+        for pos, name in self._prev_objects.items():     # objeto que estaba y ya no = destruido
+            if pos not in now_objects and name != "Corpse":   # el Corpse desaparece al reanimar
+                self._add_overlay("destroy", pos[0], pos[1], self.DESTROY_MS)
         for kind, x, y, tx, ty in world.fx_prev:      # señales direccionales emitidas por el motor
             if kind == "lunge":
                 occ = world.grid.occupant_at(x, y)
