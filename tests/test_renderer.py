@@ -383,3 +383,11 @@ def test_build_scene_resaltado_va_antes_de_los_ocupantes():
     tipos = [cmd[0] for cmd in scene]
     assert "highlight" in tipos
     assert tipos.index("highlight") < tipos.index("billboard")   # el rombo queda por debajo del sprite
+
+
+def test_draw_inspector_no_usa_barras():
+    assert not hasattr(Renderer, "_paint_stat_bar")       # barra eliminada: nada de codigo muerto
+    layout = Layout(3, 3, panel=200)
+    surface = _surface(layout)
+    lines = [("header", "Grass", (200, 200, 200)), ("line", "Recurso: 100/100"), ("sep", "memoria")]
+    _renderer(layout).draw_inspector(surface, lines, (layout.grid_pixels_width + 10, 40, 180, 200))

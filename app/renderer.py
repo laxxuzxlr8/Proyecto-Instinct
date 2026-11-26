@@ -219,29 +219,19 @@ class Renderer:
         return (target[1], target[2])
 
     def draw_inspector(self, surface, lines, rect):
-        """Pinta las órdenes de inspect_lines (cabecera coloreada, barra de vida,
-        separadores y líneas de texto), recortando a las que caben en el rect."""
+        """Pinta las órdenes de inspect_lines (cabecera coloreada, separadores y
+        líneas de texto), recortando a las que caben en el rect."""
         from app.layout import LOG_LINE_H
         x, y, w, h = rect
         cupo = max(0, h // LOG_LINE_H)
         for orden in lines[:cupo]:
             if orden[0] == "header":
                 surface.blit(self._get_font().render(orden[1], True, orden[2]), (x, y))
-            elif orden[0] == "bar":
-                self._paint_stat_bar(surface, x, y, w, orden[1], orden[2], orden[3])
             elif orden[0] == "sep":
                 surface.blit(self._get_font().render(f"--- {orden[1]} ---", True, self.theme.GRID_LINE), (x, y))
             else:  # line
                 surface.blit(self._get_font().render(orden[1], True, self.theme.TEXT), (x, y))
             y += LOG_LINE_H
-
-    def _paint_stat_bar(self, surface, x, y, w, label, actual, maximo):
-        """Barra horizontal de proporción actual/maximo + el texto 'label a/m'."""
-        frac = 0 if maximo <= 0 else max(0.0, min(1.0, actual / maximo))
-        bw = w - 90
-        pygame.draw.rect(surface, ROW_BG, (x + 86, y + 3, bw, 12))
-        pygame.draw.rect(surface, SELECT_COLOR, (x + 86, y + 3, int(bw * frac), 12))
-        surface.blit(self._get_font().render(f"{label} {actual}/{maximo}", True, self.theme.TEXT), (x, y))
 
     def _get_font(self):
         if self._font is None:
