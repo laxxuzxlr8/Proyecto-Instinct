@@ -77,3 +77,19 @@ def test_variables_persisten_entre_turnos():
     run_turn(p, st, ctx)
     run_turn(p, st, ctx)
     assert ctx.variables["n"] == 2
+
+
+def test_run_turn_guarda_la_ultima_accion():
+    p = prog("n = 1\nmove(1, 0, 1)\ngoto start\n")
+    ctx, st = FakeExecContext(), State()
+    run_turn(p, st, ctx)
+    assert st.last_action is p.instructions[1]        # el move que consumio el turno
+    assert st.last_action.name == "move"
+
+
+def test_run_turn_sin_accion_no_toca_last_action():
+    p = prog("loop:\ngoto loop\n")                    # 100 lineas sin accion que consuma turno
+    ctx, st = FakeExecContext(), State()
+    st.last_action = "intacto"
+    run_turn(p, st, ctx)
+    assert st.last_action == "intacto"

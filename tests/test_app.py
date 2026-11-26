@@ -128,6 +128,40 @@ def test_advance_anim_envejece_los_efectos():
     assert app.effects.overlays()[0][3] > p0
 
 
+def test_inspect_at_criatura_y_casilla():
+    app = _con_una_criatura(); app.play()
+    c = app.world.creatures[0]
+    app.inspect_at(0, 1)                     # ahí está la criatura
+    assert app.inspected_target() == ("creature", c)
+    app.inspect_at(2, 2)                     # casilla vacía
+    assert app.inspected_target() == ("tile", 2, 2)
+
+
+def test_inspected_target_se_limpia_al_morir():
+    app = _app_con_criatura_fragil(); app.play(); app.set_speed(10)
+    c = app.world.creatures[0]
+    app.inspect_at(2, 1)
+    assert app.inspected_target() == ("creature", c)
+    app.update(100)                          # muere por desgaste
+    assert app.inspected_target() is None
+
+
+def test_clear_y_restart_limpian_la_inspeccion():
+    app = _con_una_criatura(); app.play()
+    app.inspect_at(0, 1)
+    app.clear_inspection()
+    assert app.inspected_target() is None
+    app.inspect_at(0, 1); app.restart()
+    assert app.inspected is None
+
+
+def test_toggle_follow():
+    app = _con_una_criatura(); app.play()
+    assert app.following is False
+    app.toggle_follow(); assert app.following is True
+    app.toggle_follow(); assert app.following is False
+
+
 def test_log_lines_incluye_carga_says_y_muertes():
     app = App(_library(), load_errors=["mapa.map:3: char desconocido: 'x'"])
     app.preparation.select_species(0)

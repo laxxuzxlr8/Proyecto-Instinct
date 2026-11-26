@@ -43,6 +43,13 @@ class Camera:
         self.pan_y = wy - sy / self.zoom
         self._clamp()
 
+    def center_on(self, ix, iy):
+        """Coloca el pan para que el punto iso_base (ix, iy) quede en el centro del
+        viewport (respetando el clamp del mapa)."""
+        self.pan_x = ix - (self.viewport_w / 2) / self.zoom
+        self.pan_y = iy - (self.viewport_h / 2) / self.zoom
+        self._clamp()
+
     def fit(self, map_w, map_h):
         """Encuadra el mapa iso_base [0,map_w]x[0,map_h] centrado en el viewport."""
         self.map_w, self.map_h = map_w, map_h

@@ -43,3 +43,11 @@ def test_fit_encuadra_el_mapa_centrado():
         sx, sy = cam.world_to_screen(ix, iy)
         assert -Camera.MARGIN - 1 <= sx <= 800 + Camera.MARGIN + 1
         assert -Camera.MARGIN - 1 <= sy <= 600 + Camera.MARGIN + 1
+
+
+def test_center_on_deja_el_punto_en_el_centro():
+    cam = Camera(1000, 720)
+    cam.fit(5000, 5000)                      # mapa grande: el clamp no estorba en el centro
+    cam.center_on(2500, 2500)
+    sx, sy = cam.world_to_screen(2500, 2500)
+    assert abs(sx - 500) < 1 and abs(sy - 360) < 1

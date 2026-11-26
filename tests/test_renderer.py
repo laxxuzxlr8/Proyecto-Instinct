@@ -164,6 +164,32 @@ def test_paint_con_tinte_y_overlays_no_revienta():
     r.paint(surface, r.build_scene(world, None, fx))     # stub -> fallback de color + tinte + fx
 
 
+def test_draw_running_con_inspeccion_no_revienta():
+    from loading.library import Library
+    from loading.maps import MapDef
+    from app.app import App
+    lib = Library()
+    lib.add_terrain(Terrain("Grass", ".", 100, 2), "grass.te")
+    lib.add_map(MapDef("Uno", ["......"] * 8))
+    lib.add_species(compile_creature(CREATURE_SRC))
+    app = App(lib); app.preparation.select_species(0); app.preparation.place_at(1, 1); app.play()
+    app.inspect_at(1, 1)                                 # criatura seleccionada
+    layout = Layout(app.world.grid.width, app.world.grid.height, panel=260)
+    r = Renderer(layout, theme, sprites=StubSpriteCache())
+    surface = pygame.Surface((layout.window_width, layout.window_height))
+    r.draw_running(surface, app)                         # inspector + resaltado + log recortado
+
+
+def test_highlight_sigue_a_la_criatura_interpolada():
+    world = World(Grid(5, 5, grass))
+    c = Creature(compile_creature(CREATURE_SRC)); world.add_creature(c, 0, 0)
+    layout = Layout(5, 5, panel=200)
+    r = _renderer(layout)
+    anim = _AnimFalso(pos=(2.0, 0.0))
+    assert r._highlight_pos(("creature", c), anim) == (2.0, 0.0)        # posición interpolada
+    assert r._highlight_pos(("tile", 3, 4), anim) == (3, 4)            # casilla fija
+
+
 def test_build_scene_usa_el_sprite_de_la_criatura_cordyceps():
     from app.sprites import Sprite
 
@@ -347,3 +373,44 @@ def test_render_objeto_con_shelter_y_objeto_con_esporas():
     assert tags.count("billboard") >= 2   # los dos objetos
     # y pinta sin reventar
     renderer.paint(_surface(layout), scene)
+
+
+def test_build_scene_resaltado_va_antes_de_los_ocupantes():
+    world = World(Grid(3, 3, grass))
+    c = Creature(compile_creature(CREATURE_SRC)); world.add_creature(c, 1, 1)
+    layout = Layout(3, 3, panel=200)
+    scene = _renderer(layout).build_scene(world, highlight=(1, 1))
+    tipos = [cmd[0] for cmd in scene]
+    assert "highlight" in tipos
+    assert tipos.index("highlight") < tipos.index("billboard")   # el rombo queda por debajo del sprite
+
+
+def test_draw_inspector_no_usa_barras():
+    assert not hasattr(Renderer, "_paint_stat_bar")       # barra eliminada: nada de codigo muerto
+    layout = Layout(3, 3, panel=200)
+    surface = _surface(layout)
+    lines = [("header", "Grass", (200, 200, 200)), ("line", "Recurso: 100/100"), ("sep", "memoria")]
+    _renderer(layout).draw_inspector(surface, lines, (layout.grid_pixels_width + 10, 40, 180, 200))
+
+
+def _region_tiene_texto(surface, x, y, w, h, fondo):
+    for yy in range(y, y + h):
+        for xx in range(x, x + w):
+            if tuple(surface.get_at((xx, yy)))[:3] != fondo:
+                return True
+    return False
+
+
+def test_draw_running_pinta_titulos_log_y_simulacion():
+    from app.app import App
+    app = App(_prep_library())
+    app.preparation.select_species(0)
+    app.preparation.place_at(0, 0)
+    app.play()
+    layout = Layout(app.world.grid.width, app.world.grid.height, panel=200)
+    surface = _surface(layout)
+    _renderer(layout).draw_running(surface, app)
+    lx, ly, _w, _h = layout.log_rect("running", inspecting=False)
+    assert _region_tiene_texto(surface, lx, ly - 20, 80, 18, theme.PANEL)        # titulo 'Log'
+    sy = layout.buttons_block_top("running")
+    assert _region_tiene_texto(surface, lx, sy, 100, 18, theme.PANEL)            # titulo 'Simulacion'

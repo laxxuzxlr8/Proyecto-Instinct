@@ -123,6 +123,7 @@ class Creature(Entity):
         self.y = y
         self.pc = 0            # puntero de instrucción: dónde se quedó (empieza en start)
         self.variables = {}    # memoria propia: conserva su valor entre turnos
+        self.last_action = None   # última acción que consumió turno (para el inspector)
         self.asleep_turns = 0  # turnos de sueño pendientes que dejó wait(n)
         self.infected = species.infected   # estado propio, parte del default de la especie
         self.ammo = species.ammo           # municion: se gasta al disparar
@@ -160,6 +161,7 @@ class Creature(Entity):
         self.name = species.name           # adopta el nombre de la nueva especie (se ve en name(x,y) y el feed)
         self.pc = 0
         self.variables = {}
+        self.last_action = None
         self.infected = 1
         self.bite_timer = 0
         self.pending_species = None

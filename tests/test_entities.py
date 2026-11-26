@@ -189,3 +189,19 @@ def test_refugio_y_hive_tienen_dueno_de_faccion():
 def test_el_clon_conserva_el_dueno():
     assert Refugio().clone().owner == "fireflies"
     assert Hive().clone().owner == "cordyceps"
+
+
+def test_creature_arranca_sin_ultima_accion():
+    c = Creature(make_species())
+    assert c.last_action is None
+
+
+def test_convert_to_resetea_last_action():
+    humano = compile_creature(
+        "creature A\nfaction fireflies\nhealth 50\nvision 5\nlifespan 100\nstart:\n    wait(1)\n")
+    monstruo = compile_creature(
+        "creature B\nfaction cordyceps\nhealth 40\nvision 7\nlifespan 200\ninfected 1\nstart:\n    wait(1)\n")
+    c = Creature(humano)
+    c.last_action = humano.program.instructions[0]
+    c.convert_to(monstruo)
+    assert c.last_action is None

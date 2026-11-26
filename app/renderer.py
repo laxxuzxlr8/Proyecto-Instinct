@@ -8,9 +8,12 @@ import pygame
 
 from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
                          object_sprite_key, COVER_OVERLAY, SPRITE_FACES_RIGHT)
+from app.inspector import inspect_lines
+from app.layout import PANEL_PAD
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
+SELECT_COLOR = (255, 230, 80)  # resaltado de lo inspeccionado
 FONT_SIZE = 22                 # texto del panel y del log (independiente del zoom del mundo)
 
 LOG_COLORS = {                 # color del feed por tipo de evento
@@ -40,13 +43,15 @@ class Renderer:
         if isinstance(self.sprites, SpriteCache):
             self.sprites = SpriteCache(tile_w=self.layout.TILE_W)
 
-    def build_scene(self, world, animator=None, effects=None):
+    def build_scene(self, world, animator=None, effects=None, highlight=None):
         """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
         profundidad (y-sorting). Las criaturas se dibujan en su posición
         interpolada (flotante) si hay animator, con su tinte de efectos si lo hay;
-        al final se añaden los overlays transitorios encima de todo. Devuelve una
-        lista de órdenes de dibujo."""
+        al final se añaden los overlays transitorios encima de todo. Si highlight
+        es una casilla (gx, gy), se inserta su rombo de resaltado tras la rejilla y
+        bajo los ocupantes (para que los sprites lo tapen). Devuelve una lista de
+        órdenes de dibujo."""
         grid = world.grid
         scene = []
         celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
@@ -63,6 +68,8 @@ class Renderer:
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
         for x, y in celdas:
             scene.append(("grid", self.layout.cell_corners(x, y)))
+        if highlight is not None:        # resaltado sobre el terreno, bajo los ocupantes
+            scene.append(("highlight", self.layout.cell_corners(*highlight)))
         # 3) ocupantes por profundidad (x+y, y, capa). Los objetos no se mueven:
         # van por casilla. Las criaturas van por su posición interpolada, así su
         # profundidad se recalcula durante el deslizamiento. Las esporas van en la
@@ -120,6 +127,8 @@ class Renderer:
                 self._paint_floor(surface, key, color, cx, cy)
             elif cmd[0] == "grid":
                 pygame.draw.lines(surface, self.theme.GRID_LINE, True, cmd[1], 1)
+            elif cmd[0] == "highlight":
+                pygame.draw.lines(surface, SELECT_COLOR, True, cmd[1], 3)
             elif cmd[0] in ("shelter", "spores"):
                 _tag, key, color, cx, cy = cmd
                 self._paint_overlay(surface, key, color, cx, cy)
@@ -198,10 +207,34 @@ class Renderer:
         hw, hh = self.layout.half_w, self.layout.half_h
         return [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
 
-    def draw(self, surface, world, animator=None, effects=None):
+    def draw(self, surface, world, animator=None, effects=None, highlight=None):
         surface.fill(self.theme.BACKGROUND)
-        self.paint(surface, self.build_scene(world, animator, effects))
+        self.paint(surface, self.build_scene(world, animator, effects, highlight))
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
+
+    def _highlight_pos(self, target, animator):
+        """Casilla (flotante) donde va el resaltado: la interpolada de la criatura
+        (sigue su deslizamiento) o la casilla fija de un objeto/terreno."""
+        if target[0] == "creature":
+            c = target[1]
+            pos = animator.pos_of(c) if animator is not None else None
+            return pos if pos is not None else (c.x, c.y)
+        return (target[1], target[2])
+
+    def draw_inspector(self, surface, lines, rect):
+        """Pinta las órdenes de inspect_lines (cabecera coloreada, separadores y
+        líneas de texto), recortando a las que caben en el rect."""
+        from app.layout import LOG_LINE_H
+        x, y, w, h = rect
+        cupo = max(0, h // LOG_LINE_H)
+        for orden in lines[:cupo]:
+            if orden[0] == "header":
+                surface.blit(self._get_font().render(orden[1], True, orden[2]), (x, y))
+            elif orden[0] == "sep":
+                surface.blit(self._get_font().render(f"--- {orden[1]} ---", True, self.theme.GRID_LINE), (x, y))
+            else:  # line
+                surface.blit(self._get_font().render(orden[1], True, self.theme.TEXT), (x, y))
+            y += LOG_LINE_H
 
     def _get_font(self):
         if self._font is None:
@@ -230,13 +263,22 @@ class Renderer:
         self.draw_log(surface, log_lines, self.layout.log_rect("preparation", entries))
 
     def draw_running(self, surface, app):
-        self.draw(surface, app.world, app.animator, app.effects)
+        target = app.inspected_target()
+        highlight = self._highlight_pos(target, app.animator) if target is not None else None
+        self.draw(surface, app.world, app.animator, app.effects, highlight)
         activos = {f"speed:{app.speed}"}                  # la velocidad activa siempre resaltada
         if app.paused:
             activos.add("pause")                          # y Pausa cuando está pausado
         self.draw_buttons(surface, self.layout.panel_buttons("running"), active=activos)
         self._draw_status(surface, app)
-        self.draw_log(surface, app.log_lines(), self.layout.log_rect("running"))
+        self._draw_sim_title(surface)
+        log_rect = self.layout.log_rect("running", inspecting=target is not None)
+        if target is not None:
+            insp_rect = self.layout.inspector_rect()
+            self._draw_section_title(surface, insp_rect, "Inspector")
+            self.draw_inspector(surface, inspect_lines(target, app.world), insp_rect)
+        self._draw_section_title(surface, log_rect, "Log")
+        self.draw_log(surface, app.log_lines(), log_rect)
 
     def draw_log(self, surface, lines, rect):
         """Pinta el feed (lista de (tipo, texto)); cada línea con el color de su tipo."""
@@ -270,6 +312,18 @@ class Renderer:
         x, y, w, h = rect
         texto = self._get_font().render(text, True, self.theme.TEXT)
         surface.blit(texto, texto.get_rect(midleft=(x + 2, y + h // 2)))
+
+    def _draw_section_title(self, surface, rect, text):
+        """Rótulo de una sección del panel, una línea por encima de su rect de contenido."""
+        from app.layout import LOG_LINE_H
+        x, y, _w, _h = rect
+        surface.blit(self._get_font().render(text, True, self.theme.TEXT), (x, y - LOG_LINE_H))
+
+    def _draw_sim_title(self, surface):
+        """Título 'Simulación' sobre el bloque de botones."""
+        x = self.layout.grid_pixels_width + PANEL_PAD
+        y = self.layout.buttons_block_top("running")
+        surface.blit(self._get_font().render("Simulación", True, self.theme.TEXT), (x, y))
 
     def _draw_panel_faction(self, surface, rect, faction):
         """Cabecera de facción: solo texto (una etiqueta, sin fondo: no es clicable)."""

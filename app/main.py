@@ -56,6 +56,10 @@ def _click_simulacion(app, layout, px, py):
         app.restart()
     elif btn is not None and btn.startswith("speed:"):
         app.set_speed(int(btn.split(":")[1]))
+    elif btn is None:
+        cell = layout.unproject(px, py)        # clic en el viewport -> inspeccionar esa casilla
+        if cell is not None:
+            app.inspect_at(*cell)
 
 
 PAN_KEY = {pygame.K_LEFT: (1, 0), pygame.K_RIGHT: (-1, 0),
@@ -84,7 +88,11 @@ def main():
                 corriendo = False
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
-                    corriendo = False
+                    if app.inspected_target() is not None:
+                        app.clear_inspection()      # Esc retrocede un nivel: cierra el inspector...
+                    # ...y sin selección no cierra la app (evita el cierre accidental; salir con la X)
+                elif evento.key == pygame.K_f:
+                    app.toggle_follow()
                 elif evento.key in PAN_KEY:
                     dx, dy = PAN_KEY[evento.key]
                     layout.camera.pan_by(dx * PAN_STEP, dy * PAN_STEP)
@@ -117,6 +125,12 @@ def main():
                     renderer = Renderer(layout, theme)
         app.update(dt)
         app.advance_anim(dt)
+        if app.following:                      # la cámara sigue a la criatura seleccionada
+            tgt = app.inspected_target()
+            if tgt is not None and tgt[0] == "creature":
+                pos = app.animator.pos_of(tgt[1])
+                gx, gy = pos if pos is not None else (tgt[1].x, tgt[1].y)
+                layout.center_on_cell(gx, gy)
         if app.phase == "preparation":
             renderer.draw_preparation(screen, app.preparation, app.log_lines())
         else:
