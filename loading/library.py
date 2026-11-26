@@ -13,6 +13,12 @@ from loading.elements import load_terrain, load_object
 from loading.maps import load_map
 
 
+# Raíz del proyecto, deducida de la ubicación de este módulo (loading/library.py ->
+# sube dos niveles). Así la carga no depende del directorio de trabajo: funciona
+# igual aunque la app se lance desde otra carpeta o desde un clon recién bajado.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
 class Library:
     def __init__(self):
         self.terrains = []           # en orden de carga
@@ -47,8 +53,8 @@ class Library:
         self.species.append(species)
 
 
-def load_directory(root):
-    root = Path(root)
+def load_directory(root=None):
+    root = Path(root) if root is not None else PROJECT_ROOT
     library = Library()
     errors = []
 

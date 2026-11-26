@@ -5,12 +5,11 @@ todas del mismo ancho. Cada char es el de un terreno o el de un objeto; si es de
 un objeto, la casilla lleva ese objeto sobre el primer terreno declarado.
 """
 from world.grid import Grid
-from world.entities import TERRAIN_MODIFIERS
 from loading.errors import LoadError
 
 
-EMPTY_CELL = "-"                                   # "aquí no hay nada" en las capas de objetos/modificadores
-SECTION_MARKERS = ("[terrain]", "[objects]", "[modifiers]")
+EMPTY_CELL = "-"                                   # "aquí no hay nada" en la capa de objetos
+SECTION_MARKERS = ("[terrain]", "[objects]")
 
 
 class MapDef:
@@ -45,10 +44,6 @@ class MapDef:
                 terrain = library.terrain_by_char.get(ch)
                 if terrain is not None:
                     grid.set_terrain(x, y, terrain.clone())
-                elif ch in TERRAIN_MODIFIERS:               # char-modificador: suelo por defecto + efecto
-                    suelo = base.clone()
-                    TERRAIN_MODIFIERS[ch](suelo)
-                    grid.set_terrain(x, y, suelo)
                 else:
                     grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
         return grid
@@ -58,11 +53,7 @@ class MapDef:
         for y, row in enumerate(self.layers["terrain"]):           # 1) terreno real por celda
             for x, ch in enumerate(row):
                 grid.set_terrain(x, y, library.terrain_by_char[ch].clone())
-        for y, row in enumerate(self.layers.get("modifiers", [])): # 2) modificador sobre su terreno real
-            for x, ch in enumerate(row):
-                if ch != EMPTY_CELL:
-                    TERRAIN_MODIFIERS[ch](grid.terrain_at(x, y))
-        for y, row in enumerate(self.layers.get("objects", [])):   # 3) objeto sobre su terreno real
+        for y, row in enumerate(self.layers.get("objects", [])):   # 2) objeto sobre su terreno real
             for x, ch in enumerate(row):
                 if ch != EMPTY_CELL and grid.terrain_at(x, y).walkable:   # nada de objetos sobre agua u otro suelo no pisable
                     grid.cell_at(x, y).occupant = library.object_by_char[ch].clone()
@@ -88,8 +79,7 @@ def _load_classic(name, rest, library, filename):
         if len(row) != width:
             raise LoadError(filename, number, f"la fila mide {len(row)}, se esperaba {width}")
         for ch in row:
-            if (ch not in library.terrain_by_char and ch not in library.object_by_char
-                    and ch not in TERRAIN_MODIFIERS):
+            if ch not in library.terrain_by_char and ch not in library.object_by_char:
                 raise LoadError(filename, number, f"char desconocido: {ch!r}")
     return MapDef(name, rows=rest)
 
@@ -102,7 +92,7 @@ def _load_layered(name, rest, library, filename):
             continue
         etiqueta = raw.strip()
         if etiqueta in SECTION_MARKERS:
-            clave = etiqueta[1:-1]                  # 'terrain' / 'objects' / 'modifiers'
+            clave = etiqueta[1:-1]                  # 'terrain' / 'objects'
             if clave in secciones:
                 raise LoadError(filename, number, f"sección repetida: {etiqueta}")
             secciones[clave] = []
@@ -124,7 +114,6 @@ def _load_layered(name, rest, library, filename):
     vocab = {
         "terrain": set(library.terrain_by_char),
         "objects": set(library.object_by_char) | {EMPTY_CELL},
-        "modifiers": set(TERRAIN_MODIFIERS) | {EMPTY_CELL},
     }
     layers = {}
     for clave, filas in secciones.items():

@@ -4,6 +4,15 @@ Carga el mundo y gestiona las dos fases con un App. En preparación el usuario
 coloca criaturas y pulsa Play; en simulación controla el tiempo (pausa, paso,
 velocidad) y puede reiniciar. Aquí solo traducimos eventos a métodos de App.
 """
+import os
+import sys
+
+# Al lanzar este archivo como script (python app/main.py), Python pone app/ en
+# sys.path —no la raíz—, y los imports absolutos (loading, world, ...) fallarían.
+# Metemos la raíz del proyecto (la carpeta que contiene app/) al frente para que
+# arranque desde un clon recién bajado sin configurar PYTHONPATH.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import pygame
 
 from loading.library import load_directory
@@ -14,7 +23,7 @@ from app import theme
 
 
 def load_library():
-    library, errors = load_directory(".")
+    library, errors = load_directory()
     if not library.maps:
         raise SystemExit("no hay mapas cargados")
     if not library.species:

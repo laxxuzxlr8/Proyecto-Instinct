@@ -25,15 +25,6 @@ def lib():
 MAP = "Plain\n...\n.#.\n...\n"
 
 
-def test_mapa_con_char_modificador_contamina_el_suelo_por_defecto():
-    from world.entities import SporeContamination
-    library = FakeLibrary([Terrain("Asphalt", ",", 100, 0)], [])
-    mapdef = load_map("Uno\n,*\n,,", library)
-    grid = mapdef.build_grid(library)
-    celda = grid.terrain_at(1, 0)
-    assert celda.name == "Asphalt" and isinstance(celda.spores, SporeContamination)
-
-
 def test_load_map_valido():
     m = load_map(MAP, lib())
     assert isinstance(m, MapDef)
@@ -170,17 +161,13 @@ def test_el_formato_clasico_sigue_igual():
 
 
 def test_capas_objeto_sobre_su_terreno_real():
-    from world.entities import SporeContamination
     texto = ("Ciudad\n"
              "[terrain]\n"
              ".,\n"
              ".,\n"
              "[objects]\n"
              "T-\n"
-             "-o\n"
-             "[modifiers]\n"
-             "-*\n"
-             "--\n")
+             "-o\n")
     grid = load_map(texto, lib_capas()).build_grid(lib_capas())
     # el árbol (0,0) se posa sobre Grass, no sobre first_terrain (Asphalt)
     assert grid.occupant_at(0, 0).name == "Tree"
@@ -188,26 +175,6 @@ def test_capas_objeto_sobre_su_terreno_real():
     # el coche (1,1) sobre Asphalt
     assert grid.occupant_at(1, 1).name == "Car"
     assert grid.terrain_at(1, 1).name == "Asphalt"
-    # modificador '*' en (1,0): esporas sobre el terreno real (Asphalt), no sobre first_terrain genérico
-    assert isinstance(grid.terrain_at(1, 0).spores, SporeContamination)
-    assert grid.terrain_at(1, 0).name == "Asphalt"
-
-
-def test_capas_solape_objeto_y_modificador_en_la_misma_celda():
-    from world.entities import SporeContamination
-    texto = ("Ciudad\n"
-             "[terrain]\n"
-             "..\n"
-             "..\n"
-             "[objects]\n"
-             "o-\n"
-             "--\n"
-             "[modifiers]\n"
-             "*-\n"
-             "--\n")
-    grid = load_map(texto, lib_capas()).build_grid(lib_capas())
-    assert grid.occupant_at(0, 0).name == "Car"                       # objeto
-    assert isinstance(grid.terrain_at(0, 0).spores, SporeContamination)  # y modificador, a la vez
 
 
 def test_capas_sin_objetos_ni_modificadores():
@@ -215,6 +182,19 @@ def test_capas_sin_objetos_ni_modificadores():
     assert grid.occupant_at(0, 0) is None
     assert grid.terrain_at(0, 0).name == "Grass"
     assert grid.terrain_at(0, 1).name == "Asphalt"
+
+
+def test_la_capa_modifiers_ya_no_existe():
+    # Los modificadores (esporas/refugio) los EMITEN objetos (Hive/Refugio) en
+    # simulación; no se pintan en el mapa. Una sección [modifiers] es desconocida.
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n[terrain]\n.,\n.,\n[modifiers]\n-*\n--\n", lib_capas())
+
+
+def test_char_modificador_en_clasico_es_char_desconocido():
+    # En el formato clásico, '*'/'_' ya no son chars-modificador: son desconocidos.
+    with pytest.raises(LoadError):
+        load_map("Ciudad\n.*\n..\n", lib())
 
 
 def test_capas_objeto_sobre_terreno_no_pisable_se_descarta():

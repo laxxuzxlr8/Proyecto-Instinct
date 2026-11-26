@@ -235,9 +235,8 @@ def test_paint_no_revienta_en_memoria():
 
 
 def test_build_scene_decal_shelter_en_suelo_antes_de_ocupantes():
-    from world.entities import apply_shelter
     world = World(Grid(2, 2, grass))
-    apply_shelter(world.grid.terrain_at(0, 0))
+    world.grid.terrain_at(0, 0).is_shelter = True
     layout = Layout(2, 2, panel=200)
     tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
     assert "shelter" in tipos
@@ -286,9 +285,9 @@ def test_redibujo_tras_zoom_no_revienta():
 
 
 def test_paint_con_modificadores_no_revienta():
-    from world.entities import apply_spores, apply_shelter
+    from world.entities import apply_spores
     world = World(Grid(2, 2, grass))
-    apply_shelter(world.grid.terrain_at(0, 0))
+    world.grid.terrain_at(0, 0).is_shelter = True
     apply_spores(world.grid.terrain_at(1, 1))
     layout = Layout(2, 2, panel=200)
     surface = _surface(layout)
@@ -356,13 +355,13 @@ def test_draw_running_resalta_la_velocidad_activa():
 
 
 def test_render_objeto_con_shelter_y_objeto_con_esporas():
-    from world.entities import TERRAIN_MODIFIERS
+    from world.entities import apply_spores
     world = World(Grid(2, 1, grass))
     # casilla (0,0): objeto + shelter ; casilla (1,0): objeto + esporas
     world.grid.cell_at(0, 0).occupant = Object("Rock", "#", 100)
-    TERRAIN_MODIFIERS["_"](world.grid.terrain_at(0, 0))
+    world.grid.terrain_at(0, 0).is_shelter = True
     world.grid.cell_at(1, 0).occupant = Object("Car", "o", 100)
-    TERRAIN_MODIFIERS["*"](world.grid.terrain_at(1, 0))
+    apply_spores(world.grid.terrain_at(1, 0))
 
     layout = Layout(2, 1, panel=200)
     renderer = _renderer(layout)
@@ -414,3 +413,40 @@ def test_draw_running_pinta_titulos_log_y_simulacion():
     assert _region_tiene_texto(surface, lx, ly - 20, 80, 18, theme.PANEL)        # titulo 'Log'
     sy = layout.buttons_block_top("running")
     assert _region_tiene_texto(surface, lx, sy, 100, 18, theme.PANEL)            # titulo 'Simulacion'
+
+
+def _flip_objeto_en(scene, layout, x, y):
+    """El flag de flip del billboard de objeto en la casilla (x, y) de una escena."""
+    cx, cy = layout.project(x, y)
+    bb = next(c for c in scene if c[0] == "billboard" and c[5] == "object"
+              and (c[3], c[4]) == (cx, cy))
+    return bb[6]
+
+
+def test_muro_al_este_del_refugio_se_voltea():
+    from world.entities import Refugio, Barricade
+    world = World(Grid(5, 5, grass))
+    world.grid.cell_at(2, 2).occupant = Refugio()
+    world.grid.cell_at(4, 2).occupant = Barricade(50)      # al ESTE (|dx|=2 > |dy|=0)
+    layout = Layout(5, 5, panel=200)
+    scene = _renderer(layout).build_scene(world)
+    assert _flip_objeto_en(scene, layout, 4, 2) is True
+
+
+def test_muro_al_norte_del_refugio_no_se_voltea():
+    from world.entities import Refugio, Barricade
+    world = World(Grid(5, 5, grass))
+    world.grid.cell_at(2, 2).occupant = Refugio()
+    world.grid.cell_at(2, 0).occupant = Barricade(50)      # al NORTE (|dy|=2 > |dx|=0)
+    layout = Layout(5, 5, panel=200)
+    scene = _renderer(layout).build_scene(world)
+    assert _flip_objeto_en(scene, layout, 2, 0) is False
+
+
+def test_muro_sin_refugio_no_se_voltea():
+    from world.entities import Barricade
+    world = World(Grid(5, 5, grass))
+    world.grid.cell_at(4, 2).occupant = Barricade(50)      # sin refugio en el mapa
+    layout = Layout(5, 5, panel=200)
+    scene = _renderer(layout).build_scene(world)
+    assert _flip_objeto_en(scene, layout, 4, 2) is False

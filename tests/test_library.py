@@ -113,3 +113,11 @@ def test_el_refugio_es_un_almacen_de_mucha_reserva():
     assert errors == []
     refugio = library.object_by_char["R"]
     assert refugio.resource_max >= 300
+
+
+def test_load_directory_sin_argumento_es_independiente_del_cwd(tmp_path, monkeypatch):
+    # El profe clona y ejecuta desde cualquier carpeta: sin argumento, la carga
+    # se ancla a la raíz del proyecto (via __file__), no al directorio de trabajo.
+    monkeypatch.chdir(tmp_path)
+    library, errors = load_directory()
+    assert library.maps and library.species

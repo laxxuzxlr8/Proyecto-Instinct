@@ -142,3 +142,13 @@ def test_mapa_hive_a_sprite():
     assert object_sprite_key("Hive") == "hive"
     assert SPRITE_META["hive"]["folder"] == OBJECT_DIR
     assert SPRITE_META["hive"]["kind"] == "object"
+
+
+def test_los_directorios_de_assets_son_absolutos_y_existen():
+    # Anclados a la ubicación del módulo (via __file__): el arte carga aunque la
+    # app se lance desde otra carpeta (un clon recién bajado por el profe).
+    import os
+    from app.sprites import TERRAIN_DIR, CREATURE_DIR, OBJECT_DIR
+    for carpeta in (TERRAIN_DIR, CREATURE_DIR, OBJECT_DIR):
+        assert os.path.isabs(carpeta)
+        assert os.path.isdir(carpeta)

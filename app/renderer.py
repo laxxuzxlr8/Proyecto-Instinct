@@ -76,13 +76,15 @@ class Renderer:
         # capa más alta de SU casilla (velan a su ocupante), pero por debajo de lo
         # que haya DELANTE: una criatura más cercana se pinta encima de la nube.
         depth_items = []
+        refugios = self._refugio_positions(world)   # para orientar los muros hacia su base
         for x, y in celdas:
             cx, cy = self.layout.project(x, y)
             occ = grid.occupant_at(x, y)
             if occ is not None and occ not in world.creatures:
                 okey = object_sprite_key(occ.name)   # None si el objeto no tiene arte
+                flip = self._barricade_flip(x, y, refugios) if occ.name == "Barricade" else False
                 depth_items.append((x + y, y, 0, ("billboard", okey if self.sprites.get(okey) else None,
-                                                  self.theme.object_color(occ.name), cx, cy, "object", False, None)))
+                                                  self.theme.object_color(occ.name), cx, cy, "object", flip, None)))
             if grid.terrain_at(x, y).name == "Cover" and self.sprites.get(COVER_OVERLAY):
                 depth_items.append((x + y, y, 1, ("billboard", COVER_OVERLAY, None, cx, cy, "cover", False, None)))
             if grid.terrain_at(x, y).spores is not None:
@@ -103,6 +105,23 @@ class Renderer:
                 cx, cy = self.layout.project(gx, gy)
                 scene.append(("fx", kind, cx, cy, progreso))
         return scene
+
+    def _refugio_positions(self, world):
+        """Casillas (x, y) de los Refugios del mapa, para orientar los muros."""
+        grid = world.grid
+        return [(x, y) for y in range(grid.height) for x in range(grid.width)
+                if (occ := grid.occupant_at(x, y)) is not None
+                and occ not in world.creatures and occ.name == "Refugio"]
+
+    def _barricade_flip(self, bx, by, refugios):
+        """Un muro mira al Refugio más cercano (distancia Chebyshev): si cae en su
+        lado ESTE/OESTE (|dx| > |dy|) se voltea el sprite —que mira al norte por
+        defecto—; en el lado NORTE/SUR (y en diagonal exacta) se deja igual. Sin
+        refugios en el mapa, no se voltea."""
+        if not refugios:
+            return False
+        rx, ry = min(refugios, key=lambda r: max(abs(bx - r[0]), abs(by - r[1])))
+        return abs(bx - rx) > abs(by - ry)
 
     def _creature_pos(self, creature, animator):
         """Posición (en casillas) donde dibujar la criatura: la interpolada del

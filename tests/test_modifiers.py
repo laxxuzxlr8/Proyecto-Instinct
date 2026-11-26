@@ -1,5 +1,4 @@
-from world.entities import (Terrain, SporeContamination, Creature,
-                            TERRAIN_MODIFIERS, apply_spores, apply_shelter)
+from world.entities import Terrain, SporeContamination, Creature, apply_spores
 from world.grid import Grid
 from world.world import World
 from language.compiler import compile_creature
@@ -16,10 +15,9 @@ def _suelo():
     return Terrain("Asphalt", ",", 100, 0)
 
 
-def test_apply_shelter_marca_flag_e_inmuniza():
+def test_is_shelter_inmuniza_contra_esporas():
     t = _suelo()
-    apply_shelter(t)
-    assert t.is_shelter is True
+    t.is_shelter = True
     assert t.infectable is True          # 'infectable' crudo NO se toca
     assert t.infectable_now is False     # la inmunidad se calcula vía is_sheltered
 
@@ -30,17 +28,12 @@ def test_apply_spores_pone_componente():
     assert isinstance(t.spores, SporeContamination)
 
 
-def test_registro_de_modificadores():
-    assert TERRAIN_MODIFIERS["*"] is apply_spores
-    assert TERRAIN_MODIFIERS["_"] is apply_shelter
-
-
 def test_display_char_prioriza_el_modificador():
     t = _suelo()
     assert t.display_char == ","
     apply_spores(t)
     assert t.display_char == "*"
-    limpio = _suelo(); apply_shelter(limpio)
+    limpio = _suelo(); limpio.is_shelter = True
     assert limpio.display_char == "_"
 
 
@@ -66,7 +59,7 @@ def test_active_reserve_refleja_la_superficie_activa():
 
 
 def test_clone_arrastra_is_shelter_pero_no_spores():
-    t = _suelo(); apply_shelter(t); apply_spores(t)
+    t = _suelo(); t.is_shelter = True; apply_spores(t)
     g = t.clone()
     assert g.is_shelter is True and g.infectable_now is False
     assert g.shelter_projected is False  # el proyectado es transitorio, no se clona
@@ -115,7 +108,7 @@ def test_on_tick_siembra_una_vecina():
 
 def test_on_tick_no_siembra_sobre_refugio():
     def shelter_floor():
-        t = Terrain("Asphalt", ",", 100, 0); apply_shelter(t); return t
+        t = Terrain("Asphalt", ",", 100, 0); t.is_shelter = True; return t
     w = World(Grid(3, 3, shelter_floor), seed=1)
     t = w.grid.terrain_at(1, 1)
     t.is_shelter = False; t.infectable = True    # solo la del centro es contaminable

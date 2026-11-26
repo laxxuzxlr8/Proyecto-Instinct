@@ -241,16 +241,6 @@ def apply_spores(terrain):
 SHELTER_HEAL = 3           # vida que un refugio regenera por tick a un firefly encima
 
 
-def apply_shelter(terrain):
-    """Marca un suelo como refugio de mapa: seguro e inmune a las esporas (la
-    inmunidad la calcula Terrain.infectable_now a partir de is_sheltered)."""
-    terrain.is_shelter = True
-
-
-# Un carácter de mapa que no es terreno ni objeto: aplica un modificador al suelo.
-TERRAIN_MODIFIERS = {"*": apply_spores, "_": apply_shelter}
-
-
 RAISE_TICKS = 8        # ticks que tarda un cadáver en reanimar
 CORPSE_RESERVE = 20    # vida del cadáver: rematarlo (para que no reanime) cuesta golpes
 

@@ -13,9 +13,13 @@ en el borde del mapa queda visible como borde 3D.
 import os
 from collections import namedtuple
 
-TERRAIN_DIR = os.path.join("app", "assets", "terrain")
-CREATURE_DIR = os.path.join("app", "assets", "creatures")
-OBJECT_DIR = os.path.join("app", "assets", "objects")
+# Carpeta de assets anclada a la ubicación de este módulo (app/sprites.py -> app/),
+# no al directorio de trabajo: el arte se encuentra aunque la app se lance desde otra
+# carpeta o desde un clon recién bajado.
+_ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+TERRAIN_DIR = os.path.join(_ASSETS, "terrain")
+CREATURE_DIR = os.path.join(_ASSETS, "creatures")
+OBJECT_DIR = os.path.join(_ASSETS, "objects")
 
 TERRAIN_SPRITE = {"Grass": "grass_tile", "Asphalt": "asphalt_tile", "Cover": "cover_floor",
                   "Water": "water_tile"}
@@ -69,18 +73,18 @@ SPRITE_META = {
     "asphalt_tile": {"ref_w": 512, "anchor": (256, 201)},
     "cover_floor":  {"ref_w": 512, "anchor": (256, 178)},
     "water_tile":   {"ref_w": 512, "anchor": (256, 198)},
-    "cover_tall":   {"ref_w": 310, "anchor": (128, 280)},   # ancla baja = hierba hundida en la casilla, no flotando
+    "cover_tall":   {"ref_w": 350, "anchor": (128, 280)},   # ancla baja = hierba hundida en la casilla, no flotando
     "shelter":      {"ref_w": 256, "anchor": DECAL_ANCHOR},
     "spores":       {"ref_w": 256, "anchor": DECAL_ANCHOR},
     "runner":    _cre(), "clicker":   _cre(), "stalker": _cre(), "bloater": _cre(1.25),
     "soldier":   _cre(), "scavenger": _cre(), "scout":   _cre(), "builder": _cre(),
     "raider":    _cre(), "ranger":    _cre(), "baiter":  _cre(),
     "trapper":   _cre(0.90),            # arte más corpulento: se encoge solo él
-    "car":       _obj(1.10, drop=0.35),
+    "car":       _obj(1.10, drop=0.25),
     "rock":      _obj(0.65, drop=0.16),
     "barricade": _obj(0.95, drop=0.05),  # muro
     "supplies":  _obj(0.70, drop=0.20),
-    "corpse":    _obj(0.95, drop=0.10),  # tendido y plano: cruza la casilla y se asienta bajo
+    "corpse":    _obj(0.75, drop=0.20),  # tendido y plano: cruza la casilla y se asienta bajo
     "trap":      _obj(0.60, drop=0.11),  # pequeño y plano en el suelo
     "tree":      _obj(1.60, drop=0.08),  # árbol frondoso: copa ancha, buena presencia
     "deadtree":  _obj(1.15, drop=0.08),  # tronco seco y estrecho: alto y espigado
