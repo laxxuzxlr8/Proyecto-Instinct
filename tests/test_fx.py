@@ -33,6 +33,33 @@ def test_attack_sin_direccion_no_emite_lunge():
     assert all(fx[0] != "lunge" for fx in w.fx_prev)
 
 
+def _tirador(ammo="3"):
+    return (f"creature Tira\nfaction f\nhealth 40\nvision 4\nlifespan 400\nammo {ammo}\n"
+            "start:\nshoot(1, 0, 5)\ngoto start\n")
+
+
+def test_shoot_traza_hasta_el_ocupante_golpeado():
+    w = World(Grid(6, 1, grass))
+    w.add_creature(Creature(compile_creature(_tirador())), 0, 0)
+    w.add_creature(Creature(compile_creature(PRESA)), 3, 0)     # a 3 casillas al este
+    Simulation(w).run_tick()
+    assert ("tracer", 0, 0, 3, 0) in w.fx_prev
+
+
+def test_shoot_sin_blanco_traza_hasta_el_alcance():
+    w = World(Grid(10, 1, grass))
+    w.add_creature(Creature(compile_creature(_tirador())), 0, 0)   # vision 4, nada delante
+    Simulation(w).run_tick()
+    assert ("tracer", 0, 0, 4, 0) in w.fx_prev     # llega hasta vision
+
+
+def test_shoot_en_seco_sin_municion_no_traza():
+    w = World(Grid(6, 1, grass))
+    w.add_creature(Creature(compile_creature(_tirador(ammo="0"))), 0, 0)
+    Simulation(w).run_tick()
+    assert all(fx[0] != "tracer" for fx in w.fx_prev)
+
+
 def test_emit_fx_se_acumula_en_current_y_swap_lo_pasa_a_prev():
     w = World(Grid(3, 3, grass))
     w.emit_fx("lunge", 1, 1, 2, 1)

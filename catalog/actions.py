@@ -172,14 +172,17 @@ class Shoot(Action):
             return True                 # sin dirección no hay disparo (ni gasto ni ruido)
         creature.ammo -= 1
         world.record_shot(creature)     # el estruendo, solo al disparar de verdad
+        ix, iy = creature.x, creature.y          # extremo de la trazadora: donde para la bala
         for step in range(1, creature.vision + 1):
             tx, ty = creature.x + dx * step, creature.y + dy * step
             if not world.grid.in_bounds(tx, ty):
                 break                   # bala perdida fuera del mapa
+            ix, iy = tx, ty
             occupant = world.grid.occupant_at(tx, ty)
             if occupant is not None:
                 _apply_hit(creature, world, occupant, damage)
                 break                   # se detiene en el primer ocupante
+        world.emit_fx("tracer", creature.x, creature.y, ix, iy)
         return True
 
 
