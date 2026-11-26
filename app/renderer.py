@@ -8,9 +8,11 @@ import pygame
 
 from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
                          object_sprite_key, COVER_OVERLAY, SPRITE_FACES_RIGHT)
+from app.inspector import inspect_lines
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
+SELECT_COLOR = (255, 230, 80)  # resaltado de lo inspeccionado
 FONT_SIZE = 22                 # texto del panel y del log (independiente del zoom del mundo)
 
 LOG_COLORS = {                 # color del feed por tipo de evento
@@ -198,10 +200,47 @@ class Renderer:
         hw, hh = self.layout.half_w, self.layout.half_h
         return [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
 
-    def draw(self, surface, world, animator=None, effects=None):
+    def draw(self, surface, world, animator=None, effects=None, highlight=None):
         surface.fill(self.theme.BACKGROUND)
         self.paint(surface, self.build_scene(world, animator, effects))
+        if highlight is not None:        # rombo de la casilla inspeccionada, encima del suelo/ocupantes
+            corners = self.layout.cell_corners(*highlight)
+            pygame.draw.lines(surface, SELECT_COLOR, True, corners, 3)
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
+
+    def _highlight_pos(self, target, animator):
+        """Casilla (flotante) donde va el resaltado: la interpolada de la criatura
+        (sigue su deslizamiento) o la casilla fija de un objeto/terreno."""
+        if target[0] == "creature":
+            c = target[1]
+            pos = animator.pos_of(c) if animator is not None else None
+            return pos if pos is not None else (c.x, c.y)
+        return (target[1], target[2])
+
+    def draw_inspector(self, surface, lines, rect):
+        """Pinta las órdenes de inspect_lines (cabecera coloreada, barra de vida,
+        separadores y líneas de texto), recortando a las que caben en el rect."""
+        from app.layout import LOG_LINE_H
+        x, y, w, h = rect
+        cupo = max(0, h // LOG_LINE_H)
+        for orden in lines[:cupo]:
+            if orden[0] == "header":
+                surface.blit(self._get_font().render(orden[1], True, orden[2]), (x, y))
+            elif orden[0] == "bar":
+                self._paint_stat_bar(surface, x, y, w, orden[1], orden[2], orden[3])
+            elif orden[0] == "sep":
+                surface.blit(self._get_font().render(f"--- {orden[1]} ---", True, self.theme.GRID_LINE), (x, y))
+            else:  # line
+                surface.blit(self._get_font().render(orden[1], True, self.theme.TEXT), (x, y))
+            y += LOG_LINE_H
+
+    def _paint_stat_bar(self, surface, x, y, w, label, actual, maximo):
+        """Barra horizontal de proporción actual/maximo + el texto 'label a/m'."""
+        frac = 0 if maximo <= 0 else max(0.0, min(1.0, actual / maximo))
+        bw = w - 90
+        pygame.draw.rect(surface, ROW_BG, (x + 86, y + 3, bw, 12))
+        pygame.draw.rect(surface, SELECT_COLOR, (x + 86, y + 3, int(bw * frac), 12))
+        surface.blit(self._get_font().render(f"{label} {actual}/{maximo}", True, self.theme.TEXT), (x, y))
 
     def _get_font(self):
         if self._font is None:
@@ -230,13 +269,17 @@ class Renderer:
         self.draw_log(surface, log_lines, self.layout.log_rect("preparation", entries))
 
     def draw_running(self, surface, app):
-        self.draw(surface, app.world, app.animator, app.effects)
+        target = app.inspected_target()
+        highlight = self._highlight_pos(target, app.animator) if target is not None else None
+        self.draw(surface, app.world, app.animator, app.effects, highlight)
         activos = {f"speed:{app.speed}"}                  # la velocidad activa siempre resaltada
         if app.paused:
             activos.add("pause")                          # y Pausa cuando está pausado
         self.draw_buttons(surface, self.layout.panel_buttons("running"), active=activos)
         self._draw_status(surface, app)
-        self.draw_log(surface, app.log_lines(), self.layout.log_rect("running"))
+        if target is not None:
+            self.draw_inspector(surface, inspect_lines(target, app.world), self.layout.inspector_rect())
+        self.draw_log(surface, app.log_lines(), self.layout.log_rect("running", inspecting=target is not None))
 
     def draw_log(self, surface, lines, rect):
         """Pinta el feed (lista de (tipo, texto)); cada línea con el color de su tipo."""
