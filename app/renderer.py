@@ -42,7 +42,7 @@ class Renderer:
         if isinstance(self.sprites, SpriteCache):
             self.sprites = SpriteCache(tile_w=self.layout.TILE_W)
 
-    def build_scene(self, world, animator=None, effects=None):
+    def build_scene(self, world, animator=None, effects=None, highlight=None):
         """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
         profundidad (y-sorting). Las criaturas se dibujan en su posición
@@ -65,6 +65,8 @@ class Renderer:
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
         for x, y in celdas:
             scene.append(("grid", self.layout.cell_corners(x, y)))
+        if highlight is not None:        # resaltado sobre el terreno, bajo los ocupantes
+            scene.append(("highlight", self.layout.cell_corners(*highlight)))
         # 3) ocupantes por profundidad (x+y, y, capa). Los objetos no se mueven:
         # van por casilla. Las criaturas van por su posición interpolada, así su
         # profundidad se recalcula durante el deslizamiento. Las esporas van en la
@@ -122,6 +124,8 @@ class Renderer:
                 self._paint_floor(surface, key, color, cx, cy)
             elif cmd[0] == "grid":
                 pygame.draw.lines(surface, self.theme.GRID_LINE, True, cmd[1], 1)
+            elif cmd[0] == "highlight":
+                pygame.draw.lines(surface, SELECT_COLOR, True, cmd[1], 3)
             elif cmd[0] in ("shelter", "spores"):
                 _tag, key, color, cx, cy = cmd
                 self._paint_overlay(surface, key, color, cx, cy)
@@ -202,10 +206,7 @@ class Renderer:
 
     def draw(self, surface, world, animator=None, effects=None, highlight=None):
         surface.fill(self.theme.BACKGROUND)
-        self.paint(surface, self.build_scene(world, animator, effects))
-        if highlight is not None:        # rombo de la casilla inspeccionada, encima del suelo/ocupantes
-            corners = self.layout.cell_corners(*highlight)
-            pygame.draw.lines(surface, SELECT_COLOR, True, corners, 3)
+        self.paint(surface, self.build_scene(world, animator, effects, highlight))
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
 
     def _highlight_pos(self, target, animator):

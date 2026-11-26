@@ -373,3 +373,13 @@ def test_render_objeto_con_shelter_y_objeto_con_esporas():
     assert tags.count("billboard") >= 2   # los dos objetos
     # y pinta sin reventar
     renderer.paint(_surface(layout), scene)
+
+
+def test_build_scene_resaltado_va_antes_de_los_ocupantes():
+    world = World(Grid(3, 3, grass))
+    c = Creature(compile_creature(CREATURE_SRC)); world.add_creature(c, 1, 1)
+    layout = Layout(3, 3, panel=200)
+    scene = _renderer(layout).build_scene(world, highlight=(1, 1))
+    tipos = [cmd[0] for cmd in scene]
+    assert "highlight" in tipos
+    assert tipos.index("highlight") < tipos.index("billboard")   # el rombo queda por debajo del sprite
