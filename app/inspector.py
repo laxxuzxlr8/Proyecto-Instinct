@@ -90,7 +90,7 @@ def _last_action_line(c):
     if c.last_action is None:
         return "(aun no actua)"
     instr = c.last_action
-    return f"L{instr.location.line}: {describe_instruction(instr)}"
+    return f"L{instr.location.line}: {instr.name}"      # solo el nombre de la accion, sin argumentos
 
 
 def _object_lines(occ, x, y):

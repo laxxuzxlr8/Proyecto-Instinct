@@ -52,7 +52,8 @@ def test_inspect_criatura_incluye_stats_ultima_accion_y_memoria():
     assert "Vida: 60/60" in textos
     assert "Edad" in textos and "Pos (1, 2)" in textos
     assert "objetivo = 3" in textos and "modo = 1" in textos
-    assert "ultima accion" in textos and "wait(1)" in textos
+    assert "ultima accion" in textos
+    assert "wait" in textos and "wait(1)" not in textos    # solo el nombre de la accion, sin argumentos
 
 
 def test_inspect_criatura_sin_accion_todavia():
