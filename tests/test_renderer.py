@@ -429,24 +429,24 @@ def _flip_objeto_en(scene, layout, x, y):
     return bb[6]
 
 
-def test_muro_al_este_del_refugio_se_voltea():
+def test_muro_al_este_del_refugio_no_se_voltea():
     from world.entities import Refugio, Barricade
     world = World(Grid(5, 5, grass))
     world.grid.cell_at(2, 2).occupant = Refugio()
     world.grid.cell_at(4, 2).occupant = Barricade(50)      # al ESTE (|dx|=2 > |dy|=0)
     layout = Layout(5, 5, panel=200)
     scene = _renderer(layout).build_scene(world)
-    assert _flip_objeto_en(scene, layout, 4, 2) is True
+    assert _flip_objeto_en(scene, layout, 4, 2) is False   # lado E/O: sin voltear
 
 
-def test_muro_al_norte_del_refugio_no_se_voltea():
+def test_muro_al_norte_del_refugio_se_voltea():
     from world.entities import Refugio, Barricade
     world = World(Grid(5, 5, grass))
     world.grid.cell_at(2, 2).occupant = Refugio()
     world.grid.cell_at(2, 0).occupant = Barricade(50)      # al NORTE (|dy|=2 > |dx|=0)
     layout = Layout(5, 5, panel=200)
     scene = _renderer(layout).build_scene(world)
-    assert _flip_objeto_en(scene, layout, 2, 0) is False
+    assert _flip_objeto_en(scene, layout, 2, 0) is True    # lado N/S: volteado
 
 
 def test_muro_sin_refugio_no_se_voltea():

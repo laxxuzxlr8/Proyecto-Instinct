@@ -126,13 +126,13 @@ class Renderer:
 
     def _barricade_flip(self, bx, by, refugios):
         """Un muro mira al Refugio más cercano (distancia Chebyshev): si cae en su
-        lado ESTE/OESTE (|dx| > |dy|) se voltea el sprite —que mira al norte por
-        defecto—; en el lado NORTE/SUR (y en diagonal exacta) se deja igual. Sin
-        refugios en el mapa, no se voltea."""
+        lado NORTE/SUR (|dy| >= |dx|, incluida la diagonal exacta) se voltea el
+        sprite —que mira al norte por defecto—; en el lado ESTE/OESTE se deja igual.
+        Sin refugios en el mapa, no se voltea."""
         if not refugios:
             return False
         rx, ry = min(refugios, key=lambda r: max(abs(bx - r[0]), abs(by - r[1])))
-        return abs(bx - rx) > abs(by - ry)
+        return abs(by - ry) >= abs(bx - rx)
 
     def _creature_pos(self, creature, animator):
         """Posición (en casillas) donde dibujar la criatura: la interpolada del
