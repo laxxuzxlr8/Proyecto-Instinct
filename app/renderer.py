@@ -48,8 +48,10 @@ class Renderer:
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
         profundidad (y-sorting). Las criaturas se dibujan en su posición
         interpolada (flotante) si hay animator, con su tinte de efectos si lo hay;
-        al final se añaden los overlays transitorios encima de todo. Devuelve una
-        lista de órdenes de dibujo."""
+        al final se añaden los overlays transitorios encima de todo. Si highlight
+        es una casilla (gx, gy), se inserta su rombo de resaltado tras la rejilla y
+        bajo los ocupantes (para que los sprites lo tapen). Devuelve una lista de
+        órdenes de dibujo."""
         grid = world.grid
         scene = []
         celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
