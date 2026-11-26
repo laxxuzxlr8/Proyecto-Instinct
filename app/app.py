@@ -26,6 +26,8 @@ class App:
         self.load_errors = [str(e) for e in load_errors]
         self.animator = MovementAnimator()
         self.effects = EffectsAnimator()
+        self.inspected = None
+        self.following = False
 
     @property
     def world(self):
@@ -38,6 +40,8 @@ class App:
         self.simulation = Simulation(self.world)
         self.animator = MovementAnimator()
         self.effects = EffectsAnimator()
+        self.inspected = None
+        self.following = False
         self.phase = "running"
         self.paused = False
         self._accum = 0.0
@@ -49,7 +53,33 @@ class App:
         for species, x, y in self._initial:
             self.world.add_creature(Creature(species), x, y)
         self.simulation = None
+        self.inspected = None
+        self.following = False
         self.phase = "preparation"
+
+    def inspect_at(self, x, y):
+        """Selecciona lo que haya en la casilla (la criatura, o la casilla para
+        objeto/terreno). Solo durante la simulación."""
+        if self.phase != "running" or not self.world.grid.in_bounds(x, y):
+            return
+        occ = self.world.grid.occupant_at(x, y)
+        if occ in self.world.creatures:
+            self.inspected = ("creature", occ)
+        else:
+            self.inspected = ("tile", x, y)
+
+    def clear_inspection(self):
+        self.inspected = None
+
+    def inspected_target(self):
+        """El objetivo vigente; si era una criatura que ya murió, se limpia."""
+        if self.inspected is not None and self.inspected[0] == "creature" \
+                and self.inspected[1] not in self.world.creatures:
+            self.inspected = None
+        return self.inspected
+
+    def toggle_follow(self):
+        self.following = not self.following
 
     def toggle_pause(self):
         if self.phase == "running":
