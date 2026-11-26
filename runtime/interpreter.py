@@ -21,6 +21,7 @@ def run_turn(program, state, ctx, max_lines=MAX_LINES_PER_TURN):
         if isinstance(result, Jump):
             state.pc = program.labels[result.label]
         elif result is END_TURN:
+            state.last_action = instruction
             state.pc += 1
             if state.pc >= n:
                 state.pc = program.labels["start"]
