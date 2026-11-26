@@ -80,6 +80,8 @@ class Attack(Action):
         _require_int(dx, location); _require_int(dy, location); _require_int(damage, location)
         _require_direction(dx, dy, location)
         _strike(creature, world, dx, dy, damage, location)
+        if dx != 0 or dy != 0:              # el empuje visual solo tiene sentido con dirección
+            world.emit_fx("lunge", creature.x, creature.y, creature.x + dx, creature.y + dy)
         return True
 
 
