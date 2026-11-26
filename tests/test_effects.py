@@ -22,6 +22,28 @@ def _kinds(anim):
     return [k for (k, *_rest) in anim.overlays()]
 
 
+def test_lunge_offset_apunta_al_objetivo_y_decae():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.fx_prev = [("lunge", 1, 1, 2, 1)]        # empuje hacia el este (dx=1, dy=0)
+    anim.end_tick(world)
+    assert anim.lunge_offset_of(c) == (0.0, 0.0)   # en age 0 el offset es nulo...
+    anim.advance(EffectsAnimator.LUNGE_MS // 2)
+    ox, oy = anim.lunge_offset_of(c)
+    assert ox > 0 and oy == 0                      # ...pico hacia el este a media duración
+    anim.advance(EffectsAnimator.LUNGE_MS)         # pasada la duración, se purga
+    assert anim.lunge_offset_of(c) == (0.0, 0.0)
+
+
+def test_sin_lunge_el_offset_es_cero():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    assert anim.lunge_offset_of(c) == (0.0, 0.0)
+
+
 def test_muerte_genera_overlay_en_la_casilla_previa():
     world = _world()
     c = Creature(compile_creature(SRC_A)); world.add_creature(c, 2, 1)
