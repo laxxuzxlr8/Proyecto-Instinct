@@ -116,14 +116,20 @@ def test_paint_con_animator_no_revienta():
 
 
 class _FxFalso:
-    """Effects de prueba: tinte fijo para toda criatura y una lista de overlays."""
-    def __init__(self, tint=None, overlays=()):
+    """Effects de prueba: tinte fijo para toda criatura, una lista de overlays y,
+    por defecto, sin lunge ni trazadoras (doble completo del EffectsAnimator)."""
+    def __init__(self, tint=None, overlays=(), tracers=()):
         self._tint = tint
         self._overlays = list(overlays)
+        self._tracers = list(tracers)
     def tint_of(self, creature):
         return self._tint
     def overlays(self):
         return self._overlays
+    def tracers(self):
+        return self._tracers
+    def lunge_offset_of(self, creature):
+        return (0.0, 0.0)
 
 
 def test_build_scene_billboard_lleva_el_tinte():
@@ -450,3 +456,18 @@ def test_muro_sin_refugio_no_se_voltea():
     layout = Layout(5, 5, panel=200)
     scene = _renderer(layout).build_scene(world)
     assert _flip_objeto_en(scene, layout, 4, 2) is False
+
+
+def test_build_scene_desplaza_al_atacante_por_el_lunge():
+    from app.effects import EffectsAnimator
+    world = World(Grid(3, 3, grass))
+    c = Creature(compile_creature(CREATURE_SRC))
+    world.add_creature(c, 1, 1)
+    efectos = EffectsAnimator()
+    efectos.lunges = [{"creature": c, "dx": 1, "dy": 0,
+                       "age": EffectsAnimator.LUNGE_MS // 2, "dur": EffectsAnimator.LUNGE_MS}]
+    layout = Layout(3, 3, panel=200)
+    sin_offset = layout.project(1, 1)
+    scene = _renderer(layout).build_scene(world, effects=efectos)
+    bb = next(cmd for cmd in scene if cmd[0] == "billboard" and cmd[5] == "creature")
+    assert (bb[3], bb[4]) != sin_offset      # se dibuja desplazado hacia el este

@@ -92,6 +92,10 @@ class Renderer:
                                                   self.theme.terrain_color("Spores"), cx, cy)))
         for occ in world.creatures:
             gx, gy = self._creature_pos(occ, animator)
+            if effects is not None:
+                ox, oy = effects.lunge_offset_of(occ)    # empujón de ataque (sub-casilla)
+                gx += ox
+                gy += oy
             cx, cy = self.layout.project(gx, gy)
             ckey = creature_sprite_key(occ.species.name)   # None si la especie no tiene arte
             tint = effects.tint_of(occ) if effects is not None else None
