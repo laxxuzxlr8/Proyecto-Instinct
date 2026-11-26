@@ -476,6 +476,7 @@ def test_build_scene_desplaza_al_atacante_por_el_lunge():
 def test_build_scene_incluye_trazadora_y_paint_no_revienta():
     from app.effects import EffectsAnimator
     world = World(Grid(5, 1, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 0)   # una entidad en escena
     efectos = EffectsAnimator()
     efectos.tracers_fx = [{"x": 0, "y": 0, "tx": 4, "ty": 0, "age": 0,
                            "dur": EffectsAnimator.TRACER_MS}]
@@ -487,4 +488,12 @@ def test_build_scene_incluye_trazadora_y_paint_no_revienta():
     tags = [cmd[0] for cmd in scene]
     assert "tracer" in tags
     assert tags.count("fx") == 2                 # roar + destroy
+    # la trazadora va SOBRE el terreno pero DEBAJO de las entidades (como el resaltador)
+    assert tags.index("tracer") < tags.index("billboard")
     r.paint(_surface(layout), scene)             # no debe romper
+
+
+def test_el_color_de_la_trazadora_es_rojo():
+    from app.renderer import TRACER_COLOR
+    rojo, verde, azul = TRACER_COLOR
+    assert rojo > 180 and verde < 120 and azul < 120   # rojo nítido, no amarillo

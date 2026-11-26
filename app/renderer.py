@@ -14,7 +14,7 @@ from app.layout import PANEL_PAD
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
 SELECT_COLOR = (255, 230, 80)  # resaltado de lo inspeccionado
-TRACER_COLOR = (255, 230, 120) # línea de la trazadora de disparo
+TRACER_COLOR = (220, 40, 40)   # línea de la trazadora de disparo (roja)
 FONT_SIZE = 22                 # texto del panel y del log (independiente del zoom del mundo)
 
 LOG_COLORS = {                 # color del feed por tipo de evento
@@ -73,6 +73,11 @@ class Renderer:
             scene.append(("grid", self.layout.cell_corners(x, y)))
         if highlight is not None:        # resaltado sobre el terreno, bajo los ocupantes
             scene.append(("highlight", self.layout.cell_corners(*highlight)))
+        if effects is not None:          # trazadoras de disparo: sobre el terreno, bajo las entidades
+            for x, y, tx, ty, progreso in effects.tracers():
+                x1, y1 = self.layout.project(x, y)
+                x2, y2 = self.layout.project(tx, ty)
+                scene.append(("tracer", x1, y1, x2, y2, progreso))
         # 3) ocupantes por profundidad (x+y, y, capa). Los objetos no se mueven:
         # van por casilla. Las criaturas van por su posición interpolada, así su
         # profundidad se recalcula durante el deslizamiento. Las esporas van en la
@@ -111,10 +116,6 @@ class Renderer:
             for kind, gx, gy, progreso in effects.overlays():
                 cx, cy = self.layout.project(gx, gy)
                 scene.append(("fx", kind, cx, cy, progreso))
-            for x, y, tx, ty, progreso in effects.tracers():   # líneas de disparo
-                x1, y1 = self.layout.project(x, y)
-                x2, y2 = self.layout.project(tx, ty)
-                scene.append(("tracer", x1, y1, x2, y2, progreso))
         return scene
 
     def _refugio_positions(self, world):
