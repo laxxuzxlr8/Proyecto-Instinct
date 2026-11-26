@@ -471,3 +471,20 @@ def test_build_scene_desplaza_al_atacante_por_el_lunge():
     scene = _renderer(layout).build_scene(world, effects=efectos)
     bb = next(cmd for cmd in scene if cmd[0] == "billboard" and cmd[5] == "creature")
     assert (bb[3], bb[4]) != sin_offset      # se dibuja desplazado hacia el este
+
+
+def test_build_scene_incluye_trazadora_y_paint_no_revienta():
+    from app.effects import EffectsAnimator
+    world = World(Grid(5, 1, grass))
+    efectos = EffectsAnimator()
+    efectos.tracers_fx = [{"x": 0, "y": 0, "tx": 4, "ty": 0, "age": 0,
+                           "dur": EffectsAnimator.TRACER_MS}]
+    efectos.overlays_fx = [{"kind": "roar", "x": 2, "y": 0, "age": 0, "dur": 400},
+                           {"kind": "destroy", "x": 3, "y": 0, "age": 0, "dur": 300}]
+    layout = Layout(5, 1, panel=200)
+    r = _renderer(layout)
+    scene = r.build_scene(world, effects=efectos)
+    tags = [cmd[0] for cmd in scene]
+    assert "tracer" in tags
+    assert tags.count("fx") == 2                 # roar + destroy
+    r.paint(_surface(layout), scene)             # no debe romper

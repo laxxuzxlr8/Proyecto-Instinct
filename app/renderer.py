@@ -14,6 +14,7 @@ from app.layout import PANEL_PAD
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
 SELECT_COLOR = (255, 230, 80)  # resaltado de lo inspeccionado
+TRACER_COLOR = (255, 230, 120) # línea de la trazadora de disparo
 FONT_SIZE = 22                 # texto del panel y del log (independiente del zoom del mundo)
 
 LOG_COLORS = {                 # color del feed por tipo de evento
@@ -28,7 +29,9 @@ LOG_COLORS = {                 # color del feed por tipo de evento
 
 class Renderer:
     FX_COLORS = {"death": (120, 120, 120), "birth": (235, 235, 210),
-                 "poof": (170, 150, 120), "convert": (120, 200, 90)}
+                 "poof": (170, 150, 120), "convert": (120, 200, 90),
+                 "roar": (210, 200, 120), "destroy": (210, 90, 70)}
+    FX_REACH = {"roar": 4}        # multiplicador del radio del anillo (1 si no está listado)
 
     def __init__(self, layout, theme, sprites=None):
         self.layout = layout
@@ -108,6 +111,10 @@ class Renderer:
             for kind, gx, gy, progreso in effects.overlays():
                 cx, cy = self.layout.project(gx, gy)
                 scene.append(("fx", kind, cx, cy, progreso))
+            for x, y, tx, ty, progreso in effects.tracers():   # líneas de disparo
+                x1, y1 = self.layout.project(x, y)
+                x2, y2 = self.layout.project(tx, ty)
+                scene.append(("tracer", x1, y1, x2, y2, progreso))
         return scene
 
     def _refugio_positions(self, world):
@@ -158,6 +165,9 @@ class Renderer:
             elif cmd[0] == "fx":
                 _tag, kind, cx, cy, progreso = cmd
                 self._paint_fx(surface, kind, cx, cy, progreso)
+            elif cmd[0] == "tracer":
+                _tag, x1, y1, x2, y2, progreso = cmd
+                self._paint_tracer(surface, x1, y1, x2, y2, progreso)
             else:  # billboard
                 _tag, key, color, cx, cy, kind, flip, tint = cmd
                 self._paint_billboard(surface, key, color, cx, cy, kind, flip, tint)
@@ -200,15 +210,27 @@ class Renderer:
         surface.blit(overlay, (cx - sprite.ax, cy - sprite.ay))
 
     def _paint_fx(self, surface, kind, cx, cy, progreso):
-        """Overlay procedural: un anillo que se expande y se apaga con el progreso."""
+        """Overlay procedural: un anillo que se expande y se apaga con el progreso.
+        El rugido usa un alcance mayor (onda sonora ancha)."""
         color = self.FX_COLORS.get(kind, (220, 220, 220))
-        base = max(4, self.layout.half_h)
+        base = max(4, self.layout.half_h) * self.FX_REACH.get(kind, 1)
         radius = int(base * (0.4 + progreso))
         alpha = max(0, int(200 * (1 - progreso)))
         d = radius * 2 + 4
         capa = pygame.Surface((d, d), pygame.SRCALPHA)
         pygame.draw.circle(capa, (*color, alpha), (d // 2, d // 2), radius, max(2, radius // 4))
         surface.blit(capa, (cx - d // 2, cy - d // 2))
+
+    def _paint_tracer(self, surface, x1, y1, x2, y2, progreso):
+        """Pinta la trazadora de un disparo: una línea del tirador al impacto que
+        se desvanece con el progreso. Se dibuja sobre una capa con alfa, porque
+        pygame.draw.line no admite transparencia directa."""
+        alpha = max(0, int(220 * (1 - progreso)))
+        minx, miny = min(x1, x2), min(y1, y2)
+        capa = pygame.Surface((abs(x2 - x1) + 4, abs(y2 - y1) + 4), pygame.SRCALPHA)
+        pygame.draw.line(capa, (*TRACER_COLOR, alpha),
+                         (x1 - minx + 2, y1 - miny + 2), (x2 - minx + 2, y2 - miny + 2), 3)
+        surface.blit(capa, (minx - 2, miny - 2))
 
     def _paint_overlay(self, surface, key, color, cx, cy):
         """Pinta un overlay (decal de shelter / nube de esporas): el sprite si
