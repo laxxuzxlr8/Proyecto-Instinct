@@ -9,6 +9,7 @@ from app.camera import Camera
 PANEL_PAD = 10
 ROW_H = 28
 BTN_H = 30
+BTN_GAP = 6                # hueco entre botones de la rejilla de simulación
 PANEL = 260
 LOG_LINE_H = 20
 INSPECTOR_LINES = 16
@@ -119,20 +120,34 @@ class Layout:
         return None
 
     def panel_buttons(self, phase):
-        ids = {
-            "preparation": [("play", "Play")],
-            "running": [("pause", "Pausa"), ("step", "Paso"),
-                        ("speed:1", "1x"), ("speed:2", "2x"), ("speed:4", "4x"),
-                        ("restart", "Reiniciar")],
-        }[phase]
         x = self.grid_pixels_width + PANEL_PAD
         w = self.panel - 2 * PANEL_PAD
-        y = self.window_height - PANEL_PAD - BTN_H * len(ids)   # apilados en la parte baja
-        out = []
-        for btn_id, label in ids:
-            out.append((btn_id, (x, y, w, BTN_H - 4), label))
-            y += BTN_H
-        return out
+        if phase == "preparation":
+            y = self.window_height - PANEL_PAD - BTN_H
+            return [("play", (x, y, w, BTN_H - 4), "Play")]
+        # running: rejilla 2x2 anclada abajo (titulo "Simulacion" en la linea de encima).
+        col1 = round(w * 0.40)                 # columna izquierda: Pausa / Reiniciar
+        col2 = w - col1 - BTN_GAP              # columna derecha: Paso / 3 velocidades
+        speed_w = (col2 - 2 * BTN_GAP) // 3
+        row_a = self.window_height - PANEL_PAD - 2 * BTN_H
+        row_b = row_a + BTN_H
+        x2 = x + col1 + BTN_GAP
+        return [
+            ("pause",   (x, row_a, col1, BTN_H - 4), "Pausa"),
+            ("step",    (x2, row_a, col2, BTN_H - 4), "Paso"),
+            ("speed:1", (x2, row_b, speed_w, BTN_H - 4), "1x"),
+            ("speed:2", (x2 + speed_w + BTN_GAP, row_b, speed_w, BTN_H - 4), "2x"),
+            ("speed:4", (x2 + 2 * (speed_w + BTN_GAP), row_b, speed_w, BTN_H - 4), "4x"),
+            ("restart", (x, row_b, col1, BTN_H - 4), "Reiniciar"),
+        ]
+
+    def buttons_block_top(self, phase):
+        """Y del tope del bloque de botones: en running, encima del título
+        'Simulación' (una línea sobre la fila de arriba); en preparation, el Play."""
+        if phase == "preparation":
+            return self.window_height - PANEL_PAD - BTN_H
+        row_a = self.window_height - PANEL_PAD - 2 * BTN_H
+        return row_a - LOG_LINE_H
 
     def panel_button_at(self, px, py, phase):
         for btn_id, (rx, ry, rw, rh), _label in self.panel_buttons(phase):
@@ -146,10 +161,10 @@ class Layout:
         self.camera.center_on(*self.iso_base(gx, gy))
 
     def inspector_rect(self):
-        """Bloque del inspector en el panel, bajo la línea de estado."""
+        """Rect de contenido del inspector (bajo su título 'Inspector')."""
         x = self.grid_pixels_width + PANEL_PAD
         w = self.panel - 2 * PANEL_PAD
-        y = PANEL_PAD + LOG_LINE_H + 6
+        y = PANEL_PAD + LOG_LINE_H + 6 + LOG_LINE_H      # bajo la línea de estado + título
         return (x, y, w, INSPECTOR_LINES * LOG_LINE_H)
 
     def log_rect(self, phase, entries=(), inspecting=False):
@@ -160,8 +175,8 @@ class Layout:
             top = (rows[-1][1][1] + ROW_H) if rows else (PANEL_PAD + ROW_H)
         elif inspecting:
             _ix, iy, _iw, ih = self.inspector_rect()
-            top = iy + ih + PANEL_PAD                     # bajo el bloque de inspector
+            top = iy + ih + PANEL_PAD + LOG_LINE_H        # bajo el inspector + su título 'Log'
         else:
-            top = PANEL_PAD + LOG_LINE_H + 6              # bajo la línea de estado
-        bottom = self.panel_buttons(phase)[0][1][1] - PANEL_PAD   # encima del primer botón
+            top = PANEL_PAD + LOG_LINE_H + 6 + LOG_LINE_H # bajo estado + título 'Log'
+        bottom = self.buttons_block_top(phase) - PANEL_PAD
         return (x, top, w, max(0, bottom - top))
