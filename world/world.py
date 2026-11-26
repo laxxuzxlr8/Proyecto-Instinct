@@ -21,6 +21,8 @@ class World:
         self.tick = 0
         self.sounds_prev = []        # [(x, y, loudness, value, kind)] que se oyen este turno
         self.sounds_current = []     # emitidos en este tick
+        self.fx_current = []         # señales visuales direccionales emitidas en este tick
+        self.fx_prev = []            # las del tick recién cerrado, que la app lee para pintar
         self.events = []             # [(tick, kind, nombre, texto)] en orden; registra el feed de la partida
         self.project_object_fields() # deja los campos de los objetos listos para el primer turno
 
@@ -93,6 +95,12 @@ class World:
     def record_shot(self, creature):
         # un disparo es un sonido propio: muy fuerte y sin mensaje
         self.emit_sound(creature.x, creature.y, SHOOT_LOUDNESS, "", "shoot")
+
+    def emit_fx(self, kind, x, y, tx, ty):
+        """Registra una señal visual direccional: su tipo, la casilla de origen
+        (x, y) y la de destino/impacto (tx, ty). Es solo un dato de salida para
+        que la app lo dibuje; no afecta a la simulación."""
+        self.fx_current.append((kind, x, y, tx, ty))
 
     def log_event(self, kind, name, text):
         """Registra un evento del feed de la partida sellado con el tick actual."""
@@ -189,6 +197,12 @@ class World:
         self.sounds_prev = self.sounds_current       # lo de este tick se oirá el siguiente
         self.sounds_current = []
 
+    def swap_fx(self):
+        """Cierra el buffer de señales del tick: lo emitido pasa a fx_prev (lo que
+        la app pintará) y se vacía el buffer en curso."""
+        self.fx_prev = self.fx_current
+        self.fx_current = []
+
     def end_of_tick(self):          # cierre del tick: envejecer, regenerar y limpiar, en orden
         self.age_and_cull()
         self.advance_infections()
@@ -197,3 +211,4 @@ class World:
         self.tick_objects()
         self.cull_dead_objects()
         self.swap_sounds()
+        self.swap_fx()

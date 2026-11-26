@@ -22,6 +22,95 @@ def _kinds(anim):
     return [k for (k, *_rest) in anim.overlays()]
 
 
+def test_lunge_offset_apunta_al_objetivo_y_decae():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.fx_prev = [("lunge", 1, 1, 2, 1)]        # empuje hacia el este (dx=1, dy=0)
+    anim.end_tick(world)
+    assert anim.lunge_offset_of(c) == (0.0, 0.0)   # en age 0 el offset es nulo...
+    anim.advance(EffectsAnimator.LUNGE_MS // 2)
+    ox, oy = anim.lunge_offset_of(c)
+    assert ox > 0 and oy == 0                      # ...pico hacia el este a media duración
+    anim.advance(EffectsAnimator.LUNGE_MS)         # pasada la duración, se purga
+    assert anim.lunge_offset_of(c) == (0.0, 0.0)
+
+
+def test_sin_lunge_el_offset_es_cero():
+    world = _world()
+    c = Creature(compile_creature(SRC_A)); world.add_creature(c, 1, 1)
+    anim = EffectsAnimator()
+    assert anim.lunge_offset_of(c) == (0.0, 0.0)
+
+
+def test_tracer_se_registra_desde_fx_y_se_desvanece():
+    world = _world()
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.fx_prev = [("tracer", 0, 0, 2, 2)]
+    anim.end_tick(world)
+    assert anim.tracers() == [(0, 0, 2, 2, 0.0)]
+    anim.advance(EffectsAnimator.TRACER_MS)        # expira
+    assert anim.tracers() == []
+
+
+def test_anillo_de_rugido_desde_el_buffer_de_sonidos():
+    world = _world()
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.sounds_prev = [(1, 1, 8, "auxilio", "roar")]
+    anim.end_tick(world)
+    assert "roar" in _kinds(anim)
+
+
+def test_objeto_que_pierde_reserva_se_tine_de_rojo():
+    world = _world()
+    obj = Object("Supplies", "$", 30)
+    world.grid.cell_at(1, 1).occupant = obj
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    obj.damage(5)                       # lo atacan/consumen: baja la reserva
+    anim.end_tick(world)
+    tint = anim.tint_of(obj)
+    assert tint is not None
+    assert tint[0] > tint[1] and tint[0] > tint[2]    # rojo dominante
+
+
+def test_objeto_sin_cambio_de_reserva_no_se_tine():
+    world = _world()
+    obj = Object("Rock", "#", 100)
+    world.grid.cell_at(1, 1).occupant = obj
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    anim.end_tick(world)                # nadie lo tocó
+    assert anim.tint_of(obj) is None
+
+
+def test_objeto_que_desaparece_dispara_cue_de_destruccion():
+    world = _world()
+    world.grid.cell_at(0, 0).occupant = Object("Barricade", "=", 10)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)                 # foto con la barricada
+    world.grid.remove(0, 0)                # la derriban durante el tick
+    anim.end_tick(world)
+    overlays = [(k, x, y) for (k, x, y, _p) in anim.overlays()]
+    assert ("destroy", 0, 0) in overlays
+
+
+def test_corpse_que_desaparece_no_dispara_destruccion():
+    from world.entities import Corpse
+    especie = compile_creature(
+        "creature Z\nfaction f\nhealth 10\nvision 3\nlifespan 100\nstart:\nwait(1)\n")
+    world = _world()
+    world.grid.cell_at(0, 0).occupant = Corpse(especie)
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.grid.remove(0, 0)                # el cadáver reanima (desaparece)
+    anim.end_tick(world)
+    assert "destroy" not in _kinds(anim)
+
+
 def test_muerte_genera_overlay_en_la_casilla_previa():
     world = _world()
     c = Creature(compile_creature(SRC_A)); world.add_creature(c, 2, 1)

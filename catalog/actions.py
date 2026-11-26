@@ -80,6 +80,8 @@ class Attack(Action):
         _require_int(dx, location); _require_int(dy, location); _require_int(damage, location)
         _require_direction(dx, dy, location)
         _strike(creature, world, dx, dy, damage, location)
+        if dx != 0 or dy != 0:              # el empuje visual solo tiene sentido con dirección
+            world.emit_fx("lunge", creature.x, creature.y, creature.x + dx, creature.y + dy)
         return True
 
 
@@ -170,14 +172,17 @@ class Shoot(Action):
             return True                 # sin dirección no hay disparo (ni gasto ni ruido)
         creature.ammo -= 1
         world.record_shot(creature)     # el estruendo, solo al disparar de verdad
+        ix, iy = creature.x, creature.y          # extremo de la trazadora: donde para la bala
         for step in range(1, creature.vision + 1):
             tx, ty = creature.x + dx * step, creature.y + dy * step
             if not world.grid.in_bounds(tx, ty):
                 break                   # bala perdida fuera del mapa
+            ix, iy = tx, ty
             occupant = world.grid.occupant_at(tx, ty)
             if occupant is not None:
                 _apply_hit(creature, world, occupant, damage)
                 break                   # se detiene en el primer ocupante
+        world.emit_fx("tracer", creature.x, creature.y, ix, iy)
         return True
 
 

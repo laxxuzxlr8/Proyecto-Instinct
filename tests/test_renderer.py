@@ -116,14 +116,20 @@ def test_paint_con_animator_no_revienta():
 
 
 class _FxFalso:
-    """Effects de prueba: tinte fijo para toda criatura y una lista de overlays."""
-    def __init__(self, tint=None, overlays=()):
+    """Effects de prueba: tinte fijo para toda criatura, una lista de overlays y,
+    por defecto, sin lunge ni trazadoras (doble completo del EffectsAnimator)."""
+    def __init__(self, tint=None, overlays=(), tracers=()):
         self._tint = tint
         self._overlays = list(overlays)
+        self._tracers = list(tracers)
     def tint_of(self, creature):
         return self._tint
     def overlays(self):
         return self._overlays
+    def tracers(self):
+        return self._tracers
+    def lunge_offset_of(self, creature):
+        return (0.0, 0.0)
 
 
 def test_build_scene_billboard_lleva_el_tinte():
@@ -423,24 +429,24 @@ def _flip_objeto_en(scene, layout, x, y):
     return bb[6]
 
 
-def test_muro_al_este_del_refugio_se_voltea():
+def test_muro_al_este_del_refugio_no_se_voltea():
     from world.entities import Refugio, Barricade
     world = World(Grid(5, 5, grass))
     world.grid.cell_at(2, 2).occupant = Refugio()
     world.grid.cell_at(4, 2).occupant = Barricade(50)      # al ESTE (|dx|=2 > |dy|=0)
     layout = Layout(5, 5, panel=200)
     scene = _renderer(layout).build_scene(world)
-    assert _flip_objeto_en(scene, layout, 4, 2) is True
+    assert _flip_objeto_en(scene, layout, 4, 2) is False   # lado E/O: sin voltear
 
 
-def test_muro_al_norte_del_refugio_no_se_voltea():
+def test_muro_al_norte_del_refugio_se_voltea():
     from world.entities import Refugio, Barricade
     world = World(Grid(5, 5, grass))
     world.grid.cell_at(2, 2).occupant = Refugio()
     world.grid.cell_at(2, 0).occupant = Barricade(50)      # al NORTE (|dy|=2 > |dx|=0)
     layout = Layout(5, 5, panel=200)
     scene = _renderer(layout).build_scene(world)
-    assert _flip_objeto_en(scene, layout, 2, 0) is False
+    assert _flip_objeto_en(scene, layout, 2, 0) is True    # lado N/S: volteado
 
 
 def test_muro_sin_refugio_no_se_voltea():
@@ -450,3 +456,54 @@ def test_muro_sin_refugio_no_se_voltea():
     layout = Layout(5, 5, panel=200)
     scene = _renderer(layout).build_scene(world)
     assert _flip_objeto_en(scene, layout, 4, 2) is False
+
+
+def test_build_scene_desplaza_al_atacante_por_el_lunge():
+    from app.effects import EffectsAnimator
+    world = World(Grid(3, 3, grass))
+    c = Creature(compile_creature(CREATURE_SRC))
+    world.add_creature(c, 1, 1)
+    efectos = EffectsAnimator()
+    efectos.lunges = [{"creature": c, "dx": 1, "dy": 0,
+                       "age": EffectsAnimator.LUNGE_MS // 2, "dur": EffectsAnimator.LUNGE_MS}]
+    layout = Layout(3, 3, panel=200)
+    sin_offset = layout.project(1, 1)
+    scene = _renderer(layout).build_scene(world, effects=efectos)
+    bb = next(cmd for cmd in scene if cmd[0] == "billboard" and cmd[5] == "creature")
+    assert (bb[3], bb[4]) != sin_offset      # se dibuja desplazado hacia el este
+
+
+def test_build_scene_incluye_trazadora_y_paint_no_revienta():
+    from app.effects import EffectsAnimator
+    world = World(Grid(5, 1, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 2, 0)   # una entidad en escena
+    efectos = EffectsAnimator()
+    efectos.tracers_fx = [{"x": 0, "y": 0, "tx": 4, "ty": 0, "age": 0,
+                           "dur": EffectsAnimator.TRACER_MS}]
+    efectos.overlays_fx = [{"kind": "roar", "x": 2, "y": 0, "age": 0, "dur": 400},
+                           {"kind": "destroy", "x": 3, "y": 0, "age": 0, "dur": 300}]
+    layout = Layout(5, 1, panel=200)
+    r = _renderer(layout)
+    scene = r.build_scene(world, effects=efectos)
+    tags = [cmd[0] for cmd in scene]
+    assert "tracer" in tags
+    assert tags.count("fx") == 2                 # roar + destroy
+    # la trazadora va SOBRE el terreno pero DEBAJO de las entidades (como el resaltador)
+    assert tags.index("tracer") < tags.index("billboard")
+    r.paint(_surface(layout), scene)             # no debe romper
+
+
+def test_el_color_de_la_trazadora_es_rojo():
+    from app.renderer import TRACER_COLOR
+    rojo, verde, azul = TRACER_COLOR
+    assert rojo > 180 and verde < 120 and azul < 120   # rojo nítido, no amarillo
+
+
+def test_build_scene_objeto_lleva_el_tinte_de_effects():
+    world = World(Grid(3, 3, grass))
+    world.grid.cell_at(1, 1).occupant = Object("Rock", "#", 100)
+    layout = Layout(3, 3, panel=200)
+    fx = _FxFalso(tint=(230, 60, 60, 160))
+    bb = next(cmd for cmd in _renderer(layout).build_scene(world, None, fx)
+              if cmd[0] == "billboard" and cmd[5] == "object")
+    assert bb[7] == (230, 60, 60, 160)
