@@ -40,17 +40,33 @@ def test_describe_instruction_casos():
     assert textos == ["cont = 1 + 2", "if cont goto done", "move(1, 0, 1)", "done:", "goto start"]
 
 
-def test_inspect_criatura_incluye_stats_programa_y_memoria():
+def test_inspect_criatura_incluye_stats_ultima_accion_y_memoria():
     world = World(Grid(3, 3, grass))
     c = Creature(compile_creature(CRE)); world.add_creature(c, 1, 2)
     c.variables = {"objetivo": 3, "modo": 1}
+    c.last_action = c.species.program.instructions[0]      # la accion wait(1)
     lines = inspect_lines(("creature", c), world)
     assert lines[0][0] == "header" and "Runner" in lines[0][1]
-    assert any(o[0] == "bar" for o in lines)                       # barra de vida
+    assert all(o[0] != "bar" for o in lines)               # sin barras: vida en texto
     textos = " | ".join(_texts(lines))
+    assert "Vida: 60/60" in textos
     assert "Edad" in textos and "Pos (1, 2)" in textos
-    assert "objetivo = 3" in textos and "modo = 1" in textos       # memoria
-    assert "wait(1)" in textos                                     # instrucción actual (pc=0)
+    assert "objetivo = 3" in textos and "modo = 1" in textos
+    assert "ultima accion" in textos and "wait(1)" in textos
+
+
+def test_inspect_criatura_sin_accion_todavia():
+    world = World(Grid(3, 3, grass))
+    c = Creature(compile_creature(CRE)); world.add_creature(c, 0, 0)
+    textos = " | ".join(_texts(inspect_lines(("creature", c), world)))
+    assert "aun no actua" in textos
+
+
+def test_inspect_terreno_recurso_en_texto():
+    world = World(Grid(3, 3, grass))
+    lines = inspect_lines(("tile", 0, 0), world)
+    assert all(o[0] != "bar" for o in lines)
+    assert any("Recurso: 100/100" in o[1] for o in lines if o[0] == "line")
 
 
 def test_inspect_criatura_municion_solo_si_usa_arma():

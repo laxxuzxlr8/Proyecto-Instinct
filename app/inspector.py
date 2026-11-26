@@ -46,8 +46,8 @@ MAX_VARS = 6
 
 def inspect_lines(target, world):
     """Órdenes de dibujo del inspector para el objetivo dado:
-    ("header", texto, color) / ("bar", label, actual, maximo) / ("line", texto) /
-    ("sep", texto). target es ("creature", c) o ("tile", x, y)."""
+    ("header", texto, color) / ("line", texto) / ("sep", texto).
+    target es ("creature", c) o ("tile", x, y)."""
     kind = target[0]
     if kind == "creature":
         return _creature_lines(target[1])
@@ -60,15 +60,15 @@ def inspect_lines(target, world):
 
 def _creature_lines(c):
     lines = [("header", f"{c.name}  [{c.faction}]", theme.faction_color(c.faction)),
-             ("bar", "Vida", c.health, c.species.health),
+             ("line", f"Vida: {c.health}/{c.species.health}"),
              ("line", f"Edad {c.age} / {c.lifespan}"),
              ("line", f"Vision {c.vision}   Oido {c.hearing}")]
     if c.species.ammo > 0 or c.ammo > 0:
         lines.append(("line", f"Municion {c.ammo}"))
     lines.append(("line", f"Infeccion: {_infection_text(c)}"))
     lines.append(("line", f"Pos ({c.x}, {c.y})"))
-    lines.append(("sep", "programa"))
-    lines.append(("line", _program_line(c)))
+    lines.append(("sep", "ultima accion"))
+    lines.append(("line", _last_action_line(c)))
     lines.append(("sep", "memoria"))
     items = list(c.variables.items())
     for name, value in items[:MAX_VARS]:
@@ -84,18 +84,19 @@ def _infection_text(c):
     return "infectado" if c.infected else "sano"
 
 
-def _program_line(c):
-    instrs = c.species.program.instructions
-    if 0 <= c.pc < len(instrs):
-        instr = instrs[c.pc]
-        return f"L{instr.location.line}: {describe_instruction(instr)}"
-    return "(start)"
+def _last_action_line(c):
+    """La última acción que consumió turno (lo que de verdad hizo). El pc apunta a
+    la instrucción siguiente, por eso no sirve para esto."""
+    if c.last_action is None:
+        return "(aun no actua)"
+    instr = c.last_action
+    return f"L{instr.location.line}: {describe_instruction(instr)}"
 
 
 def _object_lines(occ, x, y):
     lines = [("header", occ.name, theme.object_color(occ.name))]
     maximo = getattr(occ, "resource_max", None)
-    lines.append(("line", f"Reserva {occ.reserve}" + (f" / {maximo}" if maximo is not None else "")))
+    lines.append(("line", f"Reserva: {occ.reserve}" + (f"/{maximo}" if maximo is not None else "")))
     if getattr(occ, "owner", None):
         lines.append(("line", f"Dueno: {occ.owner}"))
     if hasattr(occ, "spread_radius"):
@@ -110,7 +111,7 @@ def _object_lines(occ, x, y):
 
 def _terrain_lines(terrain, x, y):
     lines = [("header", terrain.name, theme.terrain_color(terrain.name)),
-             ("bar", "Recurso", terrain.reserve, terrain.resource_max),
+             ("line", f"Recurso: {terrain.reserve}/{terrain.resource_max}"),
              ("line", f"Pisable: {'si' if terrain.walkable else 'no'}"),
              ("line", f"Oculta: {'si' if terrain.conceals else 'no'}")]
     if terrain.spores is not None:
