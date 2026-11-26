@@ -105,3 +105,29 @@ def test_log_rect_entre_estado_y_botones_en_running():
     x, y, w, h = lay.log_rect("running")
     primer_boton_y = lay.panel_buttons("running")[0][1][1]
     assert h > 0 and y < primer_boton_y
+
+
+def test_inspector_rect_dentro_del_panel():
+    from app.layout import Layout
+    layout = Layout(10, 10, panel=260)
+    x, y, w, h = layout.inspector_rect()
+    assert x >= layout.grid_pixels_width and w > 0 and h > 0
+
+
+def test_log_rect_baja_cuando_se_inspecciona():
+    from app.layout import Layout
+    layout = Layout(10, 10, panel=260)
+    sin = layout.log_rect("running", inspecting=False)
+    con = layout.log_rect("running", inspecting=True)
+    assert con[1] > sin[1]                   # el log arranca mas abajo al inspeccionar
+
+
+def test_center_on_cell_mueve_la_camara():
+    from app.layout import Layout
+    layout = Layout(20, 20, panel=260)
+    layout.camera.zoom = 2.0                 # acercado: el mapa no cabe entero, el pan puede moverse
+    layout.center_on_cell(0, 0)
+    p1 = (layout.camera.pan_x, layout.camera.pan_y)
+    layout.center_on_cell(19, 19)            # esquina opuesta
+    p2 = (layout.camera.pan_x, layout.camera.pan_y)
+    assert p1 != p2

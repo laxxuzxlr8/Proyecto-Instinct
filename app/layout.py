@@ -11,6 +11,7 @@ ROW_H = 28
 BTN_H = 30
 PANEL = 260
 LOG_LINE_H = 20
+INSPECTOR_LINES = 16
 
 VIEWPORT_W = 1000
 VIEWPORT_H = 720
@@ -139,12 +140,27 @@ class Layout:
                 return btn_id
         return None
 
-    def log_rect(self, phase, entries=()):
+    def center_on_cell(self, gx, gy):
+        """Centra la cámara en la casilla (gx, gy) (acepta flotantes para seguir el
+        deslizamiento de una criatura)."""
+        self.camera.center_on(*self.iso_base(gx, gy))
+
+    def inspector_rect(self):
+        """Bloque del inspector en el panel, bajo la línea de estado."""
+        x = self.grid_pixels_width + PANEL_PAD
+        w = self.panel - 2 * PANEL_PAD
+        y = PANEL_PAD + LOG_LINE_H + 6
+        return (x, y, w, INSPECTOR_LINES * LOG_LINE_H)
+
+    def log_rect(self, phase, entries=(), inspecting=False):
         x = self.grid_pixels_width + PANEL_PAD
         w = self.panel - 2 * PANEL_PAD
         if phase == "preparation":
             rows = self.panel_rows(entries)
             top = (rows[-1][1][1] + ROW_H) if rows else (PANEL_PAD + ROW_H)
+        elif inspecting:
+            _ix, iy, _iw, ih = self.inspector_rect()
+            top = iy + ih + PANEL_PAD                     # bajo el bloque de inspector
         else:
             top = PANEL_PAD + LOG_LINE_H + 6              # bajo la línea de estado
         bottom = self.panel_buttons(phase)[0][1][1] - PANEL_PAD   # encima del primer botón
