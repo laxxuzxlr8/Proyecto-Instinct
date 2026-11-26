@@ -55,6 +55,15 @@ def test_tracer_se_registra_desde_fx_y_se_desvanece():
     assert anim.tracers() == []
 
 
+def test_anillo_de_rugido_desde_el_buffer_de_sonidos():
+    world = _world()
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.sounds_prev = [(1, 1, 8, "auxilio", "roar")]
+    anim.end_tick(world)
+    assert "roar" in _kinds(anim)
+
+
 def test_muerte_genera_overlay_en_la_casilla_previa():
     world = _world()
     c = Creature(compile_creature(SRC_A)); world.add_creature(c, 2, 1)

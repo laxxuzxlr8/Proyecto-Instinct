@@ -27,6 +27,7 @@ class EffectsAnimator:
     LUNGE_MS = 200
     LUNGE_PEAK = 0.3           # cuánto se asoma el atacante hacia su objetivo (en casillas)
     TRACER_MS = 180
+    ROAR_MS = 420
 
     def __init__(self):
         self._prev = {}            # {criatura: (x, y, salud, especie)}
@@ -74,6 +75,9 @@ class EffectsAnimator:
             elif kind == "tracer":
                 self.tracers_fx.append({"x": x, "y": y, "tx": tx, "ty": ty,
                                         "age": 0, "dur": self.TRACER_MS})
+        for sx, sy, _loud, _val, skind in world.sounds_prev:   # el rugido ya vive en los sonidos
+            if skind == "roar":
+                self._add_overlay("roar", sx, sy, self.ROAR_MS)
 
     def advance(self, dt_ms):
         for fx in self.tints:
