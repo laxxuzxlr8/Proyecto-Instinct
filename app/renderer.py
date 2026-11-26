@@ -9,6 +9,7 @@ import pygame
 from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
                          object_sprite_key, COVER_OVERLAY, SPRITE_FACES_RIGHT)
 from app.inspector import inspect_lines
+from app.layout import PANEL_PAD
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
@@ -268,9 +269,14 @@ class Renderer:
             activos.add("pause")                          # y Pausa cuando está pausado
         self.draw_buttons(surface, self.layout.panel_buttons("running"), active=activos)
         self._draw_status(surface, app)
+        self._draw_sim_title(surface)
+        log_rect = self.layout.log_rect("running", inspecting=target is not None)
         if target is not None:
-            self.draw_inspector(surface, inspect_lines(target, app.world), self.layout.inspector_rect())
-        self.draw_log(surface, app.log_lines(), self.layout.log_rect("running", inspecting=target is not None))
+            insp_rect = self.layout.inspector_rect()
+            self._draw_section_title(surface, insp_rect, "Inspector")
+            self.draw_inspector(surface, inspect_lines(target, app.world), insp_rect)
+        self._draw_section_title(surface, log_rect, "Log")
+        self.draw_log(surface, app.log_lines(), log_rect)
 
     def draw_log(self, surface, lines, rect):
         """Pinta el feed (lista de (tipo, texto)); cada línea con el color de su tipo."""
@@ -304,6 +310,18 @@ class Renderer:
         x, y, w, h = rect
         texto = self._get_font().render(text, True, self.theme.TEXT)
         surface.blit(texto, texto.get_rect(midleft=(x + 2, y + h // 2)))
+
+    def _draw_section_title(self, surface, rect, text):
+        """Rótulo de una sección del panel, una línea por encima de su rect de contenido."""
+        from app.layout import LOG_LINE_H
+        x, y, _w, _h = rect
+        surface.blit(self._get_font().render(text, True, self.theme.TEXT), (x, y - LOG_LINE_H))
+
+    def _draw_sim_title(self, surface):
+        """Título 'Simulación' sobre el bloque de botones."""
+        x = self.layout.grid_pixels_width + PANEL_PAD
+        y = self.layout.buttons_block_top("running")
+        surface.blit(self._get_font().render("Simulación", True, self.theme.TEXT), (x, y))
 
     def _draw_panel_faction(self, surface, rect, faction):
         """Cabecera de facción: solo texto (una etiqueta, sin fondo: no es clicable)."""

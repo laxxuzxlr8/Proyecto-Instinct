@@ -391,3 +391,26 @@ def test_draw_inspector_no_usa_barras():
     surface = _surface(layout)
     lines = [("header", "Grass", (200, 200, 200)), ("line", "Recurso: 100/100"), ("sep", "memoria")]
     _renderer(layout).draw_inspector(surface, lines, (layout.grid_pixels_width + 10, 40, 180, 200))
+
+
+def _region_tiene_texto(surface, x, y, w, h, fondo):
+    for yy in range(y, y + h):
+        for xx in range(x, x + w):
+            if tuple(surface.get_at((xx, yy)))[:3] != fondo:
+                return True
+    return False
+
+
+def test_draw_running_pinta_titulos_log_y_simulacion():
+    from app.app import App
+    app = App(_prep_library())
+    app.preparation.select_species(0)
+    app.preparation.place_at(0, 0)
+    app.play()
+    layout = Layout(app.world.grid.width, app.world.grid.height, panel=200)
+    surface = _surface(layout)
+    _renderer(layout).draw_running(surface, app)
+    lx, ly, _w, _h = layout.log_rect("running", inspecting=False)
+    assert _region_tiene_texto(surface, lx, ly - 20, 80, 18, theme.PANEL)        # titulo 'Log'
+    sy = layout.buttons_block_top("running")
+    assert _region_tiene_texto(surface, lx, sy, 100, 18, theme.PANEL)            # titulo 'Simulacion'
