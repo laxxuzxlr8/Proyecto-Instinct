@@ -44,6 +44,17 @@ def test_sin_lunge_el_offset_es_cero():
     assert anim.lunge_offset_of(c) == (0.0, 0.0)
 
 
+def test_tracer_se_registra_desde_fx_y_se_desvanece():
+    world = _world()
+    anim = EffectsAnimator()
+    anim.begin_tick(world)
+    world.fx_prev = [("tracer", 0, 0, 2, 2)]
+    anim.end_tick(world)
+    assert anim.tracers() == [(0, 0, 2, 2, 0.0)]
+    anim.advance(EffectsAnimator.TRACER_MS)        # expira
+    assert anim.tracers() == []
+
+
 def test_muerte_genera_overlay_en_la_casilla_previa():
     world = _world()
     c = Creature(compile_creature(SRC_A)); world.add_creature(c, 2, 1)

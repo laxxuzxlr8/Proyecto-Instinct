@@ -26,6 +26,7 @@ class EffectsAnimator:
     HEAL_COLOR = (80, 210, 90)
     LUNGE_MS = 200
     LUNGE_PEAK = 0.3           # cuánto se asoma el atacante hacia su objetivo (en casillas)
+    TRACER_MS = 180
 
     def __init__(self):
         self._prev = {}            # {criatura: (x, y, salud, especie)}
@@ -33,6 +34,7 @@ class EffectsAnimator:
         self.tints = []            # [{creature, color, age, dur}]
         self.overlays_fx = []      # [{kind, x, y, age, dur}]
         self.lunges = []           # [{creature, dx, dy, age, dur}] empujones de ataque activos
+        self.tracers_fx = []       # [{x, y, tx, ty, age, dur}] trazadoras de disparo activas
 
     def begin_tick(self, world):
         """Fotografía el mundo ANTES del tick: criaturas y objetos por casilla."""
@@ -69,6 +71,9 @@ class EffectsAnimator:
                 if occ in world.creatures:            # el atacante sigue vivo en su casilla
                     self.lunges.append({"creature": occ, "dx": tx - x, "dy": ty - y,
                                         "age": 0, "dur": self.LUNGE_MS})
+            elif kind == "tracer":
+                self.tracers_fx.append({"x": x, "y": y, "tx": tx, "ty": ty,
+                                        "age": 0, "dur": self.TRACER_MS})
 
     def advance(self, dt_ms):
         for fx in self.tints:
@@ -77,9 +82,12 @@ class EffectsAnimator:
             fx["age"] += dt_ms
         for fx in self.lunges:
             fx["age"] += dt_ms
+        for fx in self.tracers_fx:
+            fx["age"] += dt_ms
         self.tints = [f for f in self.tints if f["age"] < f["dur"]]
         self.overlays_fx = [f for f in self.overlays_fx if f["age"] < f["dur"]]
         self.lunges = [f for f in self.lunges if f["age"] < f["dur"]]
+        self.tracers_fx = [f for f in self.tracers_fx if f["age"] < f["dur"]]
 
     def overlays(self):
         return [(f["kind"], f["x"], f["y"], f["age"] / f["dur"]) for f in self.overlays_fx]
@@ -99,6 +107,11 @@ class EffectsAnimator:
 
     def _add_tint(self, creature, color, dur):
         self.tints.append({"creature": creature, "color": color, "age": 0, "dur": dur})
+
+    def tracers(self):
+        """Trazadoras activas como (origen_x, origen_y, impacto_x, impacto_y,
+        progreso 0->1), para que el renderer pinte la línea desvaneciéndose."""
+        return [(f["x"], f["y"], f["tx"], f["ty"], f["age"] / f["dur"]) for f in self.tracers_fx]
 
     def lunge_offset_of(self, creature):
         """Desplazamiento (en casillas) con que se dibuja un atacante durante su
