@@ -47,6 +47,8 @@ maybe_breed:
     if bitten goto drift
     if infected goto drift
     if health < 50 goto drift
+    if home_reserve < 120 goto drift
+    if random % 4 != 0 goto drift
     if free(x + 1, y) goto breed_e
     if free(x - 1, y) goto breed_w
     if free(x, y + 1) goto breed_s

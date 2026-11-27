@@ -79,6 +79,8 @@ maybe_breed:
     if bitten goto wall_routine
     if infected goto wall_routine
     if health < 50 goto wall_routine
+    if home_reserve < 120 goto wall_routine
+    if random % 4 != 0 goto wall_routine
     if free(x + 1, y) goto breed_e
     if free(x - 1, y) goto breed_w
     if free(x, y + 1) goto breed_s

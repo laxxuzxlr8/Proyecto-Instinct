@@ -172,6 +172,42 @@ def test_soldier_huye_hacia_la_base():
     assert c.y < 4                                   # huyó hacia casa (norte); la huida ciega iría al oeste
 
 
+def test_firefly_no_cria_sin_provisiones():
+    world = mundo_grass(5, 5)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 2, 2)
+    c.health = 90
+    refu = Refugio(resource_max=300)
+    refu.reserve = 60                                # en el suelo: sin provisiones
+    world.grid.cell_at(2, 1).occupant = refu
+    before = len(world.creatures)
+    for _ in range(12):
+        c.pc = sol.program.labels["maybe_breed"]
+        turno(sol, c, world)
+    assert len(world.creatures) == before            # no crió (home_reserve < 120)
+
+
+def test_firefly_cria_con_provisiones_de_sobra():
+    world = mundo_grass(5, 5)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 2, 2)
+    c.health = 90
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300                               # provisiones de sobra
+    world.grid.cell_at(2, 1).occupant = refu
+    before = len(world.creatures)
+    nacio = False
+    for _ in range(60):                              # con cadencia 1/4, en 60 intentos nace
+        c.pc = sol.program.labels["maybe_breed"]
+        turno(sol, c, world)
+        if len(world.creatures) > before:
+            nacio = True
+            break
+    assert nacio
+
+
 def test_builder_construye_a_distancia_hacia_afuera():
     world = mundo_grass(11, 5)
     bld = cargar("builder")
@@ -278,25 +314,27 @@ def test_soldier_retrocede_del_infectado_si_esta_debil():
     assert c.x == 0                          # retrocedió al oeste
 
 
-def test_soldier_cria_en_el_refugio():
-    world = mundo_grass(3, 1)
+def test_soldier_cria_en_el_refugio_con_provisiones():
+    world = mundo_grass(5, 5)
     sol = cargar("soldier")
     c = Creature(sol)
-    world.add_creature(c, 1, 0)
-    world.grid.terrain_at(1, 0).is_shelter = True   # está en refugio
-    turno(sol, c, world)
-    assert len(world.creatures) == 2         # reclutó un soldado
+    world.add_creature(c, 2, 2)
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300                              # provisiones de sobra
+    world.grid.cell_at(2, 1).occupant = refu
+    assert _cria_forzando(sol, c, world)            # reclutó un soldado
 
 
 def test_soldier_mordido_no_cria():
-    world = mundo_grass(3, 1)
+    world = mundo_grass(5, 5)
     sol = cargar("soldier")
     c = Creature(sol)
-    world.add_creature(c, 1, 0)
-    world.grid.terrain_at(1, 0).is_shelter = True
+    world.add_creature(c, 2, 2)
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300                       # con provisiones: lo único que debe frenar es la mordida
+    world.grid.cell_at(2, 1).occupant = refu
     c.bite_timer = 3                         # está mordido (incubando)
-    turno(sol, c, world)
-    assert len(world.creatures) == 1         # no cría mientras incuba
+    assert not _cria_forzando(sol, c, world)  # no cría mientras incuba, pese a las provisiones
 
 
 # ---------------- Scout ----------------
@@ -366,37 +404,51 @@ def test_builder_con_colonia_llena_no_cria_y_va_a_amurallar():
     assert len(world.creatures) == antes               # no reclutó (colonia llena -> a la muralla)
 
 
-def test_scavenger_cria_en_el_refugio_si_no_tiene_excedente():
-    world = mundo_grass(3, 1)
+def _cria_forzando(species, c, world, n=60):
+    """Fuerza la rama maybe_breed varios turnos (tolera la cadencia random%4) y
+    dice si nació alguien. Fuerza el pc cada turno para que la deriva de una
+    cadencia fallida no saque a la criatura del refugio del escenario."""
+    antes = len(world.creatures)
+    for _ in range(n):
+        c.pc = species.program.labels["maybe_breed"]
+        turno(species, c, world)
+        if len(world.creatures) > antes:
+            return True
+    return False
+
+
+def test_scavenger_cria_en_el_refugio_con_provisiones():
+    world = mundo_grass(5, 5)
     sca = cargar("scavenger")
     c = Creature(sca)
-    world.add_creature(c, 1, 0)
-    world.grid.terrain_at(1, 0).is_shelter = True   # está en refugio
-    world.grid.cell_at(0, 0).occupant = Refugio()   # su casa (home_dist==1)
-    c.health = 70                                    # sin excedente (amount == 0)
-    turno(sca, c, world)
-    assert len(world.creatures) == 2                 # reclutó un Scavenger
+    world.add_creature(c, 2, 2)
+    c.health = 70
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300                               # provisiones de sobra (home_reserve > 120)
+    world.grid.cell_at(2, 1).occupant = refu
+    assert _cria_forzando(sca, c, world)             # reclutó un Scavenger
 
 
-def test_scout_cria_en_el_refugio():
-    world = mundo_grass(3, 1)
+def test_scout_cria_en_el_refugio_con_provisiones():
+    world = mundo_grass(5, 5)
     scout = cargar("scout")
     c = Creature(scout)
-    world.add_creature(c, 1, 0)
-    world.grid.terrain_at(1, 0).is_shelter = True
-    turno(scout, c, world)
-    assert len(world.creatures) == 2
+    world.add_creature(c, 2, 2)
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(2, 1).occupant = refu
+    assert _cria_forzando(scout, c, world)
 
 
 def test_builder_cria_si_la_colonia_es_pequena():
-    world = mundo_grass(3, 1)
+    world = mundo_grass(5, 5)
     bld = cargar("builder")
     c = Creature(bld)
-    world.add_creature(c, 1, 0)
-    world.grid.terrain_at(1, 0).is_shelter = True
-    world.grid.cell_at(0, 0).occupant = Refugio()
-    turno(bld, c, world)
-    assert len(world.creatures) == 2                 # colonia pequeña (0 aliados) -> recluta
+    world.add_creature(c, 2, 2)
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(2, 1).occupant = refu
+    assert _cria_forzando(bld, c, world)             # colonia pequeña + provisiones -> recluta
 
 
 def test_builder_huye_y_no_pelea():
