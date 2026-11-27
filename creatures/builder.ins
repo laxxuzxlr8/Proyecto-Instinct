@@ -25,11 +25,16 @@ wall_routine:
     if home_dist < 0 goto drift
     if home_dist < 3 goto step_out
     if home_dist > 3 goto step_in
-    if health < 40 goto drift
-    if free(x - home_dx, y - home_dy) == 0 goto drift
-    if (x - home_dx + y - home_dy) % 2 != 0 goto drift
+    if health < 40 goto patrol
+    if free(x - home_dx, y - home_dy) == 0 goto patrol
+    if (x - home_dx + y - home_dy) % 2 != 0 goto patrol
     build(-home_dx, -home_dy, 15)
-    goto start
+    goto patrol
+patrol:
+    mx = -home_dy
+    my = home_dx
+    spd = 1
+    goto approach
 step_out:
     mx = -home_dx
     my = -home_dy
@@ -41,6 +46,13 @@ step_in:
     spd = 1
     goto approach
 flee:
+    if home_dist < 0 goto flee_away
+    if enemy_dx == home_dx and enemy_dy == home_dy goto flee_away
+    mx = home_dx
+    my = home_dy
+    spd = 2
+    goto approach
+flee_away:
     mx = -enemy_dx
     my = -enemy_dy
     spd = 2
@@ -58,8 +70,11 @@ head_home:
     spd = 1
     goto approach
 rest:
-    wait(1)
+    if health < 78 goto deep_rest
     goto start
+deep_rest:
+    wait(5)
+    goto rest
 maybe_breed:
     if bitten goto wall_routine
     if infected goto wall_routine

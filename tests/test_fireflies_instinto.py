@@ -172,6 +172,37 @@ def test_soldier_huye_hacia_la_base():
     assert c.y < 4                                   # huyó hacia casa (norte); la huida ciega iría al oeste
 
 
+def test_builder_construye_a_distancia_hacia_afuera():
+    world = mundo_grass(11, 5)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 3, 2)                       # home_dist 3 del refugio en (0,2)
+    c.health = 90
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(0, 2).occupant = refu
+    c.pc = bld.program.labels["wall_routine"]
+    turno(bld, c, world)
+    assert _hay_barricada(world, 4, 2)               # construyó hacia afuera (x - home_dx = 3+1)
+
+
+def test_builder_patrulla_si_no_puede_construir_aqui():
+    from world.entities import Barricade
+    world = mundo_grass(11, 5)
+    bld = cargar("builder")
+    c = Creature(bld)
+    world.add_creature(c, 3, 2)
+    c.health = 90
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(0, 2).occupant = refu
+    world.grid.cell_at(4, 2).occupant = Barricade(15)   # el hueco hacia afuera ya está ocupado
+    c.pc = bld.program.labels["wall_routine"]
+    before = (c.x, c.y)
+    turno(bld, c, world)
+    assert (c.x, c.y) != before                        # rodeó (tangencial), no se quedó oscilando
+
+
 def test_scout_aparca_y_duerme_al_curarse_en_casa():
     world = mundo_grass(5, 5)
     sct = cargar("scout")
