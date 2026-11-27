@@ -136,6 +136,7 @@ def test_scavenger_deposita_su_excedente_en_el_refugio():
     world.add_creature(c, 0, 0)
     c.health = 100                           # 30 de excedente sobre su base (70)
     refugio = Refugio()
+    refugio.reserve = 10                      # con margen bajo el tope (80) para que entren los +60
     world.grid.cell_at(1, 0).occupant = refugio
     r0 = refugio.reserve
     turno(sca, c, world)
