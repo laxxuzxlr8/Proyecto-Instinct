@@ -144,6 +144,34 @@ def test_scavenger_deposita_su_excedente_en_el_refugio():
     assert c.health == 70                    # se quedó en su vida base
 
 
+def test_soldier_aparca_y_duerme_al_curarse_en_casa():
+    world = mundo_grass(5, 5)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 2, 2)
+    c.health = 20                                   # crítico
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(2, 1).occupant = refu        # casa adyacente (home_dist 1)
+    turno(sol, c, world)
+    assert c.asleep_turns > 0                        # durmió de verdad (antes wait(1) dejaba 0)
+    assert (c.x, c.y) == (2, 2)                      # no orbita: se queda quieto
+
+
+def test_soldier_huye_hacia_la_base():
+    world = mundo_grass(9, 9)
+    sol = cargar("soldier")
+    c = Creature(sol)
+    world.add_creature(c, 4, 4)
+    c.health = 90
+    refu = Refugio(resource_max=300)
+    world.grid.cell_at(4, 0).occupant = refu         # casa al norte
+    enemigo(world, 6, 4, faction="hunters", infected=0)   # enemigo al este
+    c.pc = sol.program.labels["flee"]
+    turno(sol, c, world)
+    assert c.y < 4                                   # huyó hacia casa (norte); la huida ciega iría al oeste
+
+
 def test_scavenger_huye_del_enemigo():
     world = mundo_grass(5, 1)
     sca = cargar("scavenger")

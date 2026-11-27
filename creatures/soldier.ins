@@ -58,6 +58,13 @@ advance:
     spd = 1
     goto approach
 flee:
+    if home_dist < 0 goto flee_away
+    if enemy_dx == home_dx and enemy_dy == home_dy goto flee_away
+    mx = home_dx
+    my = home_dy
+    spd = 2
+    goto approach
+flee_away:
     mx = -enemy_dx
     my = -enemy_dy
     spd = 2
@@ -81,8 +88,11 @@ head_home:
     spd = 2
     goto approach
 rest:
-    wait(1)
+    if health < 85 goto deep_rest
     goto start
+deep_rest:
+    wait(5)
+    goto rest
 smash:
     attack(object_dx, object_dy, 20)
     goto start
