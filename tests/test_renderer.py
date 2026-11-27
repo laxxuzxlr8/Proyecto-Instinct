@@ -530,3 +530,41 @@ def test_build_scene_con_ruido_emite_un_tinte_por_casilla_bajo_los_ocupantes():
     # el tinte va bajo los ocupantes: antes del primer billboard en la escena
     tipos = [cmd[0] for cmd in scene]
     assert max(i for i, t in enumerate(tipos) if t == "noise") < tipos.index("billboard")
+
+
+def test_draw_running_con_el_visor_de_ruido_tine_la_casilla_ruidosa():
+    import os
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    pygame.display.init()
+    pygame.display.set_mode((1, 1))
+    try:
+        from app.app import App
+        from loading.library import Library
+        from loading.maps import MapDef
+
+        lib = Library()
+        lib.add_terrain(grass(), "grass.te")
+        lib.add_map(MapDef("Uno", [".....", ".....", "....."]))
+        lib.add_species(compile_creature(CREATURE_SRC))
+        app = App(lib)
+        app.preparation.select_species(0)
+        app.preparation.place_at(0, 1)
+        app.play()
+        app.world.sounds_prev = [(2, 1, 6, "", "roar")]   # fuente audible en (2, 1)
+
+        layout = Layout(app.world.grid.width, app.world.grid.height, panel=200)
+        renderer = _renderer(layout)
+        punto = layout.project(2, 1)                      # pixel sobre la casilla ruidosa
+
+        app.show_noise = False
+        apagado = _surface(layout)
+        renderer.draw_running(apagado, app)
+
+        app.show_noise = True
+        encendido = _surface(layout)
+        renderer.draw_running(encendido, app)
+
+        # con el visor ON el tinte de calor cambia el color de esa casilla
+        assert _rgb(apagado, punto) != _rgb(encendido, punto)
+    finally:
+        pygame.display.quit()

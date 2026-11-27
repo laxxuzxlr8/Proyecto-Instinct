@@ -9,7 +9,8 @@ import pygame
 from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
                          object_sprite_key, COVER_OVERLAY, SPRITE_FACES_RIGHT)
 from app.inspector import inspect_lines
-from app.layout import PANEL_PAD
+from app.layout import PANEL_PAD, VIEWPORT_H
+from runtime.noise import noise_field, SHOOT_LOUDNESS
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
 ROW_BG = (44, 44, 54)          # fondo de una fila normal
@@ -320,7 +321,13 @@ class Renderer:
     def draw_running(self, surface, app):
         target = app.inspected_target()
         highlight = self._highlight_pos(target, app.animator) if target is not None else None
-        self.draw(surface, app.world, app.animator, app.effects, highlight)
+        campo_ruido = None
+        if app.show_noise:                       # visor ON: nivel de ruido percibido por casilla
+            grid = app.world.grid
+            campo_ruido = noise_field(app.world.sounds_prev, grid.width, grid.height)
+        self.draw(surface, app.world, app.animator, app.effects, highlight, campo_ruido)
+        if app.show_noise:
+            self._draw_noise_legend(surface)
         activos = {f"speed:{app.speed}"}                  # la velocidad activa siempre resaltada
         if app.paused:
             activos.add("pause")                          # y Pausa cuando está pausado
@@ -334,6 +341,19 @@ class Renderer:
             self.draw_inspector(surface, inspect_lines(target, app.world), insp_rect)
         self._draw_section_title(surface, log_rect, "Log")
         self.draw_log(surface, app.log_lines(), log_rect)
+
+    def _draw_noise_legend(self, surface):
+        """Barra de escala de color (fuerte arriba, suave abajo) + aviso 'Ruido: ON'
+        en la esquina inferior izquierda del viewport, para leer el mapa de calor."""
+        x, y, w, h = 16, VIEWPORT_H - 110, 18, 80
+        for i in range(h):
+            t = 1 - i / (h - 1)                  # i=0 arriba = intensidad maxima
+            r, g, b, _a = self.theme.noise_heat_color(t * SHOOT_LOUDNESS)
+            pygame.draw.line(surface, (r, g, b), (x, y + i), (x + w, y + i))
+        font = self._get_font()
+        surface.blit(font.render("Ruido: ON", True, self.theme.TEXT), (x, y - 20))
+        surface.blit(font.render("+", True, self.theme.TEXT), (x + w + 5, y - 2))
+        surface.blit(font.render("-", True, self.theme.TEXT), (x + w + 5, y + h - 14))
 
     def draw_log(self, surface, lines, rect):
         """Pinta el feed (lista de (tipo, texto)); cada línea con el color de su tipo."""
