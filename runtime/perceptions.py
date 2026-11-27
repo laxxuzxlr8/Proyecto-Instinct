@@ -108,6 +108,12 @@ def _structures(creature, world, mine):
     return out
 
 
+def _home_reserve(creature, world):
+    """Reserva (provisiones) de la estructura propia más cercana en visión; 0 si no hay."""
+    pos = _nearest_pos(creature, _structures(creature, world, True))
+    return world.grid.occupant_at(*pos).reserve if pos is not None else 0
+
+
 def _totals(creature, world):
     allies = enemies = 0
     for other in world.creatures:
@@ -199,6 +205,7 @@ PERCEPTIONS_TABLE = {
     "home_dist": lambda c, w: _nearest(c, _structures(c, w, True))[0],
     "home_dx": lambda c, w: _nearest(c, _structures(c, w, True))[1],
     "home_dy": lambda c, w: _nearest(c, _structures(c, w, True))[2],
+    "home_reserve": lambda c, w: _home_reserve(c, w),
     "threat_dist": lambda c, w: _nearest(c, _structures(c, w, False))[0],
     "threat_dx": lambda c, w: _nearest(c, _structures(c, w, False))[1],
     "threat_dy": lambda c, w: _nearest(c, _structures(c, w, False))[2],
