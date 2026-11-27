@@ -22,6 +22,12 @@ strike:
     attack(enemy_dx, enemy_dy, 20)
     goto start
 back_off:
+    if cover_dist < 0 goto back_away
+    mx = cover_dx
+    my = cover_dy
+    spd = 1
+    goto approach
+back_away:
     mx = -enemy_dx
     my = -enemy_dy
     spd = 1
@@ -57,6 +63,12 @@ crit:
     if supply_dist > 0 goto get_supply
     goto graze
 flee:
+    if cover_dist < 0 goto flee_away
+    mx = cover_dx
+    my = cover_dy
+    spd = 2
+    goto approach
+flee_away:
     mx = -enemy_dx
     my = -enemy_dy
     spd = 2

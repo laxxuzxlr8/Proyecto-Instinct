@@ -32,6 +32,23 @@ def turno(species, c, world):
     run_turn(species.program, c, TurnContext(c, world))
 
 
+def _pon_cover(world, x, y):
+    world.grid.cell_at(x, y).terrain = Terrain("Cover", '"', 100, 2, conceals=True)
+
+
+def test_raider_se_repliega_hacia_el_cover():
+    world = mundo_grass(9, 9)
+    _pon_cover(world, 4, 1)                       # Cover al norte
+    rai = cargar("raider")
+    c = Creature(rai)
+    world.add_creature(c, 4, 4)
+    c.health = 90
+    bicho(world, 6, 4, "cordyceps", infected=1)  # infectado al este -> evadir
+    c.pc = rai.program.labels["back_off"]
+    turno(rai, c, world)
+    assert c.y < 4                                # fue al Cover (norte); la huida ciega iría al oeste
+
+
 # ---------------- Trapper (poner y retirarse) ----------------
 
 def _cuenta_cepos(world):
