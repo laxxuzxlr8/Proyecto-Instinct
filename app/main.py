@@ -31,9 +31,16 @@ def load_library():
     return library, errors
 
 
-def _make_window(app):
+def _display_flags(fullscreen):
+    """Flags de set_mode: SCALED siempre (render interno escalado + remapeo del
+    raton), mas FULLSCREEN cuando se pide pantalla completa."""
+    return pygame.SCALED | (pygame.FULLSCREEN if fullscreen else 0)
+
+
+def _make_window(app, fullscreen=False):
     layout = Layout(app.world.grid.width, app.world.grid.height)
-    screen = pygame.display.set_mode((layout.window_width, layout.window_height))
+    screen = pygame.display.set_mode((layout.window_width, layout.window_height),
+                                     _display_flags(fullscreen))
     return layout, screen
 
 
