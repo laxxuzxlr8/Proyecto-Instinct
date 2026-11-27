@@ -78,6 +78,12 @@ def _spore_positions(creature, world):
             if world.grid.terrain_at(x, y).spores is not None]
 
 
+def _cover_positions(creature, world):
+    """Casillas en visión cuyo terreno oculta al ocupante (Cover)."""
+    return [(x, y) for x, y in _cells_in_vision(creature, world)
+            if world.grid.terrain_at(x, y).conceals]
+
+
 def _supply_positions(creature, world):
     """Casillas en visión ocupadas por un objeto Supplies (el forraje de los fireflies)."""
     out = []
@@ -199,6 +205,9 @@ PERCEPTIONS_TABLE = {
     "spore_dist": lambda c, w: _nearest(c, _spore_positions(c, w))[0],
     "spore_dx": lambda c, w: _nearest(c, _spore_positions(c, w))[1],
     "spore_dy": lambda c, w: _nearest(c, _spore_positions(c, w))[2],
+    "cover_dist": lambda c, w: _nearest(c, _cover_positions(c, w))[0],
+    "cover_dx": lambda c, w: _nearest(c, _cover_positions(c, w))[1],
+    "cover_dy": lambda c, w: _nearest(c, _cover_positions(c, w))[2],
     "supply_dist": lambda c, w: _nearest(c, _supply_positions(c, w))[0],
     "supply_dx": lambda c, w: _nearest(c, _supply_positions(c, w))[1],
     "supply_dy": lambda c, w: _nearest(c, _supply_positions(c, w))[2],
