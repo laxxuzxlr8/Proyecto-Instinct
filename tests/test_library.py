@@ -121,3 +121,14 @@ def test_load_directory_sin_argumento_es_independiente_del_cwd(tmp_path, monkeyp
     monkeypatch.chdir(tmp_path)
     library, errors = load_directory()
     assert library.maps and library.species
+
+
+def test_hay_supplies_cerca_del_refugio():
+    lib, _ = load_directory()
+    g = lib.maps[0].build_grid(lib)
+    rx, ry = next((x, y) for y in range(g.height) for x in range(g.width)
+                  if getattr(g.occupant_at(x, y), "char", None) == "R")
+    cerca = [(x, y) for y in range(g.height) for x in range(g.width)
+             if getattr(g.occupant_at(x, y), "name", None) == "Supplies"
+             and max(abs(x - rx), abs(y - ry)) <= 6]
+    assert len(cerca) >= 3                     # alijo de forraje al alcance del rincón firefly
