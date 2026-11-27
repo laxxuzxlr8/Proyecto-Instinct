@@ -177,3 +177,22 @@ def test_cordyceps_no_se_quedan_pillados_en_corrida_larga():
     for _ in range(40):
         sim.run_tick()
     assert world.errors == []               # ningún instinto reventó (sin errores de runtime)
+
+
+def test_cordyceps_no_se_clavan_en_una_casilla():
+    world = mundo_grass(12, 12)
+    bichos = []
+    for nombre, (sx, sy) in [("runner", (1, 1)), ("stalker", (10, 1)),
+                             ("clicker", (1, 10)), ("bloater", (10, 10))]:
+        c = Creature(cargar(nombre))
+        world.add_creature(c, sx, sy)
+        bichos.append(c)
+    posiciones = {id(c): set() for c in bichos}
+    sim = Simulation(world)
+    for _ in range(40):
+        for c in bichos:
+            posiciones[id(c)].add((c.x, c.y))
+        sim.run_tick()
+    assert world.errors == []                      # ningún error de runtime
+    for visitadas in posiciones.values():
+        assert len(visitadas) > 1                  # ninguno clavado en una sola casilla
