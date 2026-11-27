@@ -37,8 +37,11 @@ head_home:
     spd = 3
     goto approach
 rest:
-    wait(1)
+    if health < 50 goto deep_rest
     goto start
+deep_rest:
+    wait(5)
+    goto rest
 maybe_breed:
     if total_allies > 11 goto drift
     if bitten goto drift

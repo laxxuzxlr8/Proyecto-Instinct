@@ -172,6 +172,20 @@ def test_soldier_huye_hacia_la_base():
     assert c.y < 4                                   # huyó hacia casa (norte); la huida ciega iría al oeste
 
 
+def test_scout_aparca_y_duerme_al_curarse_en_casa():
+    world = mundo_grass(5, 5)
+    sct = cargar("scout")
+    c = Creature(sct)
+    world.add_creature(c, 2, 2)
+    c.health = 15
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(2, 1).occupant = refu
+    turno(sct, c, world)
+    assert c.asleep_turns > 0
+    assert (c.x, c.y) == (2, 2)
+
+
 def test_scavenger_explora_hacia_afuera_sin_supplies_a_la_vista():
     world = mundo_grass(9, 1)
     sca = cargar("scavenger")
