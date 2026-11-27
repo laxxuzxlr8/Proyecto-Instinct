@@ -36,7 +36,13 @@ melee:
     goto start
 reposition:
     if sound_dist > 0 goto flee_sound
+    if cover_dist > 0 goto to_cover
     goto drift
+to_cover:
+    mx = cover_dx
+    my = cover_dy
+    spd = 1
+    goto approach
 flee_sound:
     mx = -sound_dx
     my = -sound_dy

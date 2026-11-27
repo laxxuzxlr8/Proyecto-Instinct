@@ -49,6 +49,17 @@ def test_raider_se_repliega_hacia_el_cover():
     assert c.y < 4                                # fue al Cover (norte); la huida ciega iría al oeste
 
 
+def test_ranger_se_reubica_hacia_el_cover():
+    world = mundo_grass(9, 9)
+    _pon_cover(world, 4, 1)                       # Cover al norte, sin sonido en el mundo
+    rng = cargar("ranger")
+    c = Creature(rng)
+    world.add_creature(c, 4, 4)
+    c.pc = rng.program.labels["reposition"]
+    turno(rng, c, world)
+    assert c.y < 4                                # se reubicó hacia el Cover (antes: drift)
+
+
 # ---------------- Trapper (poner y retirarse) ----------------
 
 def _cuenta_cepos(world):
