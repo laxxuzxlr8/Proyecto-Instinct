@@ -172,6 +172,33 @@ def test_soldier_huye_hacia_la_base():
     assert c.y < 4                                   # huyó hacia casa (norte); la huida ciega iría al oeste
 
 
+def test_scavenger_explora_hacia_afuera_sin_supplies_a_la_vista():
+    world = mundo_grass(9, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 4, 0)
+    c.health = 65                                    # sano, sin excedente
+    refu = Refugio(resource_max=300)
+    refu.reserve = 300
+    world.grid.cell_at(1, 0).occupant = refu         # casa al oeste
+    turno(sca, c, world)
+    assert c.x > 4                                   # se alejó de casa a buscar (antes driftaba)
+
+
+def test_scavenger_deposita_excedente_junto_a_casa():
+    world = mundo_grass(5, 1)
+    sca = cargar("scavenger")
+    c = Creature(sca)
+    world.add_creature(c, 2, 0)
+    c.health = 100                                   # excedente 30 sobre su base (70)
+    refu = Refugio(resource_max=300)
+    refu.reserve = 100
+    world.grid.cell_at(1, 0).occupant = refu
+    turno(sca, c, world)
+    assert refu.reserve > 100                         # depositó (stock 1:2)
+    assert c.health < 100                             # pagó el excedente
+
+
 def test_scavenger_huye_del_enemigo():
     world = mundo_grass(5, 1)
     sca = cargar("scavenger")

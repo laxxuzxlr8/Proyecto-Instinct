@@ -9,13 +9,31 @@ start:
     if enemy_dist > 0 goto flee
     if health < 21 goto go_home_rest
     if roars_near > 0 goto rally
-    if home_dist == 1 goto try_deposit
-    if health > 95 goto go_home
+    if health > 70 and home_dist == 1 goto deposit_surplus
+    if health > 70 and home_dist > 0 goto head_home
     if supply_dist == 1 goto harvest
     if supply_dist > 0 goto seek_supply
+    if in_shelter and health >= 50 goto maybe_breed
     if health < 50 goto graze
-    goto drift
+    goto explore
+deposit_surplus:
+    amount = health - 70
+    stock(home_dx, home_dy, amount)
+    goto start
+explore:
+    if home_dist < 0 goto drift
+    mx = -home_dx
+    my = -home_dy
+    spd = 1
+    goto approach
 flee:
+    if home_dist < 0 goto flee_away
+    if enemy_dx == home_dx and enemy_dy == home_dy goto flee_away
+    mx = home_dx
+    my = home_dy
+    spd = 2
+    goto approach
+flee_away:
     mx = -enemy_dx
     my = -enemy_dy
     spd = 2
@@ -26,17 +44,6 @@ go_home_rest:
 rally:
     if home_dist == 1 goto rest
     goto head_home
-go_home:
-    goto head_home
-try_deposit:
-    amount = health - 70
-    if amount > 0 goto deposit
-    if in_shelter goto maybe_breed
-    if supply_dist > 0 goto seek_supply
-    goto drift
-deposit:
-    stock(home_dx, home_dy, amount)
-    goto start
 harvest:
     consume(supply_dx, supply_dy, 15, 15)
     goto start
@@ -55,8 +62,11 @@ head_home:
     spd = 2
     goto approach
 rest:
-    wait(1)
+    if health < 60 goto deep_rest
     goto start
+deep_rest:
+    wait(5)
+    goto rest
 maybe_breed:
     if total_allies > 11 goto drift
     if bitten goto drift
