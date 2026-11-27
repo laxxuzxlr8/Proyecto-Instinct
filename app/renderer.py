@@ -46,7 +46,7 @@ class Renderer:
         if isinstance(self.sprites, SpriteCache):
             self.sprites = SpriteCache(tile_w=self.layout.TILE_W)
 
-    def build_scene(self, world, animator=None, effects=None, highlight=None):
+    def build_scene(self, world, animator=None, effects=None, highlight=None, noise=None):
         """Fase 1 (pura): ordena qué dibujar y dónde, sin tocar pygame.
         Suelo de atrás hacia delante, rejilla encima, y ocupantes ordenados por
         profundidad (y-sorting). Las criaturas se dibujan en su posición
@@ -71,6 +71,10 @@ class Renderer:
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
         for x, y in celdas:
             scene.append(("grid", self.layout.cell_corners(x, y)))
+        if noise:                        # visor de ruido: tinte de calor bajo los ocupantes
+            for (nx, ny), nivel in noise.items():
+                cx, cy = self.layout.project(nx, ny)
+                scene.append(("noise", self.theme.noise_heat_color(nivel), cx, cy))
         if highlight is not None:        # resaltado sobre el terreno, bajo los ocupantes
             scene.append(("highlight", self.layout.cell_corners(*highlight)))
         if effects is not None:          # trazadoras de disparo: sobre el terreno, bajo las entidades
@@ -170,6 +174,10 @@ class Renderer:
             elif cmd[0] == "tracer":
                 _tag, x1, y1, x2, y2, progreso = cmd
                 self._paint_tracer(surface, x1, y1, x2, y2, progreso)
+            elif cmd[0] == "noise":
+                _tag, color, cx, cy = cmd
+                r, g, b, a = color
+                self._translucent_diamond(surface, (r, g, b), cx, cy, alpha=a)
             else:  # billboard
                 _tag, key, color, cx, cy, kind, flip, tint = cmd
                 self._paint_billboard(surface, key, color, cx, cy, kind, flip, tint)
@@ -254,9 +262,9 @@ class Renderer:
         hw, hh = self.layout.half_w, self.layout.half_h
         return [(cx, cy - hh), (cx + hw, cy), (cx, cy + hh), (cx - hw, cy)]
 
-    def draw(self, surface, world, animator=None, effects=None, highlight=None):
+    def draw(self, surface, world, animator=None, effects=None, highlight=None, noise=None):
         surface.fill(self.theme.BACKGROUND)
-        self.paint(surface, self.build_scene(world, animator, effects, highlight))
+        self.paint(surface, self.build_scene(world, animator, effects, highlight, noise))
         pygame.draw.rect(surface, self.theme.PANEL, self.layout.panel_rect())
 
     def _highlight_pos(self, target, animator):

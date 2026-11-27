@@ -507,3 +507,26 @@ def test_build_scene_objeto_lleva_el_tinte_de_effects():
     bb = next(cmd for cmd in _renderer(layout).build_scene(world, None, fx)
               if cmd[0] == "billboard" and cmd[5] == "object")
     assert bb[7] == (230, 60, 60, 160)
+
+
+def test_build_scene_sin_ruido_no_emite_tinte():
+    world = World(Grid(2, 2, grass))
+    layout = Layout(2, 2, panel=200)
+    scene = _renderer(layout).build_scene(world)
+    assert all(cmd[0] != "noise" for cmd in scene)
+
+
+def test_build_scene_con_ruido_emite_un_tinte_por_casilla_bajo_los_ocupantes():
+    world = World(Grid(2, 2, grass))
+    world.add_creature(Creature(compile_creature(CREATURE_SRC)), 0, 0)
+    layout = Layout(2, 2, panel=200)
+    campo = {(0, 0): 5, (1, 0): 3}
+    scene = _renderer(layout).build_scene(world, noise=campo)
+
+    ruido = [cmd for cmd in scene if cmd[0] == "noise"]
+    assert len(ruido) == 2
+    # cada tinte es ("noise", (r,g,b,a), cx, cy) con color de 4 canales
+    assert all(len(cmd[1]) == 4 for cmd in ruido)
+    # el tinte va bajo los ocupantes: antes del primer billboard en la escena
+    tipos = [cmd[0] for cmd in scene]
+    assert max(i for i, t in enumerate(tipos) if t == "noise") < tipos.index("billboard")
