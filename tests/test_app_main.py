@@ -1,6 +1,7 @@
 import pygame
 
-from app.main import load_library, _display_flags
+from app.main import load_library, _window_spec
+from app.layout import PANEL, VIEWPORT_W, VIEWPORT_H
 
 
 def test_carga_sin_errores_el_mundo_tlou():
@@ -18,13 +19,14 @@ def test_hay_mapa_de_cuarentena():
     assert any(m.name == "Cuarentena urbana" for m in library.maps)
 
 
-def test_display_flags_ventana_tiene_scaled_y_no_fullscreen():
-    flags = _display_flags(False)
-    assert flags & pygame.SCALED
-    assert not (flags & pygame.FULLSCREEN)
+def test_window_spec_ventana_usa_el_tamano_fijo_sin_flags():
+    vw, vh, flags = _window_spec(False, (1920, 1080))
+    assert (vw, vh) == (VIEWPORT_W, VIEWPORT_H)
+    assert flags == 0
 
 
-def test_display_flags_fullscreen_tiene_scaled_y_fullscreen():
-    flags = _display_flags(True)
-    assert flags & pygame.SCALED
+def test_window_spec_fullscreen_usa_el_escritorio_menos_el_panel():
+    vw, vh, flags = _window_spec(True, (1920, 1080))
+    assert vw == 1920 - PANEL
+    assert vh == 1080
     assert flags & pygame.FULLSCREEN

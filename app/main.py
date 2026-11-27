@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pygame
 
 from loading.library import load_directory
-from app.layout import Layout
+from app.layout import Layout, VIEWPORT_W, VIEWPORT_H, PANEL
 from app.renderer import Renderer
 from app.app import App
 from app import theme
@@ -31,27 +31,31 @@ def load_library():
     return library, errors
 
 
-def _display_flags(fullscreen):
-    """Flags de set_mode: SCALED siempre (render interno escalado + remapeo del
-    raton), mas FULLSCREEN cuando se pide pantalla completa."""
-    return pygame.SCALED | (pygame.FULLSCREEN if fullscreen else 0)
-
-
-def _apply_display(layout, fullscreen):
-    """Aplica el modo de pantalla y devuelve (screen, fullscreen_real). Si la
-    pantalla completa escalada no se puede crear en este equipo, cae a ventana
-    sin romper la app (fullscreen_real queda en False)."""
-    size = (layout.window_width, layout.window_height)
-    try:
-        return pygame.display.set_mode(size, _display_flags(fullscreen)), fullscreen
-    except pygame.error:
-        return pygame.display.set_mode(size, _display_flags(False)), False
+def _window_spec(fullscreen, desktop_size):
+    """(viewport_w, viewport_h, flags) segun el modo. En pantalla completa el
+    viewport ocupa el escritorio menos el panel y se pide FULLSCREEN; en ventana,
+    el tamano fijo de siempre sin flags."""
+    if fullscreen:
+        dw, dh = desktop_size
+        return max(1, dw - PANEL), dh, pygame.FULLSCREEN
+    return VIEWPORT_W, VIEWPORT_H, 0
 
 
 def _make_window(app, fullscreen=False):
-    layout = Layout(app.world.grid.width, app.world.grid.height)
-    screen, _fullscreen = _apply_display(layout, fullscreen)
-    return layout, screen
+    """Crea la ventana en el modo pedido y devuelve (layout, screen, fullscreen_real).
+    Dibuja a resolucion nativa; si la pantalla completa fallara en este equipo, cae
+    a ventana sin romper la app."""
+    desktop = pygame.display.get_desktop_sizes()[0]
+    vw, vh, flags = _window_spec(fullscreen, desktop)
+    layout = Layout(app.world.grid.width, app.world.grid.height,
+                    viewport_w=vw, viewport_h=vh)
+    try:
+        screen = pygame.display.set_mode((layout.window_width, layout.window_height), flags)
+        return layout, screen, fullscreen
+    except pygame.error:
+        if fullscreen:                     # el equipo no admite fullscreen: a ventana
+            return _make_window(app, False)
+        raise
 
 
 def _click_preparacion(app, layout, px, py):
@@ -100,13 +104,12 @@ def main():
     pygame.init()
     library, errors = load_library()
     app = App(library, errors)
-    layout, screen = _make_window(app)
+    layout, screen, fullscreen = _make_window(app)
     pygame.display.set_caption("Instinct — The Last of Us")
     renderer = Renderer(layout, theme)
     reloj = pygame.time.Clock()
     arrastrando = False
     arrastre_movido = 0
-    fullscreen = False
     corriendo = True
     while corriendo:
         dt = reloj.tick(60)
@@ -116,12 +119,14 @@ def main():
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
                     if fullscreen:                  # Esc sale de pantalla completa primero
-                        screen, fullscreen = _apply_display(layout, False)
+                        layout, screen, fullscreen = _make_window(app, False)
+                        renderer = Renderer(layout, theme)
                     elif app.inspected_target() is not None:
                         app.clear_inspection()      # Esc retrocede un nivel: cierra el inspector...
                     # ...y sin selección no cierra la app (evita el cierre accidental; salir con la X)
-                elif evento.key == pygame.K_F11:    # alterna ventana <-> pantalla completa
-                    screen, fullscreen = _apply_display(layout, not fullscreen)
+                elif evento.key == pygame.K_F11:    # alterna ventana <-> pantalla completa (nativa)
+                    layout, screen, fullscreen = _make_window(app, not fullscreen)
+                    renderer = Renderer(layout, theme)
                 elif evento.key == pygame.K_f:
                     app.toggle_follow()
                 elif evento.key == pygame.K_n:
@@ -155,7 +160,7 @@ def main():
                 else:
                     _click_simulacion(app, layout, px, py)
                 if app.preparation.map_index != mapa_antes:   # nuevo mapa: reencuadrar
-                    layout, screen = _make_window(app, fullscreen)
+                    layout, screen, fullscreen = _make_window(app, fullscreen)
                     renderer = Renderer(layout, theme)
         app.update(dt)
         app.advance_anim(dt)
