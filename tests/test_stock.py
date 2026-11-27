@@ -23,6 +23,7 @@ def _setup(refugio_faction="fireflies", me_faction="fireflies"):
     w = World(Grid(5, 5, grass))
     me = Creature(spec(me_faction)); w.add_creature(me, 2, 2)
     r = Refugio(); r.owner = refugio_faction
+    r.reserve = 40                                  # con margen bajo el tope para que el depósito entre
     w.grid.cell_at(3, 2).occupant = r               # estructura al este
     return w, me, r
 
@@ -53,6 +54,15 @@ def test_stock_rechaza_amount_no_positivo():
 def test_stock_consume_el_turno():
     w, me, r = _setup()
     assert ACTIONS["stock"].apply(me, w, [1, 0, 10], LOC) is True
+
+
+def test_stock_no_supera_el_resource_max():
+    w, me, r = _setup()
+    r.reserve = r.resource_max - 10                  # 70 de 80
+    me.health = 80
+    ACTIONS["stock"].apply(me, w, [1, 0, 20], LOC)   # 70 + 20*2 = 110, pero el tope es 80
+    assert r.reserve == r.resource_max               # topado en 80
+    assert me.health == 60                           # sí se descontó la vida depositada
 
 
 def test_stock_compila_en_un_ins():

@@ -68,7 +68,7 @@ class World:
         if getattr(occ, "owner", None) != creature.faction:
             return
         creature.health -= amount
-        occ.reserve += amount * 2
+        occ.reserve = min(occ.reserve + amount * 2, occ.resource_max)
 
     def try_bite(self, attacker, victim):
         if victim.bite_timer > 0:                      # ya sentenciada: no se reinicia
