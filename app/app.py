@@ -28,6 +28,7 @@ class App:
         self.effects = EffectsAnimator()
         self.inspected = None
         self.following = False
+        self.show_noise = False             # visor de ruido (heatmap) apagado por defecto
 
     @property
     def world(self):
@@ -80,6 +81,10 @@ class App:
 
     def toggle_follow(self):
         self.following = not self.following
+
+    def toggle_noise_overlay(self):
+        """Enciende o apaga el visor de ruido (tinte de calor del terreno)."""
+        self.show_noise = not self.show_noise
 
     def toggle_pause(self):
         if self.phase == "running":

@@ -196,3 +196,12 @@ def test_restart_vuelve_a_preparacion_con_colocacion_inicial():
     assert len(app.world.creatures) == 1
     criatura = app.world.grid.occupant_at(0, 1)
     assert criatura is not None and criatura.species.name == "Uruk"   # vuelta a su sitio
+
+
+def test_el_visor_de_ruido_arranca_apagado_y_el_toggle_lo_invierte():
+    app = App(_library())
+    assert app.show_noise is False
+    app.toggle_noise_overlay()
+    assert app.show_noise is True
+    app.toggle_noise_overlay()
+    assert app.show_noise is False

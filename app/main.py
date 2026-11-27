@@ -102,6 +102,9 @@ def main():
                     # ...y sin selección no cierra la app (evita el cierre accidental; salir con la X)
                 elif evento.key == pygame.K_f:
                     app.toggle_follow()
+                elif evento.key == pygame.K_n:
+                    if app.phase == "running":      # solo hay sonidos en simulacion
+                        app.toggle_noise_overlay()
                 elif evento.key in PAN_KEY:
                     dx, dy = PAN_KEY[evento.key]
                     layout.camera.pan_by(dx * PAN_STEP, dy * PAN_STEP)
