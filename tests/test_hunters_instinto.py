@@ -49,6 +49,32 @@ def test_raider_se_repliega_hacia_el_cover():
     assert c.y < 4                                # fue al Cover (norte); la huida ciega iría al oeste
 
 
+def test_baiter_escapa_hacia_el_cover():
+    world = mundo_grass(9, 9)
+    _pon_cover(world, 4, 1)
+    bai = cargar("baiter")
+    c = Creature(bai)
+    world.add_creature(c, 4, 4)
+    c.health = 40
+    bicho(world, 5, 4, "cordyceps", infected=1)  # infectado adyacente al este
+    c.pc = bai.program.labels["escape"]
+    turno(bai, c, world)
+    assert c.y < 4                                # escapó al Cover (norte)
+
+
+def test_trapper_escapa_hacia_el_cover():
+    world = mundo_grass(9, 9)
+    _pon_cover(world, 4, 1)
+    tra = cargar("trapper")
+    c = Creature(tra)
+    world.add_creature(c, 4, 4)
+    c.health = 90
+    bicho(world, 5, 4, "fireflies", infected=0)  # rival adyacente al este
+    c.pc = tra.program.labels["escape"]
+    turno(tra, c, world)
+    assert c.y < 4
+
+
 def test_ranger_se_reubica_hacia_el_cover():
     world = mundo_grass(9, 9)
     _pon_cover(world, 4, 1)                       # Cover al norte, sin sonido en el mundo

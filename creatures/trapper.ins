@@ -18,6 +18,12 @@ maybe_trap:
     trap(enemy_dx, enemy_dy, 15)
     goto escape
 escape:
+    if cover_dist < 0 goto escape_away
+    mx = cover_dx
+    my = cover_dy
+    spd = 2
+    goto approach
+escape_away:
     mx = -enemy_dx
     my = -enemy_dy
     spd = 2
