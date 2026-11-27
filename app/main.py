@@ -37,10 +37,20 @@ def _display_flags(fullscreen):
     return pygame.SCALED | (pygame.FULLSCREEN if fullscreen else 0)
 
 
+def _apply_display(layout, fullscreen):
+    """Aplica el modo de pantalla y devuelve (screen, fullscreen_real). Si la
+    pantalla completa escalada no se puede crear en este equipo, cae a ventana
+    sin romper la app (fullscreen_real queda en False)."""
+    size = (layout.window_width, layout.window_height)
+    try:
+        return pygame.display.set_mode(size, _display_flags(fullscreen)), fullscreen
+    except pygame.error:
+        return pygame.display.set_mode(size, _display_flags(False)), False
+
+
 def _make_window(app, fullscreen=False):
     layout = Layout(app.world.grid.width, app.world.grid.height)
-    screen = pygame.display.set_mode((layout.window_width, layout.window_height),
-                                     _display_flags(fullscreen))
+    screen, _fullscreen = _apply_display(layout, fullscreen)
     return layout, screen
 
 
@@ -96,6 +106,7 @@ def main():
     reloj = pygame.time.Clock()
     arrastrando = False
     arrastre_movido = 0
+    fullscreen = False
     corriendo = True
     while corriendo:
         dt = reloj.tick(60)
@@ -104,9 +115,13 @@ def main():
                 corriendo = False
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_ESCAPE:
-                    if app.inspected_target() is not None:
+                    if fullscreen:                  # Esc sale de pantalla completa primero
+                        screen, fullscreen = _apply_display(layout, False)
+                    elif app.inspected_target() is not None:
                         app.clear_inspection()      # Esc retrocede un nivel: cierra el inspector...
                     # ...y sin selección no cierra la app (evita el cierre accidental; salir con la X)
+                elif evento.key == pygame.K_F11:    # alterna ventana <-> pantalla completa
+                    screen, fullscreen = _apply_display(layout, not fullscreen)
                 elif evento.key == pygame.K_f:
                     app.toggle_follow()
                 elif evento.key == pygame.K_n:
@@ -140,7 +155,7 @@ def main():
                 else:
                     _click_simulacion(app, layout, px, py)
                 if app.preparation.map_index != mapa_antes:   # nuevo mapa: reencuadrar
-                    layout, screen = _make_window(app)
+                    layout, screen = _make_window(app, fullscreen)
                     renderer = Renderer(layout, theme)
         app.update(dt)
         app.advance_anim(dt)
