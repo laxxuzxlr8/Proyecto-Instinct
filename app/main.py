@@ -13,6 +13,12 @@ import sys
 # arranque desde un clon recién bajado sin configurar PYTHONPATH.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# La app trabaja en pixeles fisicos reales: sin esto, con el escalado de pantalla
+# de Windows el escritorio se reporta a menor resolucion y la pantalla completa
+# cambia de modo de video (se ve borrosa y de distinto tamano). Debe fijarse antes
+# de inicializar el video. En otros sistemas, SDL lo ignora.
+os.environ.setdefault("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2")
+
 import pygame
 
 from loading.library import load_directory
@@ -32,30 +38,30 @@ def load_library():
 
 
 def _window_spec(fullscreen, desktop_size):
-    """(viewport_w, viewport_h, flags) segun el modo. En pantalla completa el
-    viewport ocupa el escritorio menos el panel y se pide FULLSCREEN; en ventana,
-    el tamano fijo de siempre sin flags."""
+    """(window_size, flags) segun el modo: en pantalla completa, el escritorio
+    completo con FULLSCREEN; en ventana, el tamano fijo de siempre sin flags."""
     if fullscreen:
-        dw, dh = desktop_size
-        return max(1, dw - PANEL), dh, pygame.FULLSCREEN
-    return VIEWPORT_W, VIEWPORT_H, 0
+        return desktop_size, pygame.FULLSCREEN
+    return (VIEWPORT_W + PANEL, VIEWPORT_H), 0
 
 
 def _make_window(app, fullscreen=False):
     """Crea la ventana en el modo pedido y devuelve (layout, screen, fullscreen_real).
-    Dibuja a resolucion nativa; si la pantalla completa fallara en este equipo, cae
-    a ventana sin romper la app."""
+    El Layout se dimensiona a la superficie REAL que crea pygame (el modo de video
+    puede diferir de lo pedido), con el panel a su derecha; asi el panel nunca queda
+    fuera de pantalla. Si la pantalla completa fallara, cae a ventana sin romper."""
     desktop = pygame.display.get_desktop_sizes()[0]
-    vw, vh, flags = _window_spec(fullscreen, desktop)
-    layout = Layout(app.world.grid.width, app.world.grid.height,
-                    viewport_w=vw, viewport_h=vh)
+    size, flags = _window_spec(fullscreen, desktop)
     try:
-        screen = pygame.display.set_mode((layout.window_width, layout.window_height), flags)
-        return layout, screen, fullscreen
+        screen = pygame.display.set_mode(size, flags)
     except pygame.error:
         if fullscreen:                     # el equipo no admite fullscreen: a ventana
             return _make_window(app, False)
         raise
+    w, h = screen.get_size()               # tamano real de la ventana creada
+    layout = Layout(app.world.grid.width, app.world.grid.height,
+                    viewport_w=max(1, w - PANEL), viewport_h=h)
+    return layout, screen, fullscreen
 
 
 def _click_preparacion(app, layout, px, py):

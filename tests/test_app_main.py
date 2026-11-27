@@ -20,13 +20,12 @@ def test_hay_mapa_de_cuarentena():
 
 
 def test_window_spec_ventana_usa_el_tamano_fijo_sin_flags():
-    vw, vh, flags = _window_spec(False, (1920, 1080))
-    assert (vw, vh) == (VIEWPORT_W, VIEWPORT_H)
+    size, flags = _window_spec(False, (1920, 1080))
+    assert size == (VIEWPORT_W + PANEL, VIEWPORT_H)
     assert flags == 0
 
 
-def test_window_spec_fullscreen_usa_el_escritorio_menos_el_panel():
-    vw, vh, flags = _window_spec(True, (1920, 1080))
-    assert vw == 1920 - PANEL
-    assert vh == 1080
+def test_window_spec_fullscreen_usa_el_escritorio_completo():
+    size, flags = _window_spec(True, (1920, 1080))
+    assert size == (1920, 1080)
     assert flags & pygame.FULLSCREEN
