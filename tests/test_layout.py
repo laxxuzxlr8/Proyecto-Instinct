@@ -151,3 +151,13 @@ def test_center_on_cell_mueve_la_camara():
     layout.center_on_cell(19, 19)            # esquina opuesta
     p2 = (layout.camera.pan_x, layout.camera.pan_y)
     assert p1 != p2
+
+
+def test_layout_acepta_un_viewport_dinamico():
+    lay = Layout(10, 10, viewport_w=1600, viewport_h=900, panel=260)
+    assert lay.grid_pixels_width == 1600
+    assert lay.window_width == 1600 + 260
+    assert lay.window_height == 900
+    assert lay.in_viewport(1599, 899)
+    assert not lay.in_viewport(1600, 10)       # ya es la franja del panel
+    assert not lay.in_viewport(100, 900)       # fuera por abajo

@@ -20,13 +20,16 @@ BASE_TILE_W = 128          # tamaño base del tile; los sprites se escalan a bas
 
 
 class Layout:
-    def __init__(self, grid_width, grid_height, panel=PANEL):
+    def __init__(self, grid_width, grid_height, viewport_w=VIEWPORT_W,
+                 viewport_h=VIEWPORT_H, panel=PANEL):
         self.grid_width = grid_width
         self.grid_height = grid_height
+        self.viewport_w = viewport_w
+        self.viewport_h = viewport_h
         self.panel = panel
         self.base_half_w = BASE_TILE_W // 2
         self.base_half_h = BASE_TILE_W // 4
-        self.camera = Camera(VIEWPORT_W, VIEWPORT_H)
+        self.camera = Camera(viewport_w, viewport_h)
         self.camera.fit(*self.map_size())
 
     def map_size(self):
@@ -56,7 +59,7 @@ class Layout:
 
         El panel es una franja fija a la derecha; sus clics no pertenecen al mundo.
         """
-        return 0 <= sx < VIEWPORT_W and 0 <= sy < VIEWPORT_H
+        return 0 <= sx < self.viewport_w and 0 <= sy < self.viewport_h
 
     def unproject(self, sx, sy):
         if not self.in_viewport(sx, sy):
@@ -86,15 +89,15 @@ class Layout:
 
     @property
     def grid_pixels_width(self):
-        return VIEWPORT_W
+        return self.viewport_w
 
     @property
     def window_width(self):
-        return VIEWPORT_W + self.panel
+        return self.viewport_w + self.panel
 
     @property
     def window_height(self):
-        return VIEWPORT_H
+        return self.viewport_h
 
     def panel_rect(self):
         return (self.grid_pixels_width, 0, self.panel, self.window_height)
