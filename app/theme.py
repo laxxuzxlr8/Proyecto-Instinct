@@ -3,6 +3,8 @@
 Son datos, no lógica. Un nombre desconocido cae en FALLBACK, para que añadir un
 elemento nuevo no rompa el dibujo.
 """
+from runtime.noise import SHOOT_LOUDNESS
+
 BACKGROUND = (20, 20, 24)
 PANEL = (32, 32, 40)
 GRID_LINE = (50, 50, 58)
@@ -30,3 +32,27 @@ def object_color(name):
 
 def faction_color(name):
     return FACTION_COLORS.get(name, FALLBACK)
+
+
+# Paradas de la rampa de calor del visor de ruido: frio (suave) -> caliente (fuerte).
+NOISE_HEAT_STOPS = [(40, 110, 200), (70, 180, 80), (235, 205, 55), (220, 55, 45)]
+
+
+def noise_heat_color(level, ref=SHOOT_LOUDNESS):
+    """Color RGBA para pintar la intensidad de ruido de una casilla.
+
+    Normaliza el nivel contra una referencia ABSOLUTA fija (ref = la sonoridad
+    maxima del juego), no contra el maximo del frame: asi el mismo color significa
+    siempre la misma intensidad entre turnos. Interpola la rampa de calor (azul ->
+    verde -> amarillo -> rojo) y sube el alfa con la intensidad (70..150), para que
+    el terreno siga viendose debajo del tinte.
+    """
+    t = max(0.0, min(1.0, level / ref))
+    n = len(NOISE_HEAT_STOPS) - 1
+    pos = t * n
+    i = min(int(pos), n - 1)         # tramo [i, i+1] de la rampa
+    f = pos - i                      # fraccion dentro del tramo
+    c0, c1 = NOISE_HEAT_STOPS[i], NOISE_HEAT_STOPS[i + 1]
+    rgb = tuple(round(c0[k] + (c1[k] - c0[k]) * f) for k in range(3))
+    alpha = 70 + round(80 * t)
+    return (*rgb, alpha)
