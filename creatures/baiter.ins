@@ -7,10 +7,26 @@ hearing 7
 lifespan 350
 start:
     if contaminated(x, y) goto flee_spores
-    if health < 15 goto flee_far
+    if health < 20 goto crit
     if enemy_dist == 1 goto escape
     if enemy_dist > 0 goto lure
     goto roam_roar
+crit:
+    if supply_dist == 1 goto eat
+    if enemy_dist > 0 goto escape
+    if supply_dist > 0 goto get_supply
+    goto graze
+eat:
+    consume(supply_dx, supply_dy, 10, 15)
+    goto start
+get_supply:
+    mx = supply_dx
+    my = supply_dy
+    spd = 1
+    goto approach
+graze:
+    consume(0, 0, 5, 5)
+    goto start
 lure:
     if enemy_infected == 0 goto bait_firefly
     goto bait_infected
@@ -43,9 +59,6 @@ escape_away:
     my = -enemy_dy
     spd = 2
     goto approach
-flee_far:
-    if enemy_dist > 0 goto escape
-    goto drift
 approach:
     if free(x + mx, y + my) == 0 goto detour
     if contaminated(x + mx, y + my) goto detour

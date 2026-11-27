@@ -49,6 +49,16 @@ def test_raider_se_repliega_hacia_el_cover():
     assert c.y < 4                                # fue al Cover (norte); la huida ciega iría al oeste
 
 
+def test_baiter_en_crisis_se_cura_con_graze():
+    world = mundo_grass(5, 5)
+    bai = cargar("baiter")
+    c = Creature(bai)
+    world.add_creature(c, 2, 2)
+    c.health = 18                                # en crisis, sin enemigos ni supplies
+    turno(bai, c, world)
+    assert c.health > 18                         # grazing lo cura (antes no tenía cómo curarse)
+
+
 def test_baiter_escapa_hacia_el_cover():
     world = mundo_grass(9, 9)
     _pon_cover(world, 4, 1)
