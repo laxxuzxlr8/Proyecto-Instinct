@@ -9,7 +9,7 @@ import pygame
 from app.sprites import (SpriteCache, terrain_sprite_key, creature_sprite_key,
                          object_sprite_key, COVER_OVERLAY, SPRITE_FACES_RIGHT)
 from app.inspector import inspect_lines
-from app.layout import PANEL_PAD, VIEWPORT_H
+from app.layout import PANEL_PAD
 from runtime.noise import noise_field, SHOOT_LOUDNESS
 
 SELECTED = (70, 70, 90)        # fondo de la fila activa del panel
@@ -345,7 +345,7 @@ class Renderer:
     def _draw_noise_legend(self, surface):
         """Barra de escala de color (fuerte arriba, suave abajo) + aviso 'Ruido: ON'
         en la esquina inferior izquierda del viewport, para leer el mapa de calor."""
-        x, y, w, h = 16, VIEWPORT_H - 110, 18, 80
+        x, y, w, h = 16, self.layout.window_height - 110, 18, 80
         for i in range(h):
             t = 1 - i / (h - 1)                  # i=0 arriba = intensidad maxima
             r, g, b, _a = self.theme.noise_heat_color(t * SHOOT_LOUDNESS)
