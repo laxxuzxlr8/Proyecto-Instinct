@@ -1,4 +1,4 @@
-from app.inspector import describe_expr, describe_instruction, inspect_lines, MAX_VARS
+from app.inspector import describe_expr, describe_instruction, inspect_lines
 from language.ast import (Literal, Variable, UnaryOp, BinaryOp, FunctionCall)
 from language.errors import Location
 from language.compiler import compile_creature
@@ -40,10 +40,9 @@ def test_describe_instruction_casos():
     assert textos == ["cont = 1 + 2", "if cont goto done", "move(1, 0, 1)", "done:", "goto start"]
 
 
-def test_inspect_criatura_incluye_stats_ultima_accion_y_memoria():
+def test_inspect_criatura_incluye_stats_y_ultima_accion():
     world = World(Grid(3, 3, grass))
     c = Creature(compile_creature(CRE)); world.add_creature(c, 1, 2)
-    c.variables = {"objetivo": 3, "modo": 1}
     c.last_action = c.species.program.instructions[0]      # la accion wait(1)
     lines = inspect_lines(("creature", c), world)
     assert lines[0][0] == "header" and "Runner" in lines[0][1]
@@ -51,7 +50,6 @@ def test_inspect_criatura_incluye_stats_ultima_accion_y_memoria():
     textos = " | ".join(_texts(lines))
     assert "Vida: 60/60" in textos
     assert "Edad" in textos and "Pos (1, 2)" in textos
-    assert "objetivo = 3" in textos and "modo = 1" in textos
     assert "ultima accion" in textos
     assert "wait" in textos and "wait(1)" not in textos    # solo el nombre de la accion, sin argumentos
 
@@ -83,14 +81,6 @@ def test_inspect_criatura_incubando():
     c.bite_timer = 4; c.pending_species = otra
     textos = " | ".join(_texts(inspect_lines(("creature", c), world)))
     assert "incubando 4" in textos and "Clicker" in textos
-
-
-def test_inspect_memoria_capada():
-    world = World(Grid(3, 3, grass))
-    c = Creature(compile_creature(CRE)); world.add_creature(c, 0, 0)
-    c.variables = {f"v{i}": i for i in range(MAX_VARS + 3)}
-    textos = _texts(inspect_lines(("creature", c), world))
-    assert any("mas" in t for t in textos)                         # "...+k mas"
 
 
 def test_inspect_objeto_muestra_reserva_y_extra():

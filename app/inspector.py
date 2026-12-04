@@ -41,9 +41,6 @@ def describe_instruction(instr):
     return "?"
 
 
-MAX_VARS = 6
-
-
 def inspect_lines(target, world):
     """Órdenes de dibujo del inspector para el objetivo dado:
     ("header", texto, color) / ("line", texto) / ("sep", texto).
@@ -69,12 +66,6 @@ def _creature_lines(c):
     lines.append(("line", f"Pos ({c.x}, {c.y})"))
     lines.append(("sep", "ultima accion"))
     lines.append(("line", _last_action_line(c)))
-    lines.append(("sep", "memoria"))
-    items = list(c.variables.items())
-    for name, value in items[:MAX_VARS]:
-        lines.append(("line", f"{name} = {value}"))
-    if len(items) > MAX_VARS:
-        lines.append(("line", f"...+{len(items) - MAX_VARS} mas"))
     return lines
 
 
@@ -89,8 +80,7 @@ def _last_action_line(c):
     la instrucción siguiente, por eso no sirve para esto."""
     if c.last_action is None:
         return "(aun no actua)"
-    instr = c.last_action
-    return f"L{instr.location.line}: {instr.name}"      # solo el nombre de la accion, sin argumentos
+    return c.last_action.name       # solo el nombre de la accion (sin línea ni argumentos)
 
 
 def _object_lines(occ, x, y):
@@ -101,6 +91,8 @@ def _object_lines(occ, x, y):
         lines.append(("line", f"Dueno: {occ.owner}"))
     if hasattr(occ, "spread_radius"):
         lines.append(("line", f"Radio esporas {occ.spread_radius}"))
+    if hasattr(occ, "shelter_radius"):
+        lines.append(("line", f"Radio refugio {occ.shelter_radius}"))
     if hasattr(occ, "raise_timer"):
         lines.append(("line", f"reanima en {occ.raise_timer} -> {occ.species_to_raise.name}"))
     if hasattr(occ, "faction") and occ.name == "Trap":
