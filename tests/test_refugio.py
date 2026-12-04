@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from world.entities import Terrain, Object, Refugio, Creature, SHELTER_HEAL
+from world.entities import Terrain, Object, Refugio, Creature
 from world.grid import Grid
 from world.world import World
 from language.compiler import compile_creature
@@ -46,7 +46,7 @@ def test_refugio_cura_aliado_y_gasta_provisiones():
     ff = _bicho("fireflies", 40)          # vida 30 (herido)
     w.add_creature(ff, 0, 0)              # adyacente al refugio
     r.on_tick(w, 1, 0)
-    assert ff.health == 30 + SHELTER_HEAL            # curó +3
+    assert ff.health == 30 + Refugio.HEAL            # curó +3
     assert r.reserve == 300 - Refugio.RATION_UPKEEP  # gastó el upkeep
 
 
@@ -105,6 +105,20 @@ def test_proyecta_shelter_en_las_adyacentes_no_en_la_suya():
     assert w.grid.terrain_at(1, 1).is_sheltered is True      # diagonal
     assert w.grid.terrain_at(2, 2).is_sheltered is False     # la del refugio (la ocupa él)
     assert w.grid.terrain_at(0, 0).is_sheltered is False     # fuera del radio
+
+
+def test_refugio_radio_configurable():
+    r = Refugio(shelter_radius=2)
+    assert r.shelter_radius == 2
+    assert r.clone().shelter_radius == 2          # el clon conserva el radio (Prototype)
+
+
+def test_proyecta_shelter_hasta_el_radio_declarado():
+    w = World(Grid(7, 7, grass))
+    w.grid.cell_at(3, 3).occupant = Refugio(shelter_radius=2)
+    w.project_object_fields()
+    assert w.grid.terrain_at(3, 1).is_sheltered is True       # a 2 de distancia: cobijada
+    assert w.grid.terrain_at(3, 0).is_sheltered is False      # a 3: fuera del radio
 
 
 def test_destruir_el_refugio_apaga_su_zona():

@@ -190,6 +190,19 @@ def test_load_object_hive_sin_spread_radius_usa_default():
     assert hive.spread_radius == 2
 
 
+def test_load_object_refugio_con_shelter_radius():
+    from world.entities import Refugio
+    r = load_object("object Refugio\nchar R\nresource_max 300\nshelter_radius 3\n", "refugio.ob")
+    assert isinstance(r, Refugio)
+    assert r.shelter_radius == 3
+
+
+def test_load_object_refugio_sin_shelter_radius_usa_default():
+    from world.entities import Refugio
+    r = load_object("object Refugio\nchar R\nresource_max 300\n", "refugio.ob")
+    assert r.shelter_radius == 1
+
+
 def test_load_object_clave_desconocida_en_objeto_generico():
     with pytest.raises(LoadError):
         load_object("object Rock\nchar #\nresource_max 100\nspread_radius 3\n", "rock.ob")

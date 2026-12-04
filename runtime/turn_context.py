@@ -27,7 +27,7 @@ class TurnContext(ExecContext):
             return resolver(self.creature, self.world)
         if name in self.creature.variables:
             return self.creature.variables[name]
-        raise InstinctRuntimeError(location, f"variable {name!r} leída antes de asignarse")
+        raise InstinctRuntimeError(location, f"variable {name!r} used before assignment")
 
     def set_variable(self, name, value, location):
         self.creature.variables[name] = value

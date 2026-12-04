@@ -17,7 +17,7 @@ PERCEPTIONS = {
     "home_dist", "home_dx", "home_dy", "home_reserve",
     "threat_dist", "threat_dx", "threat_dy",
     "roars_near", "last_roar",
-    "sound_dx", "sound_dy", "sound_dist", "sound_level",
+    "sound_dx", "sound_dy", "sound_dist",
 }
 
 # Constantes que devuelve see(x, y): nombre -> valor.

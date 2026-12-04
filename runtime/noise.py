@@ -15,7 +15,8 @@ NOISE = {
     # andar = sigiloso, correr = ruidoso; el terreno modula (move_noise)
     "move":   lambda c, w, args: 2 * args[2] * w.grid.terrain_at(c.x, c.y).move_noise,
     "attack": lambda c, w, args: 3,
-    # "shoot": lambda c, w, args: 15   -> se añade en el sub-proyecto 4
+    # roar y shoot NO están aquí: los emiten World.record_roar/record_shot porque
+    # llevan datos (el mensaje del rugido) o son condicionales (shoot solo con bala).
 }
 
 

@@ -220,8 +220,7 @@ PERCEPTIONS_TABLE = {
     "threat_dy": lambda c, w: _nearest(c, _structures(c, w, False))[2],
     "roars_near": lambda c, w: _roars_heard(c, w)[0],
     "last_roar": lambda c, w: _roars_heard(c, w)[1],
-    # sonido dominante (por intensidad percibida): hacia dónde y cómo de fuerte
-    "sound_level": lambda c, w: _dominant_sound(c, w)[0],
+    # sonido dominante (el más intenso según loudness - distancia): hacia dónde y a qué distancia
     "sound_dx": lambda c, w: _dominant_sound(c, w)[1],
     "sound_dy": lambda c, w: _dominant_sound(c, w)[2],
     "sound_dist": lambda c, w: _dominant_sound(c, w)[3],

@@ -21,8 +21,7 @@ class Entity:
 
 class Terrain(Entity):
     def __init__(self, name, char, resource_max, regen,
-                 move_noise=1, conceals=False, infectable=True, is_shelter=False,
-                 walkable=True):
+                 move_noise=1, conceals=False, infectable=True, walkable=True):
         super().__init__(name, reserve=resource_max)
         self.char = char
         self.resource_max = resource_max
@@ -30,7 +29,6 @@ class Terrain(Entity):
         self.move_noise = move_noise      # multiplicador del ruido al moverse encima
         self.conceals = conceals          # oculta de la vista a quien está encima
         self.infectable = infectable      # si las esporas pueden prender en esta casilla
-        self.is_shelter = is_shelter      # refugio: suelo seguro, las esporas no prenden
         self.walkable = walkable          # si una criatura puede pisar esta casilla
         self.spores = None                # contaminación por esporas, si la hay (modificador)
         self.shelter_projected = False    # refugio proyectado por un objeto Refugio este tick (transitorio)
@@ -51,14 +49,15 @@ class Terrain(Entity):
 
     @property
     def is_sheltered(self):
-        """Si la casilla es refugio AHORA: baqueada por el mapa ('_') o proyectada
-        por un objeto Refugio vecino este tick."""
-        return self.is_shelter or self.shelter_projected
+        """Si la casilla está cobijada AHORA: la proyecta un objeto Refugio vecino
+        este tick (shelter_projected). El cobijo lo da siempre una estructura viva,
+        igual que las esporas las mantiene vivo un Hive."""
+        return self.shelter_projected
 
     @property
     def infectable_now(self):
-        """Infectable de verdad este tick: el refugio (de mapa o proyectado) la hace
-        inmune a las esporas sin tener que baquear y luego revertir 'infectable'."""
+        """Infectable de verdad este tick: el cobijo del Refugio la hace inmune a
+        las esporas sin tener que revertir el 'infectable' crudo del terreno."""
         return self.infectable and not self.is_sheltered
 
     @property
@@ -66,7 +65,7 @@ class Terrain(Entity):
         """Carácter para la vista de consola: el del modificador si lo hay."""
         if self.spores is not None:
             return "*"
-        if self.is_shelter:
+        if self.is_sheltered:
             return "_"
         return self.char
 
@@ -85,7 +84,7 @@ class Terrain(Entity):
     def clone(self):
         return Terrain(self.name, self.char, self.resource_max, self.regen,
                        self.move_noise, self.conceals, self.infectable,
-                       self.is_shelter, self.walkable)
+                       self.walkable)
 
 
 class Object(Entity):
@@ -238,9 +237,6 @@ def apply_spores(terrain):
     terrain.spores = SporeContamination()
 
 
-SHELTER_HEAL = 3           # vida que un refugio regenera por tick a un firefly encima
-
-
 RAISE_TICKS = 8        # ticks que tarda un cadáver en reanimar
 CORPSE_RESERVE = 20    # vida del cadáver: rematarlo (para que no reanime) cuesta golpes
 
@@ -303,21 +299,24 @@ class Refugio(Object):
     cobijan allí. La cura gasta provisiones y no baja del suelo estructural; sin
     provisiones, no cura. Al derribarlo (reserve<=0, lo retira cull_dead_objects)
     deja de proyectar y de curar."""
-    SHELTER_RADIUS = 1
+    SHELTER_RADIUS = 1      # radio de cobijo por defecto
+    EXTRA_INT_KEYS = {"shelter_radius": SHELTER_RADIUS}   # cargable por instancia desde refugio.ob
     BASE_LIFE = 60          # suelo de reserva: su vida estructural; debajo no hay provisiones
     RATION_UPKEEP = 3       # provisiones que gasta por tick mientras cura (coste fijo)
+    HEAL = 3                # vida que regenera por tick a cada aliado herido cobijado
 
-    def __init__(self, name="Refugio", char="R", resource_max=80):
+    def __init__(self, name="Refugio", char="R", resource_max=80, shelter_radius=SHELTER_RADIUS):
         super().__init__(name, char, resource_max)
         self.owner = "fireflies"
+        self.shelter_radius = shelter_radius
 
     def clone(self):
-        return Refugio(self.name, self.char, self.resource_max)
+        return Refugio(self.name, self.char, self.resource_max, self.shelter_radius)
 
     def project_field(self, world, x, y):
-        """Marca como refugio las casillas adyacentes (radio SHELTER_RADIUS)
-        poniéndoles shelter_projected; el mundo recalcula este campo cada tick."""
-        r = self.SHELTER_RADIUS
+        """Marca como refugio las casillas de su radio (shelter_radius) poniéndoles
+        shelter_projected; el mundo recalcula este campo cada tick."""
+        r = self.shelter_radius
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
                 if dx == 0 and dy == 0:
@@ -333,7 +332,7 @@ class Refugio(Object):
         if self.reserve <= self.BASE_LIFE:
             return None
         healed = False
-        r = self.SHELTER_RADIUS
+        r = self.shelter_radius
         for dy in range(-r, r + 1):
             for dx in range(-r, r + 1):
                 if dx == 0 and dy == 0:
@@ -344,7 +343,7 @@ class Refugio(Object):
                 occ = world.grid.occupant_at(nx, ny)
                 if occ in world.creatures and occ.faction == self.owner \
                         and occ.health < occ.species.health:
-                    occ.health = min(occ.health + SHELTER_HEAL, occ.species.health)
+                    occ.health = min(occ.health + self.HEAL, occ.species.health)
                     healed = True
         if healed:
             self.reserve = max(self.BASE_LIFE, self.reserve - self.RATION_UPKEEP)

@@ -41,7 +41,7 @@ def test_reserve_here_refleja_las_esporas_si_contaminada():
 def test_in_shelter_refleja_la_casilla():
     w, me = make()
     assert P["in_shelter"](me, w) == 0
-    w.grid.terrain_at(me.x, me.y).is_shelter = True
+    w.grid.terrain_at(me.x, me.y).shelter_projected = True
     assert P["in_shelter"](me, w) == 1
 
 
@@ -194,14 +194,12 @@ def test_louder_far_sound_beats_quiet_near():
     w.sounds_prev = [(1, 0, 2, "", "move"), (5, 0, 10, "", "shoot")]
     assert P["sound_dist"](me, w) == 5
     assert P["sound_dx"](me, w) == 1
-    assert P["sound_level"](me, w) == 5
 
 
 def test_sound_out_of_hearing_is_ignored():
     w, me = _hearer(0, 0, hearing=3)
     w.sounds_prev = [(10, 0, 100, "", "shoot")]       # dist 10 > hearing 3
     assert P["sound_dist"](me, w) == -1
-    assert P["sound_level"](me, w) == 0
 
 
 def test_zero_intensity_is_not_heard():
@@ -212,7 +210,7 @@ def test_zero_intensity_is_not_heard():
 
 def test_sound_perceptions_are_readonly():
     from catalog.names import PERCEPTIONS
-    assert {"sound_dx", "sound_dy", "sound_dist", "sound_level"} <= PERCEPTIONS
+    assert {"sound_dx", "sound_dy", "sound_dist"} <= PERCEPTIONS
 
 
 def test_cover_oculta_del_scan_pero_no_de_los_totales():

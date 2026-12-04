@@ -242,7 +242,7 @@ def test_paint_no_revienta_en_memoria():
 
 def test_build_scene_decal_shelter_en_suelo_antes_de_ocupantes():
     world = World(Grid(2, 2, grass))
-    world.grid.terrain_at(0, 0).is_shelter = True
+    world.grid.terrain_at(0, 0).shelter_projected = True
     layout = Layout(2, 2, panel=200)
     tipos = [cmd[0] for cmd in _renderer(layout).build_scene(world)]
     assert "shelter" in tipos
@@ -293,7 +293,7 @@ def test_redibujo_tras_zoom_no_revienta():
 def test_paint_con_modificadores_no_revienta():
     from world.entities import apply_spores
     world = World(Grid(2, 2, grass))
-    world.grid.terrain_at(0, 0).is_shelter = True
+    world.grid.terrain_at(0, 0).shelter_projected = True
     apply_spores(world.grid.terrain_at(1, 1))
     layout = Layout(2, 2, panel=200)
     surface = _surface(layout)
@@ -365,7 +365,7 @@ def test_render_objeto_con_shelter_y_objeto_con_esporas():
     world = World(Grid(2, 1, grass))
     # casilla (0,0): objeto + shelter ; casilla (1,0): objeto + esporas
     world.grid.cell_at(0, 0).occupant = Object("Rock", "#", 100)
-    world.grid.terrain_at(0, 0).is_shelter = True
+    world.grid.terrain_at(0, 0).shelter_projected = True
     world.grid.cell_at(1, 0).occupant = Object("Car", "o", 100)
     apply_spores(world.grid.terrain_at(1, 0))
 

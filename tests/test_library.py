@@ -40,7 +40,7 @@ def test_cuarentena_es_40x40_con_emisores_que_proyectan_su_zona():
     celdas = [(x, y) for y in range(grid.height) for x in range(grid.width)]
     # El mapa NO pinta modificadores a mano: el refugio y el nido los emiten.
     assert not any(grid.terrain_at(x, y).spores is not None for x, y in celdas)
-    assert not any(grid.terrain_at(x, y).is_shelter for x, y in celdas)
+    assert not any(grid.terrain_at(x, y).shelter_projected for x, y in celdas)
     assert any(isinstance(grid.cell_at(x, y).occupant, Refugio) for x, y in celdas)
     assert any(isinstance(grid.cell_at(x, y).occupant, Hive) for x, y in celdas)
 

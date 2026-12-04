@@ -2,3 +2,4 @@
 object Refugio
 char R
 resource_max 500
+shelter_radius 1

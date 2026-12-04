@@ -15,11 +15,11 @@ def _suelo():
     return Terrain("Asphalt", ",", 100, 0)
 
 
-def test_is_shelter_inmuniza_contra_esporas():
+def test_cobijo_inmuniza_contra_esporas():
     t = _suelo()
-    t.is_shelter = True
-    assert t.infectable is True          # 'infectable' crudo NO se toca
-    assert t.infectable_now is False     # la inmunidad se calcula vía is_sheltered
+    t.shelter_projected = True            # cobijado por un Refugio vecino
+    assert t.infectable is True           # 'infectable' crudo NO se toca
+    assert t.infectable_now is False      # la inmunidad se calcula vía is_sheltered
 
 
 def test_apply_spores_pone_componente():
@@ -33,7 +33,7 @@ def test_display_char_prioriza_el_modificador():
     assert t.display_char == ","
     apply_spores(t)
     assert t.display_char == "*"
-    limpio = _suelo(); limpio.is_shelter = True
+    limpio = _suelo(); limpio.shelter_projected = True
     assert limpio.display_char == "_"
 
 
@@ -58,12 +58,12 @@ def test_active_reserve_refleja_la_superficie_activa():
     assert t.active_reserve == 42
 
 
-def test_clone_arrastra_is_shelter_pero_no_spores():
-    t = _suelo(); t.is_shelter = True; apply_spores(t)
+def test_clone_no_arrastra_modificadores_transitorios():
+    t = _suelo(); t.shelter_projected = True; apply_spores(t)
     g = t.clone()
-    assert g.is_shelter is True and g.infectable_now is False
-    assert g.shelter_projected is False  # el proyectado es transitorio, no se clona
-    assert g.spores is None
+    assert g.shelter_projected is False  # el cobijo proyectado es transitorio, no se clona
+    assert g.spores is None              # las esporas tampoco se clonan
+    assert g.infectable_now is True      # sin modificadores, el suelo clonado es infectable
 
 
 def test_spores_danan_humano_y_curan_infectado():
@@ -107,11 +107,12 @@ def test_on_tick_siembra_una_vecina():
 
 
 def test_on_tick_no_siembra_sobre_refugio():
-    def shelter_floor():
-        t = Terrain("Asphalt", ",", 100, 0); t.is_shelter = True; return t
-    w = World(Grid(3, 3, shelter_floor), seed=1)
-    t = w.grid.terrain_at(1, 1)
-    t.is_shelter = False; t.infectable = True    # solo la del centro es contaminable
+    w = World(Grid(3, 3, _suelo), seed=1)
+    for ny in range(3):                          # las 8 vecinas, cobijadas por un refugio
+        for nx in range(3):
+            if (nx, ny) != (1, 1):
+                w.grid.terrain_at(nx, ny).shelter_projected = True
+    t = w.grid.terrain_at(1, 1)                  # solo la central es contaminable
     apply_spores(t); t.spores.reinforced = True  # reforzada: aun así no hay vecina válida
     t.spores.SPREAD_CHANCE = 1.0
     assert t.on_tick(w, 1, 1) is None            # las vecinas son refugio (no infectable)
@@ -183,6 +184,5 @@ def test_is_sheltered_y_infectable_now():
     assert t.is_sheltered is False and t.infectable_now is True
     t.shelter_projected = True                     # proyectado por un refugio
     assert t.is_sheltered is True and t.infectable_now is False
-    t.shelter_projected = False
-    t.is_shelter = True                            # o baqueado por el mapa ('_')
-    assert t.is_sheltered is True and t.infectable_now is False
+    t.shelter_projected = False                    # el refugio deja de cubrirla
+    assert t.is_sheltered is False and t.infectable_now is True

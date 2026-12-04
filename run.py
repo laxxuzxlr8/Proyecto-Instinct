@@ -57,9 +57,9 @@ def build_demo_world(library, seed=7):
     su zona. Si la casilla objetivo está ocupada (p.ej. un objeto del mapa), se usa
     la libre más cercana, así la demo nunca revienta por una colocación inválida."""
     world = World(library.maps[0].build_grid(library), seed=seed)
-    plan = [("Runner", 5, 30), ("Runner", 7, 29), ("Clicker", 4, 31),   # Cordyceps (izquierda)
-            ("Soldier", 34, 31),                                        # Fireflies (abajo)
-            ("Scavenger", 30, 6)]                                       # Hunters (derecha)
+    plan = [("Runner", 5, 30), ("Clicker", 4, 31),                      # Cordyceps (izquierda)
+            ("Soldier", 34, 31), ("Scavenger", 33, 33),                 # Fireflies (abajo)
+            ("Raider", 30, 6), ("Ranger", 32, 7)]                       # Hunters (derecha)
     for nombre, x, y in plan:
         celda = _nearest_free(world.grid, x, y)
         if celda is not None:

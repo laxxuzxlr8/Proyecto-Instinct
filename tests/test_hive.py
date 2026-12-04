@@ -36,7 +36,7 @@ def test_hive_siembra_esporas_en_las_adyacentes_no_en_la_suya():
 
 def test_hive_respeta_el_refugio():
     w = World(Grid(3, 3, grass))
-    w.grid.terrain_at(0, 1).is_shelter = True            # casilla inmune
+    w.grid.terrain_at(0, 1).shelter_projected = True     # casilla cobijada por un refugio
     Hive().project_field(w, 1, 1)
     assert w.grid.terrain_at(0, 1).spores is None        # no la siembra
 
