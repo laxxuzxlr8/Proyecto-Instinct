@@ -138,6 +138,27 @@ def test_try_bite_arranca_incubacion_y_avisa():
     assert any("mord" in text for (_name, text) in w.log)
 
 
+def test_cobijo_reduce_mucho_la_mordida():
+    import world.world as W
+    # Tirada fija entre BITE_CHANCE_SHELTERED (0.05) y BITE_CHANCE (0.3): bajo cobijo
+    # NO muerde; a la intemperie, la misma tirada sí.
+    w = make()
+    atacante = Creature(_species(name="Runner", infected=1))
+    cobijada = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    w.add_creature(cobijada, 1, 1)
+    w.grid.terrain_at(1, 1).shelter_projected = True
+    w.rng.random = lambda: 0.1
+    w.try_bite(atacante, cobijada)
+    assert cobijada.bite_timer == 0                     # 0.1 >= 0.05 -> no muerde
+
+    w2 = make()
+    expuesta = Creature(_species(name="Soldier", faction="fireflies", infected=0))
+    w2.add_creature(expuesta, 1, 1)
+    w2.rng.random = lambda: 0.1
+    w2.try_bite(atacante, expuesta)
+    assert expuesta.bite_timer == W.INCUBATION_TICKS    # 0.1 < 0.3 -> muerde
+
+
 def test_try_bite_no_re_muerde_a_quien_ya_incuba():
     w = make()
     atacante = Creature(_species(name="Runner", infected=1))

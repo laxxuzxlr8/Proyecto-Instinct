@@ -10,7 +10,9 @@ from world.entities import Creature, Corpse, Barricade, Trap, SporeContamination
 from runtime.noise import ROAR_LOUDNESS, SHOOT_LOUDNESS
 
 BITE_CHANCE = 0.3          # probabilidad de que un golpe no mortal de cordyceps muerda
+BITE_CHANCE_SHELTERED = 0.05   # ...muy reducida si la víctima está cobijada por un Refugio
 INCUBATION_TICKS = 7       # ticks desde la mordida hasta la conversión
+RELOAD_COST = 20           # reserva que un recargue gasta de la fuente (estructura o Supplies)
 
 
 class World:
@@ -70,10 +72,31 @@ class World:
         creature.health -= amount
         occ.reserve = min(occ.reserve + amount * 2, occ.resource_max)
 
+    def reload_from(self, creature, x, y):
+        """Recarga la munición del actor a tope desde una fuente adyacente: una
+        estructura aliada (owner == su facción) o una caja "Supplies"; gasta
+        RELOAD_COST de la reserva de la fuente. No hace nada si el actor no lleva
+        arma, ya está a tope, no hay fuente válida o la fuente está agotada."""
+        if creature.species.ammo <= 0 or creature.ammo >= creature.species.ammo:
+            return
+        if not self.grid.in_bounds(x, y):
+            return
+        occ = self.grid.occupant_at(x, y)
+        if occ is None or occ in self.creatures:
+            return
+        if getattr(occ, "owner", None) != creature.faction and occ.name != "Supplies":
+            return
+        if occ.reserve <= 0:
+            return
+        creature.ammo = creature.species.ammo
+        occ.reserve = max(0, occ.reserve - RELOAD_COST)
+
     def try_bite(self, attacker, victim):
         if victim.bite_timer > 0:                      # ya sentenciada: no se reinicia
             return
-        if self.rng.random() < BITE_CHANCE:
+        sheltered = self.grid.terrain_at(victim.x, victim.y).is_sheltered
+        chance = BITE_CHANCE_SHELTERED if sheltered else BITE_CHANCE
+        if self.rng.random() < chance:
             victim.bite_timer = INCUBATION_TICKS
             victim.pending_species = attacker.species
             self.log_say(victim, "me han mordido")
@@ -89,8 +112,10 @@ class World:
         self.sounds_current.append((x, y, loudness, value, kind))
 
     def record_roar(self, creature, text):
-        # roar es un sonido más: fuerte (ROAR_LOUDNESS) y con mensaje (value)
+        # roar es un sonido más: fuerte (ROAR_LOUDNESS) y con mensaje (value);
+        # además se anota en el feed para que se vea quién avisó y con qué mensaje
         self.emit_sound(creature.x, creature.y, ROAR_LOUDNESS, text, "roar")
+        self.log_event("roar", creature.name, f"rugió: {text}")
 
     def record_shot(self, creature):
         # un disparo es un sonido propio: muy fuerte y sin mensaje

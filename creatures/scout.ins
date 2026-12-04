@@ -12,7 +12,7 @@ start:
     if in_shelter goto maybe_breed
     goto drift
 warn:
-    roar(1)
+    roar("amenaza")
 flee_home:
     if home_dist < 0 goto flee_blind
     mx = home_dx

@@ -59,6 +59,9 @@ def test_record_roar_y_log_say():
     w.log_say(c, "hola")
     assert w.sounds_current == [(0, 0, ROAR_LOUDNESS, "AWOOO", "roar")]
     assert w.log == [("Uruk", "hola")]
+    # el rugido también se anota en el feed (evento de tipo "roar")
+    roars = [(name, text) for (_t, kind, name, text) in w.events if kind == "roar"]
+    assert roars == [("Uruk", "rugió: AWOOO")]
 
 
 def test_record_shot_emite_sonido_fuerte_de_kind_shoot():

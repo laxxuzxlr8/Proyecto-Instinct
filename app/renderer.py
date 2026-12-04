@@ -25,6 +25,7 @@ LOG_COLORS = {                 # color del feed por tipo de evento
     "loaderror": (230, 80, 80),
     "infection": (120, 200, 90),
     "birth":     (90, 190, 220),
+    "roar":      (210, 200, 120),
 }
 
 
@@ -66,7 +67,7 @@ class Renderer:
             cx, cy = self.layout.project(x, y)
             scene.append(("floor", key if self.sprites.get(key) else None,
                           self.theme.terrain_color(terrain.name), cx, cy))
-            if terrain.is_sheltered:        # decal del refugio (de mapa o PROYECTADO): sobre el suelo, bajo los ocupantes
+            if terrain.is_sheltered:        # decal del refugio (proyectado por el Refugio): sobre el suelo, bajo los ocupantes
                 scene.append(("shelter", "shelter" if self.sprites.get("shelter") else None,
                               self.theme.terrain_color("Shelter"), cx, cy))
         # 2) rejilla de rombos (encima del suelo, debajo de los ocupantes)
