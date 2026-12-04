@@ -396,7 +396,7 @@ def test_builder_con_colonia_llena_no_cria_y_va_a_amurallar():
     bld = cargar("builder")
     c = Creature(bld)
     world.add_creature(c, 1, 1)
-    world.grid.terrain_at(1, 1).is_shelter = True     # está en refugio (in_shelter)
+    world.grid.terrain_at(1, 1).shelter_projected = True   # está en refugio (in_shelter)
     world.grid.cell_at(0, 0).occupant = Refugio()     # casa en diagonal (home_dist 1)
     _aliados_lejanos(world, 4)                         # total_allies >= 4 -> no cría, amuralla
     antes = len(world.creatures)
@@ -466,8 +466,7 @@ def test_builder_huye_y_no_pelea():
 
 def test_fireflies_corrida_larga_sin_errores():
     world = mundo_grass(9, 9)
-    world.grid.cell_at(4, 4).occupant = Refugio()
-    world.grid.terrain_at(4, 4).is_shelter = True   # aura del refugio
+    world.grid.cell_at(4, 4).occupant = Refugio()   # proyecta cobijo a sus vecinas cada tick
     world.grid.cell_at(6, 4).occupant = Object("Supplies", "$", 100)
     world.grid.cell_at(2, 2).occupant = Object("Rock", "#", 100)
     for nombre, (sx, sy) in [("soldier", (3, 4)), ("scavenger", (5, 4)),
@@ -495,3 +494,35 @@ def test_economia_refugio_ciclo_completo_sin_errores():
         sim.run_tick()
     assert world.errors == []                         # ningún instinto reventó
     assert refugio.reserve >= Refugio.BASE_LIFE       # la cura nunca lo llevó por debajo del suelo
+
+
+# ---------------- Soldier armado (dispara + melee + rearme) ----------------
+
+def test_soldier_dispara_a_distancia_si_tiene_ammo():
+    world = mundo_grass(9, 1)
+    sp = cargar("soldier")
+    c = Creature(sp); world.add_creature(c, 0, 0)
+    enemigo(world, 4, 0, faction="hunters", infected=0)   # rival humano a distancia 4
+    turno(sp, c, world)
+    assert c.last_action is not None and c.last_action.name == "shoot"
+    assert c.ammo == 3                                     # gastó una bala
+
+
+def test_soldier_melee_de_cerca():
+    world = mundo_grass(9, 1)
+    sp = cargar("soldier")
+    c = Creature(sp); world.add_creature(c, 0, 0)
+    enemigo(world, 1, 0, faction="hunters", infected=0)   # rival adyacente
+    turno(sp, c, world)
+    assert c.last_action.name == "attack"
+
+
+def test_soldier_se_rearma_en_el_refugio():
+    world = mundo_grass(5, 5)
+    world.grid.cell_at(2, 2).occupant = Refugio()
+    world.project_object_fields()
+    sp = cargar("soldier")
+    c = Creature(sp); c.ammo = 0
+    world.add_creature(c, 2, 1)                            # adyacente al Refugio, cobijado
+    turno(sp, c, world)
+    assert c.last_action.name == "reload" and c.ammo == 4

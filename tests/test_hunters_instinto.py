@@ -297,3 +297,15 @@ def test_tres_facciones_corrida_larga_sin_errores():
     for _ in range(50):
         sim.run_tick()
     assert world.errors == []                 # ningún instinto reventó en 50 ticks a 3 bandas
+
+
+# ---------------- Ranger: rearme de Supplies al quedarse sin balas ----------------
+
+def test_ranger_sin_balas_se_rearma_de_supplies():
+    world = mundo_grass(6, 1)
+    sp = cargar("ranger")
+    r = Creature(sp); r.ammo = 0
+    world.add_creature(r, 0, 0)
+    world.grid.cell_at(1, 0).occupant = Object("Supplies", "$", 100)
+    turno(sp, r, world)
+    assert r.last_action.name == "reload" and r.ammo == 6

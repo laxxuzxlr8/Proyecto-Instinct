@@ -29,8 +29,18 @@ kite:
     goto approach
 no_ammo:
     if enemy_dist == 1 goto melee
+    if supply_dist == 1 goto do_reload
+    if supply_dist > 0 goto get_ammo
     if enemy_dist > 0 goto kite
     goto reposition
+do_reload:
+    reload(supply_dx, supply_dy)
+    goto start
+get_ammo:
+    mx = supply_dx
+    my = supply_dy
+    spd = 1
+    goto approach
 melee:
     attack(enemy_dx, enemy_dy, 12)
     goto start

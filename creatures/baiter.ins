@@ -37,11 +37,7 @@ bait_firefly:
     spd = 1
     goto approach
 bait_infected:
-    if random % 2 == 0 goto roar_now
-    mx = -enemy_dx
-    my = -enemy_dy
-    spd = 1
-    goto approach
+    goto roar_now
 roar_now:
     roar("auxilio")
     goto start

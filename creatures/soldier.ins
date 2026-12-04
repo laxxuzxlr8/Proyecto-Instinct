@@ -1,9 +1,10 @@
-# Soldier: miliciano; defiende la base, recluta en el Refugio y asalta el nido.
+# Soldier: miliciano; defiende la base, dispara y pelea de cerca, recluta y asalta.
 creature Soldier
 faction fireflies
 health 100
 vision 6
 lifespan 500
+ammo 4
 start:
     if contaminated(x, y) goto flee_spores
     if health < 25 goto go_home_rest
@@ -12,6 +13,7 @@ start:
     if roars_near > 0 goto rally
     if enemy_dist > 0 goto engage
     if threat_dist > 0 goto assault
+    if in_shelter and ammo < 4 goto rearm
     if in_shelter goto maybe_breed
     goto drift
 melee:
@@ -26,34 +28,14 @@ back_off:
     my = -enemy_dy
     spd = 1
     goto approach
-maybe_breed:
-    if total_allies > 11 goto drift
-    if bitten goto drift
-    if infected goto drift
-    if health < 50 goto drift
-    if home_reserve < 120 goto drift
-    if random % 4 != 0 goto drift
-    if free(x + 1, y) goto breed_e
-    if free(x - 1, y) goto breed_w
-    if free(x, y + 1) goto breed_s
-    if free(x, y - 1) goto breed_n
-    goto drift
-breed_e:
-    reproduce(1, 0, 30)
-    goto start
-breed_w:
-    reproduce(-1, 0, 30)
-    goto start
-breed_s:
-    reproduce(0, 1, 30)
-    goto start
-breed_n:
-    reproduce(0, -1, 30)
-    goto start
 engage:
+    if enemy_infected == 0 and ammo > 0 goto gun
     if enemy_infected == 0 goto advance
     if health > 40 goto advance
     goto flee
+gun:
+    shoot(enemy_dx, enemy_dy, 20)
+    goto start
 advance:
     mx = enemy_dx
     my = enemy_dy
@@ -83,6 +65,12 @@ rally:
 go_home_rest:
     if home_dist == 1 goto rest
     goto head_home
+rearm:
+    if home_dist == 1 goto do_reload
+    goto head_home
+do_reload:
+    reload(home_dx, home_dy)
+    goto start
 head_home:
     if home_dist < 0 goto drift
     mx = home_dx
@@ -95,6 +83,30 @@ rest:
 deep_rest:
     wait(5)
     goto rest
+maybe_breed:
+    if total_allies > 11 goto drift
+    if bitten goto drift
+    if infected goto drift
+    if health < 50 goto drift
+    if home_reserve < 120 goto drift
+    if random % 4 != 0 goto drift
+    if free(x + 1, y) goto breed_e
+    if free(x - 1, y) goto breed_w
+    if free(x, y + 1) goto breed_s
+    if free(x, y - 1) goto breed_n
+    goto drift
+breed_e:
+    reproduce(1, 0, 30)
+    goto start
+breed_w:
+    reproduce(-1, 0, 30)
+    goto start
+breed_s:
+    reproduce(0, 1, 30)
+    goto start
+breed_n:
+    reproduce(0, -1, 30)
+    goto start
 smash:
     attack(object_dx, object_dy, 20)
     goto start

@@ -4,13 +4,13 @@ from language.errors import InstinctRuntimeError
 def _require_int(value, location):
     if isinstance(value, bool) or not isinstance(value, int):
         raise InstinctRuntimeError(
-            location, f"la acción espera un número, recibió {type(value).__name__}")
+            location, f"action expects an integer, got {type(value).__name__}")
 
 
 def _require_direction(dx, dy, location):
     for d in (dx, dy):
         if d not in (-1, 0, 1):
-            raise InstinctRuntimeError(location, f"dirección fuera de rango: {d!r}")
+            raise InstinctRuntimeError(location, f"direction out of range (must be -1, 0 or 1), got {d!r}")
 
 
 def _apply_hit(creature, world, target, damage):
@@ -158,6 +158,18 @@ class Stock(Action):
         return True                                     # consume el turno aunque aborte
 
 
+class Reload(Action):
+    name = "reload"
+    arity = 2
+
+    def apply(self, creature, world, args, location):
+        dx, dy = args
+        _require_int(dx, location); _require_int(dy, location)
+        _require_direction(dx, dy, location)
+        world.reload_from(creature, creature.x + dx, creature.y + dy)
+        return True                                     # consume el turno aunque aborte
+
+
 class Shoot(Action):
     name = "shoot"
     arity = 3
@@ -215,4 +227,4 @@ class Wait(Action):
         return True
 
 
-BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot, Trap, Stock]
+BASE_ACTIONS = [Move, Attack, Consume, Reproduce, Roar, Say, Wait, Build, Shoot, Trap, Stock, Reload]
